@@ -1,0 +1,7 @@
+# Polysmith's own small environment. No PyTorch: heavy models stay in ComfyUI.
+# Core: install.bat stops if one of these fails.
+numpy>=1.24
+scipy>=1.10
+Pillow>=10.0
+trimesh>=4.0
+pygltflib>=1.16

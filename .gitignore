@@ -1,0 +1,12 @@
+# Polysmith: what is never pushed
+local/
+logs/
+work/
+templates/*/files/
+templates/*/pages/
+__pycache__/
+*.pyc
+*.part
+COMMIT_MESSAGE.txt
+COMMIT_MESSAGE.last.txt
+docs/licences/fetched/

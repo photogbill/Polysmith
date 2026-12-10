@@ -1,0 +1,89 @@
+{
+ "ability": "generate.trellis2",
+ "model": "trellis2",
+ "workflow": "_comfy_templates/3d_pixal3d_trellis2_image_to_model.json",
+ "format": "comfyui-page",
+ "switch_true_model": "trellis2",
+ "fields": {
+  "image": {
+   "node": 122,
+   "type": "LoadImage",
+   "index": 0,
+   "what": "the picture (a name in ComfyUI's input folder)"
+  },
+  "which_model": {
+   "node": 316,
+   "type": "PrimitiveBoolean",
+   "index": 0,
+   "what": "true = TRELLIS.2, false = Pixal3D"
+  },
+  "resolution": {
+   "node": 94,
+   "type": "Trellis2UpsampleStage",
+   "index": 0,
+   "what": "1024 or more; below 1024 the upsample stage is left out"
+  },
+  "triangles": {
+   "node": 186,
+   "type": "DecimateMesh",
+   "index": 0,
+   "what": "the triangle budget of the model"
+  },
+  "texture_size": {
+   "node": 288,
+   "type": "PrimitiveInt",
+   "index": 0,
+   "what": "the texture sheet's size in pixels"
+  },
+  "out_prefix": {
+   "node": 322,
+   "type": "Save3DAdvanced",
+   "index": 0,
+   "what": "the file name prefix in ComfyUI's output folder"
+  },
+  "out_model": {
+   "node": 322,
+   "type": "Save3DAdvanced",
+   "what": "the node whose file is the result (.glb)"
+  },
+  "seed": {
+   "type": "KSampler",
+   "index": 0,
+   "what": "every KSampler's seed"
+  }
+ },
+ "result_extensions": [
+  ".glb"
+ ],
+ "presets": {
+  "1024": {
+   "resolution": 1024,
+   "min_vram_gb": 16,
+   "proven": true,
+   "note": "proven at 1024 on a 16 GB card"
+  },
+  "512": {
+   "resolution": 512,
+   "min_vram_gb": null,
+   "proven": false,
+   "note": "untested here until someone runs it on a smaller card"
+  }
+ },
+ "bring_your_own_titles": {
+  "image": "POLYSMITH_IMAGE",
+  "seed": "POLYSMITH_SEED",
+  "resolution": "POLYSMITH_RESOLUTION",
+  "triangles": "POLYSMITH_TRIANGLES",
+  "texture_size": "POLYSMITH_TEXTURE",
+  "out_model": "POLYSMITH_OUT_MODEL"
+ },
+ "licence_keys": [
+  "comfyui",
+  "comfy_workflow_templates",
+  "trellis2",
+  "comfy_org_model_files",
+  "dinov3",
+  "naf",
+  "birefnet"
+ ]
+}

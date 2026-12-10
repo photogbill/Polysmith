@@ -1,0 +1,1026 @@
+{
+ "name": "ict_facekit",
+ "what": "ICT-FaceKit light: the template head (26,719 vertices), its ARKit-named expression shapes, eyes with lashes, teeth, gums, tongue, identity shapes, and the loader scripts",
+ "licence_key": "ict_facekit",
+ "licence_file": "LICENSE",
+ "credits_file": "CREDITS.md",
+ "source": "https://github.com/USC-ICT/ICT-FaceKit",
+ "commit": "da5f95a607f5e6b37755b38d3385d7f2853732e5",
+ "read_on": "2026-12-10",
+ "files": [
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/Blender/Scripts/ICTFaceKit.py",
+   "path": "files/Blender/Scripts/ICTFaceKit.py",
+   "size": 4162,
+   "git_blob_sha1": "02448dfb1dcf2d2e2dfc75b96cf284fc016e5d64"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/CREDITS.md",
+   "path": "files/CREDITS.md",
+   "size": 209,
+   "git_blob_sha1": "3dde4598eaa980af42f12a09ebeea571c42d856d"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/ICTFaceModelMaterial.mtl",
+   "path": "files/FaceXModel/ICTFaceModelMaterial.mtl",
+   "size": 1391,
+   "git_blob_sha1": "f5ff63d8cf7658166e9e7ba27dfaf2dfdd160ee6"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/PupilDilate_L.obj",
+   "path": "files/FaceXModel/PupilDilate_L.obj",
+   "size": 2642802,
+   "git_blob_sha1": "0712c327145be97ab48b3399f8c7e18adca2c66d"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/PupilDilate_R.obj",
+   "path": "files/FaceXModel/PupilDilate_R.obj",
+   "size": 2553162,
+   "git_blob_sha1": "193726648e3fa056f5eea3a784000940c848d564"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/browDown_L.obj",
+   "path": "files/FaceXModel/browDown_L.obj",
+   "size": 2557185,
+   "git_blob_sha1": "7e34b9da45c5633f622cf9b81bc0b013becb6d4e"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/browDown_R.obj",
+   "path": "files/FaceXModel/browDown_R.obj",
+   "size": 2557221,
+   "git_blob_sha1": "06cfa929feb5c8ddb15b1e593be4575bdd2b3bc3"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/browInnerUp_L.obj",
+   "path": "files/FaceXModel/browInnerUp_L.obj",
+   "size": 2557407,
+   "git_blob_sha1": "11a22ab5c58e01b99d8c75d7550a58e7a45f7016"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/browInnerUp_R.obj",
+   "path": "files/FaceXModel/browInnerUp_R.obj",
+   "size": 2557536,
+   "git_blob_sha1": "f79d32c69b7f4ae6b8563dd9223b3162029e4dab"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/browOuterUp_L.obj",
+   "path": "files/FaceXModel/browOuterUp_L.obj",
+   "size": 2557263,
+   "git_blob_sha1": "f5ab5d4039f61d11384010de8f1f92871943d8b4"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/browOuterUp_R.obj",
+   "path": "files/FaceXModel/browOuterUp_R.obj",
+   "size": 2557349,
+   "git_blob_sha1": "5660b3401b7c06bb38face182d4466832c8c60b7"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/cheekPuff_L.obj",
+   "path": "files/FaceXModel/cheekPuff_L.obj",
+   "size": 2557393,
+   "git_blob_sha1": "0687efb7cd8d8a484bc2015a43b77a1650767336"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/cheekPuff_R.obj",
+   "path": "files/FaceXModel/cheekPuff_R.obj",
+   "size": 2557558,
+   "git_blob_sha1": "4b447ef6ec4b8236703d907ebc42eb6f48d606bb"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/cheekRaiser_L.obj",
+   "path": "files/FaceXModel/cheekRaiser_L.obj",
+   "size": 2557063,
+   "git_blob_sha1": "548d3b1613aab28dd333e85a4f0227cfb108a38b"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/cheekRaiser_R.obj",
+   "path": "files/FaceXModel/cheekRaiser_R.obj",
+   "size": 2557174,
+   "git_blob_sha1": "ce4eae6e7cb1b22b0af2806cce7187ffb0feaf99"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/cheekSquint_L.obj",
+   "path": "files/FaceXModel/cheekSquint_L.obj",
+   "size": 2557264,
+   "git_blob_sha1": "55340def319bafda8c35ef807fdd07240846f0f3"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/cheekSquint_R.obj",
+   "path": "files/FaceXModel/cheekSquint_R.obj",
+   "size": 2557282,
+   "git_blob_sha1": "bd658466c400908b10f1c577746c3e4145800e3f"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/eyeBlink_L.obj",
+   "path": "files/FaceXModel/eyeBlink_L.obj",
+   "size": 2558269,
+   "git_blob_sha1": "558766e17c65c329632c5fbe77741bdcaea50e1e"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/eyeBlink_R.obj",
+   "path": "files/FaceXModel/eyeBlink_R.obj",
+   "size": 2558238,
+   "git_blob_sha1": "8f77c2ad8d653a5cc7fab2df4f7261af4c3473ce"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/eyeLookDown_L.obj",
+   "path": "files/FaceXModel/eyeLookDown_L.obj",
+   "size": 2556857,
+   "git_blob_sha1": "2ee49ccdffa75a0f6212f47d08a8736c54994efc"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/eyeLookDown_R.obj",
+   "path": "files/FaceXModel/eyeLookDown_R.obj",
+   "size": 2557046,
+   "git_blob_sha1": "c895728b1821337ccee511022b7749b23526fde6"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/eyeLookIn_L.obj",
+   "path": "files/FaceXModel/eyeLookIn_L.obj",
+   "size": 2556734,
+   "git_blob_sha1": "e72380c87cb0c96f36fa148df695d1dda8264be6"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/eyeLookIn_R.obj",
+   "path": "files/FaceXModel/eyeLookIn_R.obj",
+   "size": 2556912,
+   "git_blob_sha1": "4f06d0090df51171a407809df0c27d41aaf00a9e"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/eyeLookOut_L.obj",
+   "path": "files/FaceXModel/eyeLookOut_L.obj",
+   "size": 2556671,
+   "git_blob_sha1": "129fc32d94d038ef051cdd29363d9943bdc8fdfb"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/eyeLookOut_R.obj",
+   "path": "files/FaceXModel/eyeLookOut_R.obj",
+   "size": 2556899,
+   "git_blob_sha1": "bb93edb47a4f8d93cbe2c5bbcb9869ba6c179248"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/eyeLookUp_L.obj",
+   "path": "files/FaceXModel/eyeLookUp_L.obj",
+   "size": 2556663,
+   "git_blob_sha1": "ece4bd7f13ff19def425f89979eac7698c3f5019"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/eyeLookUp_R.obj",
+   "path": "files/FaceXModel/eyeLookUp_R.obj",
+   "size": 2556887,
+   "git_blob_sha1": "719807148c61ed5b73664e0fda047e7cae703395"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/eyeSquint_L.obj",
+   "path": "files/FaceXModel/eyeSquint_L.obj",
+   "size": 2557184,
+   "git_blob_sha1": "4fb2c1a07c18c9408f9b64aa632911cbbdbe925e"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/eyeSquint_R.obj",
+   "path": "files/FaceXModel/eyeSquint_R.obj",
+   "size": 2557220,
+   "git_blob_sha1": "43ed0edaefc79f677ea68815158e78e0c87cbe20"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/eyeWide_L.obj",
+   "path": "files/FaceXModel/eyeWide_L.obj",
+   "size": 2556638,
+   "git_blob_sha1": "4ee003313b4b2525b6bec4d8b51c6ae9c359cba9"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/eyeWide_R.obj",
+   "path": "files/FaceXModel/eyeWide_R.obj",
+   "size": 2556824,
+   "git_blob_sha1": "f4dc7ff516a147e3b2b3d5dc323551eaf79fd314"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/generic_neutral_mesh.obj",
+   "path": "files/FaceXModel/generic_neutral_mesh.obj",
+   "size": 2555599,
+   "git_blob_sha1": "95f024e9aaf27db239f3fe43957e988b993cd1ca"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity000.obj",
+   "path": "files/FaceXModel/identity000.obj",
+   "size": 2559425,
+   "git_blob_sha1": "63b34c3b216b3396a59addb5df0fe725f47701a6"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity001.obj",
+   "path": "files/FaceXModel/identity001.obj",
+   "size": 2558978,
+   "git_blob_sha1": "0b1f8e1ebffb03be9dc525a676e846fb9579b823"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity002.obj",
+   "path": "files/FaceXModel/identity002.obj",
+   "size": 2559778,
+   "git_blob_sha1": "dd90138d3b80a7f094ea09f31d715f4e3296d636"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity003.obj",
+   "path": "files/FaceXModel/identity003.obj",
+   "size": 2559601,
+   "git_blob_sha1": "9d29deee9b06b6701fc1260089eeaf0f53f0d1d7"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity004.obj",
+   "path": "files/FaceXModel/identity004.obj",
+   "size": 2559142,
+   "git_blob_sha1": "5efb8a521b701526070ae24c5c602f14aca9c04b"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity005.obj",
+   "path": "files/FaceXModel/identity005.obj",
+   "size": 2559787,
+   "git_blob_sha1": "ea69539e34562832856e04e6e17f4d1ecc3e329f"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity006.obj",
+   "path": "files/FaceXModel/identity006.obj",
+   "size": 2559268,
+   "git_blob_sha1": "212b3d5caa9fb5adddb189a4271f0baa8fbcca37"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity007.obj",
+   "path": "files/FaceXModel/identity007.obj",
+   "size": 2559156,
+   "git_blob_sha1": "3d9f4c1ac5a40d1d49801336fea7e66a07e0efdd"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity008.obj",
+   "path": "files/FaceXModel/identity008.obj",
+   "size": 2559269,
+   "git_blob_sha1": "830799f121b018e71eefe20560cd3f81b8fa3d45"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity009.obj",
+   "path": "files/FaceXModel/identity009.obj",
+   "size": 2558646,
+   "git_blob_sha1": "13614e5bb639df727dc65a9367dc936c10be02e9"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity010.obj",
+   "path": "files/FaceXModel/identity010.obj",
+   "size": 2559280,
+   "git_blob_sha1": "ec426ac63bd1678cc29457b20ab3ca354ecc119b"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity011.obj",
+   "path": "files/FaceXModel/identity011.obj",
+   "size": 2559530,
+   "git_blob_sha1": "8b1c3f15886ff54dd8870a179934c42576301bb4"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity012.obj",
+   "path": "files/FaceXModel/identity012.obj",
+   "size": 2559442,
+   "git_blob_sha1": "817579dd697113018412814fe55a6c92b9f1a751"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity013.obj",
+   "path": "files/FaceXModel/identity013.obj",
+   "size": 2559747,
+   "git_blob_sha1": "470f7df0e160b26b18cfe6a1cdc362833d3d3607"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity014.obj",
+   "path": "files/FaceXModel/identity014.obj",
+   "size": 2559520,
+   "git_blob_sha1": "16908bae735d9ad7591255d09eb23df7b902414a"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity015.obj",
+   "path": "files/FaceXModel/identity015.obj",
+   "size": 2559388,
+   "git_blob_sha1": "baab3357e432a47b63815754b9093d7ef3789ce1"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity016.obj",
+   "path": "files/FaceXModel/identity016.obj",
+   "size": 2559604,
+   "git_blob_sha1": "9d96e48c006854f57a147647f4148eb82f9208c3"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity017.obj",
+   "path": "files/FaceXModel/identity017.obj",
+   "size": 2559398,
+   "git_blob_sha1": "f00bc79f123ab5f34b27f37f1964a68705ba8bd9"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity018.obj",
+   "path": "files/FaceXModel/identity018.obj",
+   "size": 2559320,
+   "git_blob_sha1": "57f54b8089d582ea4ff5f249556001dc90e4457c"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity019.obj",
+   "path": "files/FaceXModel/identity019.obj",
+   "size": 2559500,
+   "git_blob_sha1": "bae481bc043baf295b5823f1207effbcc1f8619a"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity020.obj",
+   "path": "files/FaceXModel/identity020.obj",
+   "size": 2558496,
+   "git_blob_sha1": "904cb689ef4fcaa22dfd85339d0d266fb156615f"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity021.obj",
+   "path": "files/FaceXModel/identity021.obj",
+   "size": 2559513,
+   "git_blob_sha1": "379377a2a48cefa6fe4e15fbf5b70a57353291d7"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity022.obj",
+   "path": "files/FaceXModel/identity022.obj",
+   "size": 2559136,
+   "git_blob_sha1": "ede67db0cd46fa9a64fe47192fe08f3006d93fd3"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity023.obj",
+   "path": "files/FaceXModel/identity023.obj",
+   "size": 2559425,
+   "git_blob_sha1": "abb5886e3e97946e7ab3ae358490514fba3daaa0"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity024.obj",
+   "path": "files/FaceXModel/identity024.obj",
+   "size": 2559557,
+   "git_blob_sha1": "7c60c5e572b5a75ff3f5d4a04e3c128530b414ec"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity025.obj",
+   "path": "files/FaceXModel/identity025.obj",
+   "size": 2558955,
+   "git_blob_sha1": "021efcab42724645512481b70a251b6dc4c88026"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity026.obj",
+   "path": "files/FaceXModel/identity026.obj",
+   "size": 2559520,
+   "git_blob_sha1": "e27caeca5d23d814ee40eabb3cf2df0abb62dcfc"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity027.obj",
+   "path": "files/FaceXModel/identity027.obj",
+   "size": 2559452,
+   "git_blob_sha1": "8b6c98794a0b9fc34ebbbcebf4c0e558f8b9e5be"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity028.obj",
+   "path": "files/FaceXModel/identity028.obj",
+   "size": 2558839,
+   "git_blob_sha1": "18fb9771671d688a34acd25395f67d64357e4a13"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity029.obj",
+   "path": "files/FaceXModel/identity029.obj",
+   "size": 2559532,
+   "git_blob_sha1": "048b0c6c88a59408bb1634ec4380ae1120d6f0a3"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity030.obj",
+   "path": "files/FaceXModel/identity030.obj",
+   "size": 2559442,
+   "git_blob_sha1": "ea1f1dbd7338a005b188fb8210f95b2ae7d61607"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity031.obj",
+   "path": "files/FaceXModel/identity031.obj",
+   "size": 2559664,
+   "git_blob_sha1": "5ef4ba483e35197cca25a2a4873e1765509332a5"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity032.obj",
+   "path": "files/FaceXModel/identity032.obj",
+   "size": 2559436,
+   "git_blob_sha1": "b904ae5eae2674c20fdaf374fa6dd5d5b56fd7ab"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity033.obj",
+   "path": "files/FaceXModel/identity033.obj",
+   "size": 2558789,
+   "git_blob_sha1": "5bd06bb5bb8161bb1274d3cbea3017a8ed712236"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity034.obj",
+   "path": "files/FaceXModel/identity034.obj",
+   "size": 2559442,
+   "git_blob_sha1": "9e11f834cfe26daaf07b74bd5f9396e0bec59e65"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity035.obj",
+   "path": "files/FaceXModel/identity035.obj",
+   "size": 2559549,
+   "git_blob_sha1": "a2040ad66e7caec58514cb3140f1d3896b9b7899"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity036.obj",
+   "path": "files/FaceXModel/identity036.obj",
+   "size": 2559401,
+   "git_blob_sha1": "1c4ee2ae84903646e924ed7650f9614f65878623"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity037.obj",
+   "path": "files/FaceXModel/identity037.obj",
+   "size": 2558790,
+   "git_blob_sha1": "2624ed1a283a3fbb92646a0d3702db8b30129bf3"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity038.obj",
+   "path": "files/FaceXModel/identity038.obj",
+   "size": 2559709,
+   "git_blob_sha1": "26e418d49239a8697dc0ac73fc64f098b4a726d6"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity039.obj",
+   "path": "files/FaceXModel/identity039.obj",
+   "size": 2559527,
+   "git_blob_sha1": "10ed56be367d8d3c45879fd3223dcf206b2a984d"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity040.obj",
+   "path": "files/FaceXModel/identity040.obj",
+   "size": 2559255,
+   "git_blob_sha1": "e2011be3723fae889f2c7ca8dbad293624f15ac6"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity041.obj",
+   "path": "files/FaceXModel/identity041.obj",
+   "size": 2559423,
+   "git_blob_sha1": "a034dc734164b1d6a273eee7c8e4b39ef6c4e04f"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity042.obj",
+   "path": "files/FaceXModel/identity042.obj",
+   "size": 2559565,
+   "git_blob_sha1": "ba92f761128c1760588db2e76c97abb4decf3cf9"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity043.obj",
+   "path": "files/FaceXModel/identity043.obj",
+   "size": 2558955,
+   "git_blob_sha1": "ff3be80abaa2b0d1b45cb8da1f980042525c5dad"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity044.obj",
+   "path": "files/FaceXModel/identity044.obj",
+   "size": 2559590,
+   "git_blob_sha1": "b86c34250bd6433fffd51723f0e0bd38c0148e9c"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity045.obj",
+   "path": "files/FaceXModel/identity045.obj",
+   "size": 2559212,
+   "git_blob_sha1": "ce40e7a8636cbf3d9b9ce1b2d7e5dc54947d7d83"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity046.obj",
+   "path": "files/FaceXModel/identity046.obj",
+   "size": 2559286,
+   "git_blob_sha1": "e112a0e4cd14e4ee4503cd2bdff67826c365b683"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity047.obj",
+   "path": "files/FaceXModel/identity047.obj",
+   "size": 2559570,
+   "git_blob_sha1": "1fb2d7c616fdb583e087aa1425b689610d19ec07"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity048.obj",
+   "path": "files/FaceXModel/identity048.obj",
+   "size": 2559570,
+   "git_blob_sha1": "3a5999738dfde113496341c3eec55222c4821354"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity049.obj",
+   "path": "files/FaceXModel/identity049.obj",
+   "size": 2559256,
+   "git_blob_sha1": "835a52ad5e751c87998c940633677c26bce36184"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity050.obj",
+   "path": "files/FaceXModel/identity050.obj",
+   "size": 2559437,
+   "git_blob_sha1": "2a855c8eb09414e25aaf3ea95d86ece875850983"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity051.obj",
+   "path": "files/FaceXModel/identity051.obj",
+   "size": 2559068,
+   "git_blob_sha1": "2e79e0e32ac13bc10abc4f865af4c9cc160e24bf"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity052.obj",
+   "path": "files/FaceXModel/identity052.obj",
+   "size": 2559265,
+   "git_blob_sha1": "57f2f1d80bb5e2149a2c5fbc454a7846e23b38e5"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity053.obj",
+   "path": "files/FaceXModel/identity053.obj",
+   "size": 2559092,
+   "git_blob_sha1": "f9bc35a8e26dbefef86cad9224090e3d225c364c"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity054.obj",
+   "path": "files/FaceXModel/identity054.obj",
+   "size": 2559381,
+   "git_blob_sha1": "98becf6ed20d9682cb19c04be333d27eb697e50f"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity055.obj",
+   "path": "files/FaceXModel/identity055.obj",
+   "size": 2559534,
+   "git_blob_sha1": "4fd6fcf08884f8050d0cc1aa2525566bf52017c7"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity056.obj",
+   "path": "files/FaceXModel/identity056.obj",
+   "size": 2559431,
+   "git_blob_sha1": "2ca6d47f039bb5abce1649a44ed9a5fbbf82ca86"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity057.obj",
+   "path": "files/FaceXModel/identity057.obj",
+   "size": 2559718,
+   "git_blob_sha1": "3e10811669852d873616ee7c233cd13662fd9c18"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity058.obj",
+   "path": "files/FaceXModel/identity058.obj",
+   "size": 2558868,
+   "git_blob_sha1": "761483d5970f5613c2101603a96c49285889e7b4"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity059.obj",
+   "path": "files/FaceXModel/identity059.obj",
+   "size": 2559547,
+   "git_blob_sha1": "53b901a07b6967f76747d5458b01756b9242c21d"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity060.obj",
+   "path": "files/FaceXModel/identity060.obj",
+   "size": 2559065,
+   "git_blob_sha1": "8f30a6a99a17907edba65748e38dba737d80bb29"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity061.obj",
+   "path": "files/FaceXModel/identity061.obj",
+   "size": 2559424,
+   "git_blob_sha1": "f72b2510bcf9b4326f66e8aa4c14574031c67757"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity062.obj",
+   "path": "files/FaceXModel/identity062.obj",
+   "size": 2559542,
+   "git_blob_sha1": "01c8c9aa74e31376086dd04897680665013cc2c5"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity063.obj",
+   "path": "files/FaceXModel/identity063.obj",
+   "size": 2559675,
+   "git_blob_sha1": "f7b570ac7c4dae595a21d5933901782499866e00"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity064.obj",
+   "path": "files/FaceXModel/identity064.obj",
+   "size": 2559381,
+   "git_blob_sha1": "9f9dcf7fdaa95ddfb7793eab4d9c0676fe7b919f"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity065.obj",
+   "path": "files/FaceXModel/identity065.obj",
+   "size": 2559045,
+   "git_blob_sha1": "c6c534884c1ce00b46cae3fdc6821b15263184eb"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity066.obj",
+   "path": "files/FaceXModel/identity066.obj",
+   "size": 2559575,
+   "git_blob_sha1": "1d9a808e50c839674a0d8226097b281e46b9f6a5"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity067.obj",
+   "path": "files/FaceXModel/identity067.obj",
+   "size": 2559139,
+   "git_blob_sha1": "8b02b1b544a92f75c853ac8cd844c1109d4fbd69"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity068.obj",
+   "path": "files/FaceXModel/identity068.obj",
+   "size": 2559758,
+   "git_blob_sha1": "9843edff08bbfac74b3e448a54de8340cf6137cf"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity069.obj",
+   "path": "files/FaceXModel/identity069.obj",
+   "size": 2559329,
+   "git_blob_sha1": "3e34fe59ff5ce7906e86c76080ff538d7b42aa0e"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity070.obj",
+   "path": "files/FaceXModel/identity070.obj",
+   "size": 2559575,
+   "git_blob_sha1": "cf97b0e56dea3a2112ab2044f082e22d9b354318"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity071.obj",
+   "path": "files/FaceXModel/identity071.obj",
+   "size": 2558968,
+   "git_blob_sha1": "be89d3d909da3ffcddf8418d51a574c1358e8251"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity072.obj",
+   "path": "files/FaceXModel/identity072.obj",
+   "size": 2559318,
+   "git_blob_sha1": "e18f2eafc2f1bcf0ca3d4cfd525f4f150eb1f36c"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity073.obj",
+   "path": "files/FaceXModel/identity073.obj",
+   "size": 2558876,
+   "git_blob_sha1": "d42fb6f69165cd57250906de92626b1da723ba70"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity074.obj",
+   "path": "files/FaceXModel/identity074.obj",
+   "size": 2559297,
+   "git_blob_sha1": "505798b6557ceb422001a2744609a52cf4c9083d"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity075.obj",
+   "path": "files/FaceXModel/identity075.obj",
+   "size": 2559369,
+   "git_blob_sha1": "8cf6a8cf142d46f9f84645f49c9789a3217d25a9"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity076.obj",
+   "path": "files/FaceXModel/identity076.obj",
+   "size": 2558888,
+   "git_blob_sha1": "2efd697a9e320080f5b6087dae5b4528b53f051b"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity077.obj",
+   "path": "files/FaceXModel/identity077.obj",
+   "size": 2559419,
+   "git_blob_sha1": "193614a8284e52ce89bd8940917618e7ef9c3b82"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity078.obj",
+   "path": "files/FaceXModel/identity078.obj",
+   "size": 2559494,
+   "git_blob_sha1": "493e7fe91c67fac27db88fc937d54337b4e9e16b"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity079.obj",
+   "path": "files/FaceXModel/identity079.obj",
+   "size": 2559455,
+   "git_blob_sha1": "6b66ef74d647d21d32da158ccad9abdd80d4eb47"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity080.obj",
+   "path": "files/FaceXModel/identity080.obj",
+   "size": 2559290,
+   "git_blob_sha1": "ba0b11aaa18e09bcfaba5b8be44a47a9ead16b42"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity081.obj",
+   "path": "files/FaceXModel/identity081.obj",
+   "size": 2559583,
+   "git_blob_sha1": "6dfd28a84dd65911b7d6c400b7ae85e2d57e855d"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity082.obj",
+   "path": "files/FaceXModel/identity082.obj",
+   "size": 2559386,
+   "git_blob_sha1": "6e7805268a0d6df7af7c1669ebb12d4e705fd914"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity083.obj",
+   "path": "files/FaceXModel/identity083.obj",
+   "size": 2559207,
+   "git_blob_sha1": "f553db05c05a9041386a5d9c0ca8d03a191a1d38"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity084.obj",
+   "path": "files/FaceXModel/identity084.obj",
+   "size": 2559598,
+   "git_blob_sha1": "ce0928661f03df9ebff634112b589f02f65d670e"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity085.obj",
+   "path": "files/FaceXModel/identity085.obj",
+   "size": 2559060,
+   "git_blob_sha1": "6291b484f4086dea6bdad9b9d7b1e96035699b81"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity086.obj",
+   "path": "files/FaceXModel/identity086.obj",
+   "size": 2559467,
+   "git_blob_sha1": "7a7f0f63881bd217ded8439dd17d512dcf49abdd"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity087.obj",
+   "path": "files/FaceXModel/identity087.obj",
+   "size": 2559410,
+   "git_blob_sha1": "b89ba40662bae15a9d4e941f1310c50ae52aae98"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity088.obj",
+   "path": "files/FaceXModel/identity088.obj",
+   "size": 2559477,
+   "git_blob_sha1": "ff84e9e1bf36f996552ace3d6946b4a58fa72a2f"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity089.obj",
+   "path": "files/FaceXModel/identity089.obj",
+   "size": 2559026,
+   "git_blob_sha1": "8252cf904c9c815c74080568f56cb1d6ba85cf92"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity090.obj",
+   "path": "files/FaceXModel/identity090.obj",
+   "size": 2559361,
+   "git_blob_sha1": "734f6c419cebcb7c2ce11da937f944609b7cedd3"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity091.obj",
+   "path": "files/FaceXModel/identity091.obj",
+   "size": 2559325,
+   "git_blob_sha1": "f04690015e6f1bcdba4ee744af11ed89bef9a614"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity092.obj",
+   "path": "files/FaceXModel/identity092.obj",
+   "size": 2559442,
+   "git_blob_sha1": "25a32c05da03940b6e6883385e3173398ee87571"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity093.obj",
+   "path": "files/FaceXModel/identity093.obj",
+   "size": 2559308,
+   "git_blob_sha1": "b225f509f25357fad300c11c27635ad95b001390"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity094.obj",
+   "path": "files/FaceXModel/identity094.obj",
+   "size": 2559483,
+   "git_blob_sha1": "905bb946155f622c83a7d3aeef7fc8c255c3694e"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity095.obj",
+   "path": "files/FaceXModel/identity095.obj",
+   "size": 2558959,
+   "git_blob_sha1": "a303c461f011e2f69fabd187be90ea69dbb6ae3a"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity096.obj",
+   "path": "files/FaceXModel/identity096.obj",
+   "size": 2559461,
+   "git_blob_sha1": "b1f9641022c0fe7247001a0aae4dd49885d8bf7f"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity097.obj",
+   "path": "files/FaceXModel/identity097.obj",
+   "size": 2559346,
+   "git_blob_sha1": "7c29bab1550025d454606657dbb264785e35d473"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity098.obj",
+   "path": "files/FaceXModel/identity098.obj",
+   "size": 2559357,
+   "git_blob_sha1": "79e609999f81bca930dbb3f008958af3c264efae"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/identity099.obj",
+   "path": "files/FaceXModel/identity099.obj",
+   "size": 2559425,
+   "git_blob_sha1": "3fb4d7d2ecf8726f3ad0dfce141051a8f19caae4"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/jawForward.obj",
+   "path": "files/FaceXModel/jawForward.obj",
+   "size": 2558382,
+   "git_blob_sha1": "d987feb743d3886ca64946a8fedb976be9be00e4"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/jawLeft.obj",
+   "path": "files/FaceXModel/jawLeft.obj",
+   "size": 2557576,
+   "git_blob_sha1": "002bd92a56a8d9a6c3f1569d0cc823d3fd931aae"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/jawOpen.obj",
+   "path": "files/FaceXModel/jawOpen.obj",
+   "size": 2558596,
+   "git_blob_sha1": "c8c8e01e9fa77d8493ca769216211214ba4a29c8"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/jawRight.obj",
+   "path": "files/FaceXModel/jawRight.obj",
+   "size": 2558778,
+   "git_blob_sha1": "ced92617a49908a4749b3070a63da70a9fdd5413"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/mouthClose.obj",
+   "path": "files/FaceXModel/mouthClose.obj",
+   "size": 2558396,
+   "git_blob_sha1": "0bdaf95d8e8075713355351ed39c6b71173ba90e"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/mouthDimple_L.obj",
+   "path": "files/FaceXModel/mouthDimple_L.obj",
+   "size": 2557203,
+   "git_blob_sha1": "00c84c8482aab3fa6e94626fd3878b4ff0adccd7"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/mouthDimple_R.obj",
+   "path": "files/FaceXModel/mouthDimple_R.obj",
+   "size": 2557190,
+   "git_blob_sha1": "7cfe795457818f8363b4c17792c87c7634085911"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/mouthFrown_L.obj",
+   "path": "files/FaceXModel/mouthFrown_L.obj",
+   "size": 2557212,
+   "git_blob_sha1": "66652a96ee961ea8096754d3a560bbf63b360bbd"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/mouthFrown_R.obj",
+   "path": "files/FaceXModel/mouthFrown_R.obj",
+   "size": 2557343,
+   "git_blob_sha1": "cfc292f6bdf8d7a8147dd16c20338ba9caf7fcc7"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/mouthFunnel.obj",
+   "path": "files/FaceXModel/mouthFunnel.obj",
+   "size": 2558785,
+   "git_blob_sha1": "b131876583ffc7fa624deef76cbd59b198ad7fa7"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/mouthLeft.obj",
+   "path": "files/FaceXModel/mouthLeft.obj",
+   "size": 2557806,
+   "git_blob_sha1": "6a9582301b99cc0787fa84da52fb1dce8eb476d7"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/mouthLowerDown_L.obj",
+   "path": "files/FaceXModel/mouthLowerDown_L.obj",
+   "size": 2557198,
+   "git_blob_sha1": "3606d0e2a878b9d2bb63c22bb548940aab94abc2"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/mouthLowerDown_R.obj",
+   "path": "files/FaceXModel/mouthLowerDown_R.obj",
+   "size": 2557217,
+   "git_blob_sha1": "ee7ecb31d13207838f0f060af493a9c7767ae2a6"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/mouthPress_L.obj",
+   "path": "files/FaceXModel/mouthPress_L.obj",
+   "size": 2557371,
+   "git_blob_sha1": "d0316744e21de8d255b34498d5cfe4689c4716bb"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/mouthPress_R.obj",
+   "path": "files/FaceXModel/mouthPress_R.obj",
+   "size": 2557400,
+   "git_blob_sha1": "b2ee7f5d519302cd8f1efd0f2220dd3770111038"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/mouthPucker.obj",
+   "path": "files/FaceXModel/mouthPucker.obj",
+   "size": 2558649,
+   "git_blob_sha1": "b3ca3067c63de3de05de40b36e723594e8b038a4"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/mouthRight.obj",
+   "path": "files/FaceXModel/mouthRight.obj",
+   "size": 2559046,
+   "git_blob_sha1": "a0bffa43c787a4a9643de5be3ab30cba02fa4d50"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/mouthRollLower.obj",
+   "path": "files/FaceXModel/mouthRollLower.obj",
+   "size": 2558326,
+   "git_blob_sha1": "2672dc8c00f6f35a7a77354e2fc931dd1815a1c6"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/mouthRollUpper.obj",
+   "path": "files/FaceXModel/mouthRollUpper.obj",
+   "size": 2558554,
+   "git_blob_sha1": "609a70cb96660d22674847ffe7374dc1078a53ab"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/mouthShrugLower.obj",
+   "path": "files/FaceXModel/mouthShrugLower.obj",
+   "size": 2558293,
+   "git_blob_sha1": "a9d9c6578f3808697ac74baa782fa2011f7ab9ae"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/mouthShrugUpper.obj",
+   "path": "files/FaceXModel/mouthShrugUpper.obj",
+   "size": 2645083,
+   "git_blob_sha1": "ce275d0fd505cf9175c8684f1e26cc6ecb791924"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/mouthSmile_L.obj",
+   "path": "files/FaceXModel/mouthSmile_L.obj",
+   "size": 2556954,
+   "git_blob_sha1": "a14dbeec97d5e0c97fae7c6a3ac442eb9a722c22"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/mouthSmile_R.obj",
+   "path": "files/FaceXModel/mouthSmile_R.obj",
+   "size": 2556994,
+   "git_blob_sha1": "938568ab15338b99015859c2ca9ceeac311418fb"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/mouthStretch_L.obj",
+   "path": "files/FaceXModel/mouthStretch_L.obj",
+   "size": 2644789,
+   "git_blob_sha1": "aa0f11ec9e01e7a036b65f29ad14eff31a52500d"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/mouthStretch_R.obj",
+   "path": "files/FaceXModel/mouthStretch_R.obj",
+   "size": 2556437,
+   "git_blob_sha1": "07d3662e6a292fb796bea511e446b2115ae82bd9"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/mouthUpperUp_L.obj",
+   "path": "files/FaceXModel/mouthUpperUp_L.obj",
+   "size": 2645019,
+   "git_blob_sha1": "9110453713a325a1e980fba7f7a2e5b93cfb3c72"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/mouthUpperUp_R.obj",
+   "path": "files/FaceXModel/mouthUpperUp_R.obj",
+   "size": 2556207,
+   "git_blob_sha1": "f9aca9a572b323548fd8904ad8c53c756c171a54"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/noseSneer_L.obj",
+   "path": "files/FaceXModel/noseSneer_L.obj",
+   "size": 2557159,
+   "git_blob_sha1": "407f142c4fba235ed98dfb81ade6a04de53ee52b"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/noseSneer_R.obj",
+   "path": "files/FaceXModel/noseSneer_R.obj",
+   "size": 2557058,
+   "git_blob_sha1": "404f0af81c0f735165fe2b93eae9af0503fd9898"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/FaceXModel/vertex_indices.json",
+   "path": "files/FaceXModel/vertex_indices.json",
+   "size": 164052,
+   "git_blob_sha1": "1a3c7749855e05a889087c49c2886c932d8f94dc"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/LICENSE",
+   "path": "files/LICENSE",
+   "size": 1096,
+   "git_blob_sha1": "b48fef2f199ff2009537e07175b87ec334f23ec4"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/README.md",
+   "path": "files/README.md",
+   "size": 15029,
+   "git_blob_sha1": "f2c28d2df697af93f8174cab595f93275f709610"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/Scripts/face_model_io.py",
+   "path": "files/Scripts/face_model_io.py",
+   "size": 10196,
+   "git_blob_sha1": "3c8a61d34a3b3bc925be839459ff40ba228badbd"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/Scripts/face_model_test.py",
+   "path": "files/Scripts/face_model_test.py",
+   "size": 5069,
+   "git_blob_sha1": "29ae924c129086b36a30d5bfa105a0209056c4e2"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/Scripts/ict_face_model.py",
+   "path": "files/Scripts/ict_face_model.py",
+   "size": 10259,
+   "git_blob_sha1": "0dda08755d8c1522352ab479fce827b9a0a1a40e"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/Scripts/read_identity.py",
+   "path": "files/Scripts/read_identity.py",
+   "size": 2843,
+   "git_blob_sha1": "2514c8c961ae4188db0b15541c7fa55a0f3d487a"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/USC-ICT/ICT-FaceKit/da5f95a607f5e6b37755b38d3385d7f2853732e5/Scripts/sample_random.py",
+   "path": "files/Scripts/sample_random.py",
+   "size": 2936,
+   "git_blob_sha1": "c35def733a809bbfd7357ce5f2e56b4db39aea03"
+  }
+ ]
+}

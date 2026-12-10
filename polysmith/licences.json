@@ -1,0 +1,1941 @@
+{
+ "_about": "Polysmith's licence ledger: one entry a tool, model, template or library. commercial_ok is true, false or 'unread'; 'unread' blocks export exactly as false does. read_at is where the licence was read, read_on when. text_file is the saved copy. phases: the build phases (section 12 of docs/BUILD_PLAN.md) that use it; 13 is the research tracks; [] means not used. Not legal advice: a record of what each source says about itself. patent_look: for a method written here from a published idea, the record of a patent search (date, words searched, what turned up), 'not done', or empty for a tool that is used as it is. It is a record of a search, not legal advice.",
+ "updated": "2026-12-10",
+ "entries": [
+  {
+   "key": "polysmith",
+   "name": "Polysmith (this program)",
+   "role": "the production line itself",
+   "licence": "GPL-3.0-or-later",
+   "read_at": "LICENSE",
+   "read_on": "2026-12-10",
+   "commercial_ok": true,
+   "verdict": "ours",
+   "conditions": "",
+   "note": "what it makes belongs to whoever makes it; the GPL's one condition is on passing Polysmith itself on",
+   "phases": [
+    0
+   ],
+   "patent_look": ""
+  },
+  {
+   "key": "python_libs",
+   "name": "numpy, scipy, Pillow, trimesh, pygltflib, xatlas (python), coacd (python), mediapipe (python)",
+   "role": "Polysmith's own small environment",
+   "licence": "numpy BSD-3-Clause (and bundled 0BSD/MIT/Zlib/CC0); scipy BSD-3-Clause; Pillow MIT-CMU; trimesh MIT; pygltflib MIT; xatlas MIT; coacd MIT; mediapipe Apache-2.0",
+   "read_at": "pypi.org/pypi/<name>/json",
+   "read_on": "2026-12-10",
+   "commercial_ok": true,
+   "verdict": "use",
+   "conditions": "",
+   "note": "read from each package's PyPI record; none brings PyTorch",
+   "phases": [
+    0
+   ],
+   "patent_look": ""
+  },
+  {
+   "key": "mcp_python",
+   "name": "The MCP Python library",
+   "role": "the connector",
+   "licence": "MIT",
+   "read_at": "github.com/modelcontextprotocol/python-sdk",
+   "read_on": "2026-12-10",
+   "commercial_ok": true,
+   "verdict": "use",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    1
+   ],
+   "text_file": "docs/licences/mcp_python__LICENSE",
+   "patent_look": ""
+  },
+  {
+   "key": "threejs",
+   "name": "three.js",
+   "role": "the window's 3D view",
+   "licence": "MIT",
+   "read_at": "github.com/mrdoob/three.js",
+   "read_on": "2026-12-10",
+   "commercial_ok": true,
+   "verdict": "use",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    1
+   ],
+   "text_file": "docs/licences/threejs__LICENSE",
+   "patent_look": ""
+  },
+  {
+   "key": "blender",
+   "name": "Blender",
+   "role": "run as a program: tidy, bake, render, hair curves",
+   "licence": "GPL-3.0-or-later (the program; what it makes belongs to whoever makes it)",
+   "read_at": "github.com/blender/blender (COPYING)",
+   "read_on": "2026-12-10",
+   "commercial_ok": true,
+   "verdict": "use",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "text_file": "docs/licences/blender__COPYING",
+   "patent_look": ""
+  },
+  {
+   "key": "godot",
+   "name": "Godot Engine",
+   "role": "the gate (headless) and the engine the delivery contract is written for",
+   "licence": "MIT",
+   "read_at": "github.com/godotengine/godot (LICENSE.txt)",
+   "read_on": "2026-12-10",
+   "commercial_ok": true,
+   "verdict": "use",
+   "conditions": "",
+   "note": "SpringBoneSimulator3D (4.4+), standard material anisotropy and alpha hash, sss_mode_skin are part of the engine",
+   "phases": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "text_file": "docs/licences/godot__LICENSE.txt",
+   "patent_look": ""
+  },
+  {
+   "key": "comfyui",
+   "name": "ComfyUI",
+   "role": "a program that is run, like Blender; generation and rigging go through it",
+   "licence": "GPL-3.0",
+   "read_at": "github.com/Comfy-Org/ComfyUI (LICENSE)",
+   "read_on": "2026-12-10",
+   "commercial_ok": true,
+   "verdict": "use",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "text_file": "docs/licences/comfyui__LICENSE",
+   "ledger_change": "was unread; read 2026-12-10, text saved",
+   "patent_look": ""
+  },
+  {
+   "key": "comfy_workflow_templates",
+   "name": "ComfyUI workflow template 3d_pixal3d_trellis2_image_to_model (Comfy-Org workflow_templates)",
+   "role": "the shipped generation workflow",
+   "licence": "MIT",
+   "read_at": "github.com/Comfy-Org/workflow_templates",
+   "read_on": "2026-12-10",
+   "commercial_ok": true,
+   "verdict": "use",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    0,
+    1,
+    2,
+    5
+   ],
+   "text_file": "docs/licences/comfy_workflow_templates__LICENSE",
+   "patent_look": ""
+  },
+  {
+   "key": "trellis2",
+   "name": "TRELLIS.2 (Microsoft), model and code",
+   "role": "picture to 3D",
+   "licence": "MIT",
+   "read_at": "github.com/microsoft/TRELLIS.2 · huggingface.co/microsoft/TRELLIS.2-4B",
+   "read_on": "2026-12-10",
+   "commercial_ok": true,
+   "verdict": "use, through ComfyUI's own nodes only",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    0,
+    2,
+    3,
+    4,
+    5
+   ],
+   "text_file": "docs/licences/trellis2__LICENSE",
+   "patent_look": ""
+  },
+  {
+   "key": "trellis2_nvidia_libs",
+   "name": "nvdiffrast and nvdiffrec (in TRELLIS.2's reference pipeline and some community node packs)",
+   "role": "rasterising, materials",
+   "licence": "NVIDIA Source Code License: research and evaluation only",
+   "read_at": "blog.comfy.org/p/trellis2-and-pixal3d-are-now-native",
+   "read_on": "2026-12-10 (from the research ledger)",
+   "commercial_ok": false,
+   "verdict": "no",
+   "conditions": "",
+   "note": "why the reference pipeline and community TRELLIS.2 packs are not used",
+   "phases": [],
+   "patent_look": ""
+  },
+  {
+   "key": "pixal3d",
+   "name": "Pixal3D (Tencent ARC), code and weights",
+   "role": "picture to 3D, buildings",
+   "licence": "MIT",
+   "read_at": "github.com/TencentARC/Pixal3D (LICENSE, branch master) · huggingface.co/TencentARC/Pixal3D",
+   "read_on": "2026-12-10",
+   "commercial_ok": true,
+   "verdict": "use",
+   "conditions": "",
+   "note": "at release in June 2026 it was academic-only and excluded the EU; the licence as read today is MIT, saved with this date",
+   "phases": [
+    0,
+    5
+   ],
+   "text_file": "docs/licences/pixal3d__LICENSE",
+   "ledger_change": "stored copy re-read live; MIT text saved",
+   "patent_look": ""
+  },
+  {
+   "key": "comfy_org_model_files",
+   "name": "Comfy-Org's repackaged model files (Comfy-Org/TRELLIS.2, Comfy-Org/Pixal3D, Comfy-Org/MoGe, Comfy-Org/BiRefNet on Hugging Face)",
+   "role": "the files the shipped workflow loads",
+   "licence": "MIT (each repository's metadata tag); the merged DINOv3+NAF file names DINOv3 License and Apache-2.0 for its two parts",
+   "read_at": "huggingface.co/Comfy-Org/TRELLIS.2 · /Pixal3D · /MoGe · /BiRefNet",
+   "read_on": "2026-12-10",
+   "commercial_ok": true,
+   "verdict": "use",
+   "conditions": "",
+   "note": "the two TRELLIS.2 VAE files are published in Comfy-Org/Pixal3D (the template's own links) and listed on Comfy-Org/TRELLIS.2",
+   "phases": [
+    0,
+    2,
+    3,
+    4,
+    5
+   ],
+   "ledger_change": "new row",
+   "patent_look": ""
+  },
+  {
+   "key": "dinov3",
+   "name": "DINOv3 (Meta), in dino_v3_L_naf_fp32.safetensors (models/clip_vision)",
+   "role": "the picture encoder of BOTH TRELLIS.2 and Pixal3D in the shipped workflow",
+   "licence": "DINOv3 License (last updated 2025-08-19): commercial use allowed",
+   "read_at": "github.com/facebookresearch/dinov3 (LICENSE.md) · huggingface.co/Comfy-Org/Pixal3D",
+   "read_on": "2026-12-10",
+   "commercial_ok": true,
+   "verdict": "use, with conditions",
+   "conditions": "a copy of the DINOv3 License travels with any copy of the weights; no military use and the other prohibited uses it lists",
+   "note": "",
+   "phases": [
+    0,
+    2,
+    3,
+    4,
+    5
+   ],
+   "text_file": "docs/licences/dinov3__LICENSE.md",
+   "ledger_change": "role widened: the shipped workflow uses it for TRELLIS.2 too, not only Pixal3D",
+   "patent_look": ""
+  },
+  {
+   "key": "naf",
+   "name": "NAF feature upsampler (valeo.ai), merged into dino_v3_L_naf_fp32.safetensors",
+   "role": "sharpens the encoder's features",
+   "licence": "Apache-2.0",
+   "read_at": "github.com/valeoai/NAF · huggingface.co/Comfy-Org/Pixal3D",
+   "read_on": "2026-12-10",
+   "commercial_ok": true,
+   "verdict": "use",
+   "conditions": "the Apache-2.0 text and any NOTICE travel with a copy",
+   "note": "",
+   "phases": [
+    0,
+    2,
+    3,
+    4,
+    5
+   ],
+   "text_file": "docs/licences/naf__LICENSE",
+   "ledger_change": "new row: found in the template's encoder file",
+   "patent_look": ""
+  },
+  {
+   "key": "birefnet",
+   "name": "BiRefNet (background removal), birefnet.safetensors (models/background_removal)",
+   "role": "cuts the subject out before TRELLIS.2",
+   "licence": "MIT",
+   "read_at": "github.com/ZhengPeng7/BiRefNet · huggingface.co/Comfy-Org/BiRefNet",
+   "read_on": "2026-12-10",
+   "commercial_ok": true,
+   "verdict": "owner's call: use, by the stated licence",
+   "conditions": "",
+   "note": "a third-party card says its general weights were trained on a dataset released for non-commercial use; by the owner's rule this goes by the stated licence. The Pixal3D side of the template does not use it.",
+   "phases": [
+    0,
+    2,
+    3,
+    4,
+    5
+   ],
+   "text_file": "docs/licences/birefnet__LICENSE",
+   "patent_look": ""
+  },
+  {
+   "key": "moge2",
+   "name": "MoGe-2 ViT-L normal (Microsoft), moge_2_vitl_normal_fp16.safetensors (models/geometry_estimation)",
+   "role": "measures the picture's field of view for Pixal3D",
+   "licence": "MIT (code; the weights' page huggingface.co/Ruicheng/moge-2-vitl-normal is tagged MIT)",
+   "read_at": "github.com/microsoft/MoGe · huggingface.co/Ruicheng/moge-2-vitl-normal · huggingface.co/Comfy-Org/MoGe",
+   "read_on": "2026-12-10",
+   "commercial_ok": true,
+   "verdict": "use",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    0,
+    5
+   ],
+   "text_file": "docs/licences/moge__LICENSE",
+   "ledger_change": "new row: the Pixal3D side of the shipped workflow needs it; the research ledger's file table did not list it",
+   "patent_look": ""
+  },
+  {
+   "key": "hunyuan3d",
+   "name": "Hunyuan3D 2.x (Tencent)",
+   "role": "picture to 3D",
+   "licence": "community licence that does not apply in the EU, the UK or South Korea",
+   "read_at": "huggingface.co/tencent/Hunyuan3D-2",
+   "read_on": "2026-12-10 (from the research ledger)",
+   "commercial_ok": false,
+   "verdict": "no",
+   "conditions": "",
+   "note": "",
+   "phases": [],
+   "patent_look": ""
+  },
+  {
+   "key": "anigen",
+   "name": "AniGen (VAST)",
+   "role": "picture to a rigged model in one pass",
+   "licence": "MIT",
+   "read_at": "github.com/VAST-AI-Research/AniGen · huggingface.co/VAST-AI/AniGen",
+   "read_on": "2026-12-10",
+   "commercial_ok": true,
+   "verdict": "use; research track",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    13
+   ],
+   "text_file": "docs/licences/anigen__LICENSE",
+   "patent_look": ""
+  },
+  {
+   "key": "flux2_klein_4b",
+   "name": "FLUX.2 [klein] 4B",
+   "role": "picture editing: the hair lab's 'strands made clear' pictures",
+   "licence": "Apache-2.0",
+   "read_at": "RPG_Forge's own record (docs/EDITING_MODELS.md, read 2026-11-17)",
+   "read_on": "2026-11-17",
+   "commercial_ok": true,
+   "verdict": "use",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    3
+   ],
+   "patent_look": ""
+  },
+  {
+   "key": "makehuman_assets",
+   "name": "MakeHuman system assets (makehuman_system_assets_cc0.zip)",
+   "role": "template head, hands, body, eyes, teeth",
+   "licence": "CC0 1.0",
+   "read_at": "static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html · /about/license.html",
+   "read_on": "2026-12-10",
+   "commercial_ok": true,
+   "verdict": "use",
+   "conditions": "",
+   "note": "every asset on the pack page is listed CC0, author makehuman_system",
+   "phases": [
+    2,
+    3,
+    4
+   ],
+   "text_file": "templates/makehuman/LICENSE.ASSETS.md",
+   "patent_look": ""
+  },
+  {
+   "key": "mpfb2",
+   "name": "MPFB2 (Blender add-on)",
+   "role": "brings MakeHuman into Blender",
+   "licence": "GPL-3.0 (code); CC0 1.0 (bundled assets)",
+   "read_at": "github.com/makehumancommunity/mpfb2 (LICENSE.md)",
+   "read_on": "2026-12-10",
+   "commercial_ok": true,
+   "verdict": "use",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    2,
+    3,
+    4
+   ],
+   "text_file": "docs/licences/mpfb2__LICENSE.md",
+   "patent_look": ""
+  },
+  {
+   "key": "mh_faceunits01",
+   "name": "MakeHuman 'Faceunits 01'",
+   "role": "54 ARKit-style face shapes",
+   "licence": "CC0 1.0 (listed under 'Functional asset packs (CC0)' on the asset-pack index; the pack's own page states no licence)",
+   "read_at": "static.makehumancommunity.org/assets/assetpacks/index.html · faceunits01.html",
+   "read_on": "2026-12-10",
+   "commercial_ok": true,
+   "verdict": "use",
+   "conditions": "credit given on its page: 'ARKit style faceunits contributed by Mika Suominen' (CC0 asks for none; kept as courtesy)",
+   "note": "fetch.bat also reads any licence file inside the zip and reports it; its CC0 statement (the MakeHuman team's own, from MPFB2) is kept beside the template",
+   "phases": [
+    2
+   ],
+   "text_file": "templates/makehuman/LICENSE.ASSETS.md",
+   "patent_look": ""
+  },
+  {
+   "key": "mh_visemes01",
+   "name": "MakeHuman 'Visemes 01'",
+   "role": "Microsoft-style visemes",
+   "licence": "CC0 1.0 (as above: index page)",
+   "read_at": "static.makehumancommunity.org/assets/assetpacks/visemes01.html",
+   "read_on": "2026-12-10",
+   "commercial_ok": true,
+   "verdict": "use",
+   "conditions": "",
+   "note": "its CC0 statement (the MakeHuman team's own, from MPFB2) is kept beside the template",
+   "phases": [
+    2,
+    6
+   ],
+   "text_file": "templates/makehuman/LICENSE.ASSETS.md",
+   "patent_look": ""
+  },
+  {
+   "key": "mh_visemes02",
+   "name": "MakeHuman 'Visemes 02'",
+   "role": "Meta-style visemes",
+   "licence": "CC0 1.0 (as above: index page)",
+   "read_at": "static.makehumancommunity.org/assets/assetpacks/visemes02.html",
+   "read_on": "2026-12-10",
+   "commercial_ok": true,
+   "verdict": "use",
+   "conditions": "",
+   "note": "its CC0 statement (the MakeHuman team's own, from MPFB2) is kept beside the template",
+   "phases": [
+    2,
+    6
+   ],
+   "text_file": "templates/makehuman/LICENSE.ASSETS.md",
+   "patent_look": ""
+  },
+  {
+   "key": "mh_hair01",
+   "name": "MakeHuman 'Hair 01'",
+   "role": "ready hairstyles",
+   "licence": "CC0 1.0 (listed for every asset in it)",
+   "read_at": "static.makehumancommunity.org/assets/assetpacks/hair01.html",
+   "read_on": "2026-12-10",
+   "commercial_ok": true,
+   "verdict": "use",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    3
+   ],
+   "patent_look": ""
+  },
+  {
+   "key": "mh_haireditor",
+   "name": "MakeHuman hair editor pack",
+   "role": "curve hair",
+   "licence": "CC0 1.0 (index page)",
+   "read_at": "static.makehumancommunity.org/assets/assetpacks/index.html",
+   "read_on": "2026-12-10",
+   "commercial_ok": true,
+   "verdict": "use",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    3
+   ],
+   "patent_look": ""
+  },
+  {
+   "key": "mh_ccby_packs",
+   "name": "MakeHuman CC-BY asset packs (Hair 02, Hair 03, Bodyparts 02 ...)",
+   "role": "other ready assets",
+   "licence": "CC-BY (as grouped on the index page)",
+   "read_at": "static.makehumancommunity.org/assets/assetpacks/index.html",
+   "read_on": "2026-12-10",
+   "commercial_ok": true,
+   "verdict": "use, with conditions",
+   "conditions": "credit each author",
+   "note": "check each pack before use",
+   "phases": [
+    3
+   ],
+   "patent_look": ""
+  },
+  {
+   "key": "ict_facekit",
+   "name": "ICT-FaceKit light (USC ICT)",
+   "role": "template head: 53 ARKit-named shapes, eyes with lashes, 32 teeth, gums, tongue, 100 identity shapes",
+   "licence": "MIT",
+   "read_at": "github.com/USC-ICT/ICT-FaceKit (LICENSE)",
+   "read_on": "2026-12-10",
+   "commercial_ok": true,
+   "verdict": "use",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    2
+   ],
+   "text_file": "templates/ict_facekit/LICENSE",
+   "ledger_change": "stored copy re-read live",
+   "patent_look": ""
+  },
+  {
+   "key": "ict_face_full",
+   "name": "ICT Face Model full",
+   "role": "more shapes, a face rig",
+   "licence": "separate USC licence, by contact",
+   "read_at": "github.com/USC-ICT/ICT-FaceKit",
+   "read_on": "2026-12-10",
+   "commercial_ok": false,
+   "verdict": "no (not needed)",
+   "conditions": "",
+   "note": "",
+   "phases": [],
+   "patent_look": ""
+  },
+  {
+   "key": "gnm_head",
+   "name": "GNM Head (Google)",
+   "role": "parametric head",
+   "licence": "Apache-2.0",
+   "read_at": "github.com/google/GNM (LICENSE)",
+   "read_on": "2026-12-10",
+   "commercial_ok": true,
+   "verdict": "use; research track",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    13
+   ],
+   "text_file": "docs/licences/gnm_head__LICENSE",
+   "ledger_change": "stored copy re-read live",
+   "patent_look": ""
+  },
+  {
+   "key": "mhr",
+   "name": "Momentum Human Rig, MHR (Meta)",
+   "role": "alternative body and hands template",
+   "licence": "Apache-2.0",
+   "read_at": "github.com/facebookresearch/MHR",
+   "read_on": "2026-12-10",
+   "commercial_ok": true,
+   "verdict": "use; alternative",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    4
+   ],
+   "text_file": "docs/licences/mhr__LICENSE",
+   "patent_look": ""
+  },
+  {
+   "key": "anny",
+   "name": "Anny (NAVER)",
+   "role": "alternative body template",
+   "licence": "Apache-2.0",
+   "read_at": "github.com/naver/anny (LICENSE)",
+   "read_on": "2026-12-10",
+   "commercial_ok": true,
+   "verdict": "use; alternative",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    4
+   ],
+   "text_file": "docs/licences/anny__LICENSE",
+   "patent_look": ""
+  },
+  {
+   "key": "sam3d_body",
+   "name": "SAM 3D Body (Meta)",
+   "role": "a body and hands from one picture",
+   "licence": "SAM License (last updated 2025-11-19): commercial allowed",
+   "read_at": "github.com/facebookresearch/sam-3d-body (LICENSE)",
+   "read_on": "2026-12-10",
+   "commercial_ok": true,
+   "verdict": "use, with conditions",
+   "conditions": "the licence travels with a copy; no military, weapons or ITAR-controlled use",
+   "note": "",
+   "phases": [
+    13
+   ],
+   "text_file": "docs/licences/sam3d_body__LICENSE",
+   "patent_look": ""
+  },
+  {
+   "key": "flame_2023_open",
+   "name": "FLAME 2023 Open",
+   "role": "head model",
+   "licence": "CC-BY-4.0",
+   "read_at": "flame.is.tue.mpg.de",
+   "read_on": "2026-12-10 (from the research ledger)",
+   "commercial_ok": true,
+   "verdict": "use, with conditions",
+   "conditions": "credit",
+   "note": "only this version",
+   "phases": [
+    13
+   ],
+   "patent_look": ""
+  },
+  {
+   "key": "flame_older",
+   "name": "FLAME 2017, 2019, 2020, 2023 (not Open)",
+   "role": "head model",
+   "licence": "research-only",
+   "read_at": "flame.is.tue.mpg.de/modellicense.html",
+   "read_on": "2026-12-10 (from the research ledger)",
+   "commercial_ok": false,
+   "verdict": "no",
+   "conditions": "",
+   "note": "",
+   "phases": [],
+   "patent_look": ""
+  },
+  {
+   "key": "smpl_family",
+   "name": "SMPL, SMPL-X, MANO",
+   "role": "body, hands",
+   "licence": "research-only without a paid licence",
+   "read_at": "widely documented",
+   "read_on": "2026-12-10 (from the research ledger)",
+   "commercial_ok": false,
+   "verdict": "no",
+   "conditions": "",
+   "note": "check every paper's method section for them",
+   "phases": [],
+   "patent_look": ""
+  },
+  {
+   "key": "mediapipe",
+   "name": "MediaPipe (Google): Face Landmarker and Hand Landmarker, code and models",
+   "role": "478 face landmarks, 52 shape scores, 21 hand points",
+   "licence": "Apache-2.0 (code); the models' card on Hugging Face states Apache-2.0, from Google's own model-card PDFs",
+   "read_at": "github.com/google-ai-edge/mediapipe · developers.google.com/edge/mediapipe/solutions/vision/face_landmarker · huggingface.co/litert-community/MediaPipe-FaceLandmarker",
+   "read_on": "2026-12-10",
+   "commercial_ok": true,
+   "verdict": "use",
+   "conditions": "",
+   "note": "the model-card PDFs are fetched by fetch.bat into docs/licences/fetched/mediapipe_model_cards/ (this session's network could not reach them)",
+   "phases": [
+    2,
+    6
+   ],
+   "text_file": "docs/licences/mediapipe__LICENSE",
+   "ledger_change": "re-read: code Apache-2.0 saved; model card read on Hugging Face",
+   "patent_look": ""
+  },
+  {
+   "key": "headwrap",
+   "name": "HeadWrap (paid Blender add-on)",
+   "role": "template-to-head fit",
+   "licence": "GPL-3.0-or-later",
+   "read_at": "superhivemarket.com/products/headwrap",
+   "read_on": "2026-12-10 (from the research ledger)",
+   "commercial_ok": true,
+   "verdict": "reference",
+   "conditions": "",
+   "note": "optional purchase to read; nothing depends on it",
+   "phases": [],
+   "patent_look": ""
+  },
+  {
+   "key": "realface_rig",
+   "name": "RealFace Rig (paid)",
+   "role": "ARKit shape baker",
+   "licence": "GPL-3.0-or-later",
+   "read_at": "superhivemarket.com/products/realface-rig",
+   "read_on": "2026-12-10 (from the research ledger)",
+   "commercial_ok": true,
+   "verdict": "reference",
+   "conditions": "",
+   "note": "",
+   "phases": [],
+   "patent_look": ""
+  },
+  {
+   "key": "wrap_addons",
+   "name": "B-Skin, WrapZar, BWrap, Wrap for Blender (paid)",
+   "role": "base-mesh wrap",
+   "licence": "GPL (as listed)",
+   "read_at": "superhivemarket.com",
+   "read_on": "2026-12-10 (from the research ledger)",
+   "commercial_ok": true,
+   "verdict": "reference",
+   "conditions": "",
+   "note": "",
+   "phases": [],
+   "patent_look": ""
+  },
+  {
+   "key": "omnifacerig",
+   "name": "OmniFaceRig (paper)",
+   "role": "face rig with mouth interior",
+   "licence": "no code, no licence",
+   "read_at": "arxiv.org/abs/2606.08043",
+   "read_on": "2026-12-10 (from the research ledger)",
+   "commercial_ok": false,
+   "verdict": "reference only",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    13
+   ],
+   "patent_look": ""
+  },
+  {
+   "key": "riganyface",
+   "name": "RigAnyFace (paper)",
+   "role": "learned face shapes",
+   "licence": "no code published",
+   "read_at": "wenchao-m.github.io/RigAnyFace.github.io",
+   "read_on": "2026-12-10 (from the research ledger)",
+   "commercial_ok": false,
+   "verdict": "reference only",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    13
+   ],
+   "patent_look": ""
+  },
+  {
+   "key": "make_it_animatable",
+   "name": "Make-It-Animatable",
+   "role": "the rigger for people",
+   "licence": "MIT (code, repository LICENSE); weights page Apache-2.0",
+   "read_at": "github.com/jasongzy/Make-It-Animatable · huggingface.co/jasongzy/Make-It-Animatable",
+   "read_on": "2026-12-10",
+   "commercial_ok": true,
+   "verdict": "owner's call: use, by the stated licence",
+   "conditions": "",
+   "note": "the weights page names a Mixamo dataset; one hosted demo copy is tagged CC-BY-NC",
+   "phases": [
+    2,
+    4
+   ],
+   "text_file": "docs/licences/make_it_animatable__LICENSE",
+   "patent_look": ""
+  },
+  {
+   "key": "unirig",
+   "name": "UniRig (VAST)",
+   "role": "skeleton and weights for anything",
+   "licence": "MIT",
+   "read_at": "github.com/VAST-AI-Research/UniRig",
+   "read_on": "2026-12-10",
+   "commercial_ok": true,
+   "verdict": "use",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    4
+   ],
+   "text_file": "docs/licences/unirig__LICENSE",
+   "patent_look": ""
+  },
+  {
+   "key": "skintokens",
+   "name": "SkinTokens (VAST)",
+   "role": "UniRig's successor",
+   "licence": "MIT",
+   "read_at": "github.com/VAST-AI-Research/SkinTokens",
+   "read_on": "2026-12-10",
+   "commercial_ok": true,
+   "verdict": "use; test",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    4
+   ],
+   "text_file": "docs/licences/skintokens__LICENSE",
+   "patent_look": ""
+  },
+  {
+   "key": "puppeteer",
+   "name": "Puppeteer (ByteDance Seed)",
+   "role": "skeleton, weights",
+   "licence": "Apache-2.0",
+   "read_at": "github.com/Seed3D/Puppeteer",
+   "read_on": "2026-12-10",
+   "commercial_ok": true,
+   "verdict": "use; test",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    4
+   ],
+   "text_file": "docs/licences/puppeteer__LICENSE",
+   "patent_look": ""
+  },
+  {
+   "key": "comfyui_unirig",
+   "name": "ComfyUI-UniRig node pack",
+   "role": "the nodes round both riggers",
+   "licence": "GPL-3.0",
+   "read_at": "github.com/PozzettiAndrea/ComfyUI-UniRig",
+   "read_on": "2026-12-10",
+   "commercial_ok": true,
+   "verdict": "use (a tool that is run)",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    2,
+    4
+   ],
+   "text_file": "docs/licences/comfyui_unirig__LICENSE",
+   "patent_look": ""
+  },
+  {
+   "key": "riganything",
+   "name": "RigAnything",
+   "role": "template-free rigging",
+   "licence": "Adobe Research License: non-commercial research and teaching only",
+   "read_at": "github.com/Isabella98Liu/RigAnything (LICENSE.md)",
+   "read_on": "2026-12-10",
+   "commercial_ok": false,
+   "verdict": "no",
+   "conditions": "",
+   "note": "",
+   "phases": [],
+   "text_file": "docs/licences/riganything__LICENSE.md",
+   "ledger_change": "stored copy re-read live",
+   "patent_look": ""
+  },
+  {
+   "key": "pis",
+   "name": "PIS, Pose-Interpolation Smoothness",
+   "role": "smooths skin weights; body.weights is written from the paper",
+   "licence": "code MIT (repository LICENSE)",
+   "read_at": "github.com/Fugtemypt123/PIS (LICENSE) · arxiv.org/abs/2612.10443",
+   "read_on": "2026-12-10",
+   "commercial_ok": true,
+   "verdict": "use (code may now be read and reused); body.weights is still written here",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    4
+   ],
+   "text_file": "docs/licences/pis__LICENSE",
+   "ledger_change": "was 'code linked, no licence stated'; the repository now has an MIT LICENSE (read 2026-12-10)",
+   "patent_look": "not done (university authors)"
+  },
+  {
+   "key": "quaternius_ual",
+   "name": "Quaternius Universal Animation Library",
+   "role": "the motions",
+   "licence": "CC0 1.0",
+   "read_at": "RPG_Forge's own record",
+   "read_on": "2026-12-10 (from the forge's record)",
+   "commercial_ok": true,
+   "verdict": "use",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    4
+   ],
+   "patent_look": ""
+  },
+  {
+   "key": "mixamo_test_dances",
+   "name": "Mixamo test dances shipped with the rigging pack",
+   "role": "testing the pack",
+   "licence": "Adobe terms: test only",
+   "read_at": "RPG_Forge's own record",
+   "read_on": "2026-12-10 (from the forge's record)",
+   "commercial_ok": false,
+   "verdict": "no, never shipped",
+   "conditions": "",
+   "note": "",
+   "phases": [],
+   "patent_look": ""
+  },
+  {
+   "key": "quadwild_bimdf",
+   "name": "QuadWild with Bi-MDF",
+   "role": "quad remeshing",
+   "licence": "GPL-3.0",
+   "read_at": "github.com/cgg-bern/quadwild-bimdf",
+   "read_on": "2026-12-10",
+   "commercial_ok": true,
+   "verdict": "use",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    5
+   ],
+   "text_file": "docs/licences/quadwild_bimdf__LICENSE",
+   "patent_look": ""
+  },
+  {
+   "key": "qremeshify",
+   "name": "QRemeshify",
+   "role": "Blender add-on on QuadWild Bi-MDF",
+   "licence": "GPL-3.0",
+   "read_at": "github.com/ksami/QRemeshify",
+   "read_on": "2026-12-10",
+   "commercial_ok": true,
+   "verdict": "use",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    5
+   ],
+   "text_file": "docs/licences/qremeshify__LICENSE",
+   "patent_look": ""
+  },
+  {
+   "key": "quadloom_addon",
+   "name": "QuadLoom (Rust add-on)",
+   "role": "feature-aligned quad remesh; does not carry shape keys",
+   "licence": "GPL-3.0",
+   "read_at": "github.com/CloudyTabzy/QuadLoom",
+   "read_on": "2026-12-10",
+   "commercial_ok": true,
+   "verdict": "use; a swappable stage",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    5
+   ],
+   "text_file": "docs/licences/quadloom_addon__LICENSE",
+   "ledger_change": "stored copy re-read live",
+   "patent_look": ""
+  },
+  {
+   "key": "quadloom_paper",
+   "name": "QuadLoom (paper, arXiv 2612.09587)",
+   "role": "an agent that sketches edge loops",
+   "licence": "not read: the page could not be fetched (the fetch service's own limit, twice on 2026-12-10)",
+   "read_at": "arxiv.org/abs/2612.09587",
+   "read_on": "",
+   "commercial_ok": "unread",
+   "verdict": "unread",
+   "conditions": "",
+   "note": "appears to be a different project from the add-on; not used by any phase",
+   "phases": [
+    13
+   ],
+   "patent_look": ""
+  },
+  {
+   "key": "xatlas",
+   "name": "xatlas",
+   "role": "UV atlas",
+   "licence": "MIT",
+   "read_at": "github.com/jpcy/xatlas",
+   "read_on": "2026-12-10",
+   "commercial_ok": true,
+   "verdict": "use",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    5
+   ],
+   "text_file": "docs/licences/xatlas__LICENSE",
+   "patent_look": ""
+  },
+  {
+   "key": "meshoptimizer",
+   "name": "meshoptimizer, gltfpack",
+   "role": "simplification, glTF packing",
+   "licence": "MIT",
+   "read_at": "github.com/zeux/meshoptimizer",
+   "read_on": "2026-12-10",
+   "commercial_ok": true,
+   "verdict": "use",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    5
+   ],
+   "text_file": "docs/licences/meshoptimizer__LICENSE.md",
+   "patent_look": ""
+  },
+  {
+   "key": "coacd",
+   "name": "CoACD",
+   "role": "convex hulls for collision",
+   "licence": "MIT",
+   "read_at": "github.com/SarahWeiii/CoACD",
+   "read_on": "2026-12-10",
+   "commercial_ok": true,
+   "verdict": "use",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    5
+   ],
+   "text_file": "docs/licences/coacd__LICENSE",
+   "patent_look": ""
+  },
+  {
+   "key": "blender_addons",
+   "name": "Blender add-ons from extensions.blender.org (CurioMesh, LODGen, Relief Rebake, bakers, 3D Print Toolbox, Mio3 UV, UniV and others)",
+   "role": "retopology, baking, checks, UV",
+   "licence": "GPL, from extensions.blender.org",
+   "read_at": "RPG_Forge's docs/BLENDER_ADDONS.md",
+   "read_on": "2026-11-21 (the forge's inventory)",
+   "commercial_ok": true,
+   "verdict": "use",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    5
+   ],
+   "patent_look": ""
+  },
+  {
+   "key": "mesh_papers",
+   "name": "Kiln, Q-MAGIC, QuadGPT, TaoTex, 'Let It Glow' (papers)",
+   "role": "repair, quads, textures",
+   "licence": "no code found; Kiln's paper CC BY-NC-ND",
+   "read_at": "arxiv.org",
+   "read_on": "2026-12-10 (from the research ledger)",
+   "commercial_ok": false,
+   "verdict": "reference only",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    13
+   ],
+   "patent_look": ""
+  },
+  {
+   "key": "partfield",
+   "name": "PartField (NVIDIA)",
+   "role": "learned part segmentation",
+   "licence": "NVIDIA License: non-commercial research and educational use only (3.3)",
+   "read_at": "github.com/nv-tlabs/PartField (LICENSE)",
+   "read_on": "2026-12-10",
+   "commercial_ok": false,
+   "verdict": "no",
+   "conditions": "",
+   "note": "",
+   "phases": [],
+   "text_file": "docs/licences/partfield__LICENSE",
+   "ledger_change": "was unread; read 2026-12-10",
+   "patent_look": ""
+  },
+  {
+   "key": "p3sam",
+   "name": "P3-SAM (Tencent Hunyuan3D-Part)",
+   "role": "learned part segmentation",
+   "licence": "Tencent Hunyuan 3D-Part Community Licence: does not apply in the EU, the UK or South Korea",
+   "read_at": "github.com/Tencent-Hunyuan/Hunyuan3D-Part (LICENSE)",
+   "read_on": "2026-12-10",
+   "commercial_ok": false,
+   "verdict": "no for a game sold worldwide",
+   "conditions": "",
+   "note": "",
+   "phases": [],
+   "text_file": "docs/licences/p3sam__LICENSE",
+   "ledger_change": "was unread; read 2026-12-10",
+   "patent_look": ""
+  },
+  {
+   "key": "holopart",
+   "name": "HoloPart (VAST)",
+   "role": "part completion",
+   "licence": "MIT",
+   "read_at": "github.com/VAST-AI-Research/HoloPart (LICENSE)",
+   "read_on": "2026-12-10",
+   "commercial_ok": true,
+   "verdict": "use; research track",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    13
+   ],
+   "text_file": "docs/licences/holopart__LICENSE",
+   "ledger_change": "was unread; read 2026-12-10",
+   "patent_look": ""
+  },
+  {
+   "key": "omnipart",
+   "name": "OmniPart (HKU MMLab)",
+   "role": "part-aware generation",
+   "licence": "MIT",
+   "read_at": "github.com/HKU-MMLab/OmniPart (LICENSE)",
+   "read_on": "2026-12-10",
+   "commercial_ok": true,
+   "verdict": "use; research track",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    13
+   ],
+   "text_file": "docs/licences/omnipart__LICENSE",
+   "ledger_change": "was unread; read 2026-12-10",
+   "patent_look": ""
+  },
+  {
+   "key": "difflocks",
+   "name": "DiffLocks",
+   "role": "picture to strands",
+   "licence": "non-commercial scientific research only; commercial through Meshcapade",
+   "read_at": "github.com/Meshcapade/difflocks (LICENSE) · difflocks.is.tue.mpg.de/license.html",
+   "read_on": "2026-12-10",
+   "commercial_ok": false,
+   "verdict": "no",
+   "conditions": "",
+   "note": "",
+   "phases": [],
+   "text_file": "docs/licences/difflocks__LICENSE",
+   "patent_look": ""
+  },
+  {
+   "key": "hairstep",
+   "name": "HairStep",
+   "role": "picture to strands",
+   "licence": "code MIT (repository LICENSE); the HiSa & HiDa dataset and checkpoints trained on it: non-commercial research only (README)",
+   "read_at": "github.com/starVisionTeam/HairStep",
+   "read_on": "2026-12-10",
+   "commercial_ok": false,
+   "verdict": "no (the checkpoints); the code alone is MIT",
+   "conditions": "",
+   "note": "",
+   "phases": [],
+   "text_file": "docs/licences/hairstep__LICENSE",
+   "ledger_change": "code licence MIT noted; verdict for the checkpoints unchanged",
+   "patent_look": ""
+  },
+  {
+   "key": "perm",
+   "name": "Perm (Yale, Adobe Research)",
+   "role": "parametric hair",
+   "licence": "MIT (repository LICENSE: code and the released checkpoints); models trained on Adobe's internal data and the single-view pipeline only by an individual release licence",
+   "read_at": "github.com/c-he/perm (LICENSE, README)",
+   "read_on": "2026-12-10",
+   "commercial_ok": true,
+   "verdict": "use, by the stated licence; research track",
+   "conditions": "",
+   "note": "its released checkpoints were trained on Hair20k and USC-HairSalon, whose own terms are non-commercial; by the owner's rule this goes by the licence stated at Perm's source",
+   "phases": [
+    13
+   ],
+   "text_file": "docs/licences/perm__LICENSE",
+   "ledger_change": "was unread ('expect research-only'); read 2026-12-10: MIT",
+   "patent_look": ""
+  },
+  {
+   "key": "hair20k",
+   "name": "Hair20k (dataset)",
+   "role": "strand data",
+   "licence": "terms of use: internal, non-commercial research, evaluation or testing only; no sublicensing or distribution",
+   "read_at": "zhouyisjtu.github.io/project_hair/hair20k.html",
+   "read_on": "2026-12-10",
+   "commercial_ok": false,
+   "verdict": "no",
+   "conditions": "",
+   "note": "",
+   "phases": [],
+   "ledger_change": "was unread; read 2026-12-10",
+   "patent_look": ""
+  },
+  {
+   "key": "usc_hairsalon",
+   "name": "USC-HairSalon (dataset)",
+   "role": "strand data",
+   "licence": "terms of non-commercial use: internal, non-commercial research, evaluation or testing only",
+   "read_at": "huliwenkidkid.github.io/liwenhu.github.io (Terms of Non-Commercial Use)",
+   "read_on": "2026-12-10",
+   "commercial_ok": false,
+   "verdict": "no",
+   "conditions": "",
+   "note": "",
+   "phases": [],
+   "ledger_change": "was unread; read 2026-12-10",
+   "patent_look": ""
+  },
+  {
+   "key": "hairlrm",
+   "name": "HairLRM",
+   "role": "strands from a mesh, trained",
+   "licence": "no code found",
+   "read_at": "arxiv.org/abs/2606.15238",
+   "read_on": "2026-12-10 (from the research ledger)",
+   "commercial_ok": false,
+   "verdict": "reference only",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    13
+   ],
+   "patent_look": ""
+  },
+  {
+   "key": "strand_method_2608_13679",
+   "name": "Strand-based Hairstyle Generation via Large Reconstruction and Multimodal Models (arXiv 2608.13679)",
+   "role": "the method hair.flow to hair.strands is written from",
+   "licence": "paper only",
+   "read_at": "arxiv.org/abs/2608.13679",
+   "read_on": "2026-12-10 (from the research ledger)",
+   "commercial_ok": false,
+   "verdict": "reference: the method is written here",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    3
+   ],
+   "patent_look": "not done (paper from LIGHTSPEED, a company lab: a look is needed before hair.flow to hair.strands is built, Phase 3)"
+  },
+  {
+   "key": "strands2cards",
+   "name": "Strands2Cards",
+   "role": "strands to cards",
+   "licence": "no licence stated in the repository (GitHub reports no licence file)",
+   "read_at": "github.com/kenji-tojo/strns2cards",
+   "read_on": "2026-12-10",
+   "commercial_ok": false,
+   "verdict": "reference only: no code copied",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    3
+   ],
+   "ledger_change": "stored copy re-read live: still no licence",
+   "patent_look": ""
+  },
+  {
+   "key": "card_papers",
+   "name": "Auto Hair Card Extraction / DiffHairCard, HairCS (papers)",
+   "role": "cards",
+   "licence": "no code found / paper",
+   "read_at": "arxiv.org/abs/2505.18805 · 2609.16465",
+   "read_on": "2026-12-10 (from the research ledger)",
+   "commercial_ok": false,
+   "verdict": "reference only",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    3
+   ],
+   "patent_look": ""
+  },
+  {
+   "key": "bystedt_hair_cards",
+   "name": "Hair cards from curves (D. Bystedt), Geometry Nodes set-up",
+   "role": "curves to cards",
+   "licence": "no licence stated where it is published (a $0+ download on Gumroad; the articles about it state none)",
+   "read_at": "3dbystedt.gumroad.com/l/hairCardsFromCurves · cgchannel.com (March 2024) · 80.lv",
+   "read_on": "2026-12-10",
+   "commercial_ok": false,
+   "verdict": "reference only",
+   "conditions": "",
+   "note": "",
+   "phases": [],
+   "ledger_change": "was unread; read 2026-12-10: no licence stated",
+   "patent_look": ""
+  },
+  {
+   "key": "card_addons_paid",
+   "name": "Cardify, Tuftwork, Simple Hair Cards (GPL); Keratin, Hair Card Studio (MIT) (paid)",
+   "role": "strands to cards, atlas",
+   "licence": "GPL / MIT (as listed)",
+   "read_at": "superhivemarket.com",
+   "read_on": "2026-12-10 (from the research ledger)",
+   "commercial_ok": true,
+   "verdict": "reference",
+   "conditions": "",
+   "note": "",
+   "phases": [],
+   "patent_look": ""
+  },
+  {
+   "key": "wiggle_vrm",
+   "name": "Wiggle Bones, Wiggle 2, VRM add-on",
+   "role": "sway in Blender, spring bones as a reference",
+   "licence": "GPL; VRM add-on MIT or GPL-3.0",
+   "read_at": "RPG_Forge's docs/BLENDER_ADDONS.md",
+   "read_on": "2026-11-27 (the forge's inventory)",
+   "commercial_ok": true,
+   "verdict": "use as tools",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    3
+   ],
+   "patent_look": ""
+  },
+  {
+   "key": "library_hair_ccby",
+   "name": "Pocolov Hair (eleven styles on the machine's library shelf)",
+   "role": "ready hairstyles",
+   "licence": "CC-BY 4.0",
+   "read_at": "RPG_Forge's docs/BLENDER_ADDONS.md (each listing read 2026-11-27)",
+   "read_on": "2026-11-27",
+   "commercial_ok": true,
+   "verdict": "use, with conditions",
+   "conditions": "credit line in each licence.json",
+   "note": "",
+   "phases": [
+    3
+   ],
+   "patent_look": ""
+  },
+  {
+   "key": "fab_standard",
+   "name": "Fab Standard License (twelve library hairstyles)",
+   "role": "ready hairstyles",
+   "licence": "Fab Standard License: commercial use in projects, any compatible engine; no standalone resale or redistribution of the asset",
+   "read_at": "fab.com/eula",
+   "read_on": "2026-12-10",
+   "commercial_ok": true,
+   "verdict": "use, with conditions",
+   "conditions": "ship only inside a game, never as loose files",
+   "note": "fetch.bat saves the licence page into docs/licences/fetched/ (kept on this computer)",
+   "phases": [
+    3
+   ],
+   "ledger_change": "re-read at fab.com/eula 2026-12-10",
+   "patent_look": ""
+  },
+  {
+   "key": "rhubarb",
+   "name": "Rhubarb Lip Sync 1.14.0 (the forge's audio-to-mouth-shape tool)",
+   "role": "speech to mouth shapes",
+   "licence": "MIT; its dependencies MIT, BSD or similar; the lip-sync data it makes belongs to its user",
+   "read_at": "github.com/DanielSWolf/rhubarb-lip-sync (LICENSE.md)",
+   "read_on": "2026-12-10",
+   "commercial_ok": true,
+   "verdict": "use",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    6
+   ],
+   "text_file": "docs/licences/rhubarb__LICENSE.md",
+   "ledger_change": "was unread; read 2026-12-10",
+   "patent_look": ""
+  },
+  {
+   "key": "mfa",
+   "name": "Montreal Forced Aligner (code)",
+   "role": "words to phonemes with timings",
+   "licence": "MIT",
+   "read_at": "github.com/MontrealCorpusTools/Montreal-Forced-Aligner (LICENSE)",
+   "read_on": "2026-12-10",
+   "commercial_ok": true,
+   "verdict": "use (the program)",
+   "conditions": "",
+   "note": "the research ledger named no aligner; this is the candidate read",
+   "phases": [
+    6
+   ],
+   "text_file": "docs/licences/mfa__LICENSE",
+   "ledger_change": "was unread ('a forced aligner'); MFA read 2026-12-10",
+   "patent_look": ""
+  },
+  {
+   "key": "mfa_models",
+   "name": "Montreal Forced Aligner's pretrained acoustic models and dictionaries",
+   "role": "the models the aligner runs with",
+   "licence": "each model has its own licence; not read yet",
+   "read_at": "mfa-models.readthedocs.io",
+   "read_on": "",
+   "commercial_ok": "unread",
+   "verdict": "unread",
+   "conditions": "",
+   "note": "read when Phase 6 picks a model",
+   "phases": [
+    6
+   ],
+   "patent_look": ""
+  },
+  {
+   "key": "audio2face3d",
+   "name": "NVIDIA Audio2Face-3D",
+   "role": "speech to whole-face animation",
+   "licence": "SDK MIT; training framework Apache-2.0; weights NVIDIA Open Model License (version 2025-10-24), commercial",
+   "read_at": "github.com/NVIDIA/Audio2Face-3D-SDK · github.com/NVIDIA/Audio2Face-3D-Training-Framework · nvidia.com NVIDIA Open Model License",
+   "read_on": "2026-12-10",
+   "commercial_ok": true,
+   "verdict": "use, with conditions; optional",
+   "conditions": "ship a copy of the NVIDIA Open Model License and a Notice file: 'Licensed by NVIDIA Corporation under the NVIDIA Open Model License'; rights end if a guardrail is bypassed without a substitute",
+   "note": "",
+   "phases": [
+    6
+   ],
+   "text_file": "docs/licences/audio2face3d__LICENSE.txt",
+   "patent_look": ""
+  },
+  {
+   "key": "kimodo",
+   "name": "Kimodo (NVIDIA)",
+   "role": "motion from words",
+   "licence": "code Apache-2.0; weights NVIDIA Open Model License, commercial",
+   "read_at": "github.com/nv-tlabs/kimodo · huggingface.co/nvidia/Kimodo-G1-RP-v1",
+   "read_on": "2026-12-10",
+   "commercial_ok": true,
+   "verdict": "use, with conditions; optional",
+   "conditions": "as Audio2Face-3D's weights",
+   "note": "",
+   "phases": [
+    6
+   ],
+   "text_file": "docs/licences/kimodo__LICENSE",
+   "patent_look": ""
+  },
+  {
+   "key": "nvidia_open_model_license",
+   "name": "NVIDIA Open Model License (version 2025-10-24)",
+   "role": "the weights' licence for Audio2Face-3D and Kimodo",
+   "licence": "commercial; Notice and a copy travel; guardrail and litigation termination",
+   "read_at": "nvidia.com/en-us/agreements/enterprise-software/nvidia-open-model-license",
+   "read_on": "2026-12-10",
+   "commercial_ok": true,
+   "verdict": "read",
+   "conditions": "",
+   "note": "fetch.bat saves the page into docs/licences/fetched/ (kept on this computer)",
+   "phases": [
+    6
+   ],
+   "patent_look": ""
+  },
+  {
+   "key": "godot_arkit",
+   "name": "GodotARKit",
+   "role": "the 52 shapes straight into the engine",
+   "licence": "MIT",
+   "read_at": "digitalproduction.com (December 2025)",
+   "read_on": "2026-12-10 (from the research ledger)",
+   "commercial_ok": true,
+   "verdict": "use; optional",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    6
+   ],
+   "patent_look": ""
+  },
+  {
+   "key": "hy_motion",
+   "name": "HY-Motion 1.0 (Tencent)",
+   "role": "motion from words",
+   "licence": "community licence: not in the EU, the UK or South Korea, and outputs may not be used there",
+   "read_at": "github.com/Tencent-Hunyuan/HY-Motion-1.0 (License.txt)",
+   "read_on": "2026-12-10",
+   "commercial_ok": false,
+   "verdict": "no for a game sold worldwide",
+   "conditions": "",
+   "note": "",
+   "phases": [],
+   "text_file": "docs/licences/hy_motion__License.txt",
+   "ledger_change": "re-read at the source; text saved",
+   "patent_look": ""
+  },
+  {
+   "key": "vocal",
+   "name": "VOCAL (paper, 2022)",
+   "role": "why singing visemes differ",
+   "licence": "paper",
+   "read_at": "dgp.toronto.edu/projects/vocal",
+   "read_on": "2026-12-10 (from the research ledger)",
+   "commercial_ok": false,
+   "verdict": "reference",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    6
+   ],
+   "patent_look": ""
+  },
+  {
+   "key": "perf_papers",
+   "name": "FlashMotion, ETHead, SemanticFace (papers)",
+   "role": "motion, speech-driven face, face capture",
+   "licence": "papers only",
+   "read_at": "arxiv.org",
+   "read_on": "2026-12-10 (from the research ledger)",
+   "commercial_ok": false,
+   "verdict": "reference only",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    13
+   ],
+   "patent_look": ""
+  },
+  {
+   "key": "digital_human",
+   "name": "digital_human (RoboPoets)",
+   "role": "skin shader with wrinkles; eye shader",
+   "licence": "MIT; art CC0 except where its credits say",
+   "read_at": "github.com/RoboPoets/digital_human (LICENSE.md)",
+   "read_on": "2026-12-10",
+   "commercial_ok": true,
+   "verdict": "use as a start",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    2
+   ],
+   "text_file": "docs/licences/digital_human__LICENSE.md",
+   "patent_look": ""
+  },
+  {
+   "key": "human_shaders",
+   "name": "HumanShaders (MatMADNESS)",
+   "role": "skin, eye, eye-wetness shaders for Godot 4.5",
+   "licence": "MIT",
+   "read_at": "github.com/matmadness/HumanShaders",
+   "read_on": "2026-12-10",
+   "commercial_ok": true,
+   "verdict": "use as a start",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    2
+   ],
+   "text_file": "docs/licences/human_shaders__LICENSE",
+   "patent_look": ""
+  },
+  {
+   "key": "cc0_materials",
+   "name": "Poly Haven and ambientCG material sets",
+   "role": "real-material detail under the colour",
+   "licence": "CC0 1.0",
+   "read_at": "RPG_Forge's own record",
+   "read_on": "2026-12-10 (from the forge's record)",
+   "commercial_ok": true,
+   "verdict": "use",
+   "conditions": "",
+   "note": "Poly Haven asks for a credit",
+   "phases": [
+    5
+   ],
+   "patent_look": ""
+  },
+  {
+   "key": "samesh",
+   "name": "Segment Any Mesh, SAMesh (arXiv 2408.13679)",
+   "role": "mesh parts with no training: many views, 2D masks, joined across views",
+   "licence": "paper; its code repository (github.com/gtangg12/samesh) states no licence (GitHub reports none)",
+   "read_at": "arxiv.org/pdf/2408.13679 · github.com/gtangg12/samesh",
+   "read_on": "2026-12-10",
+   "commercial_ok": false,
+   "verdict": "reference; the lifting is written here (mark.lift)",
+   "conditions": "",
+   "note": "read the paper, not the code (no licence)",
+   "phases": [
+    1
+   ],
+   "patent_look": "not done (university authors)",
+   "ledger_change": "new row from the research ledger's section 8a (second pass)"
+  },
+  {
+   "key": "directpart",
+   "name": "DirectPart (January 2026)",
+   "role": "parts by name with no training: views, a segmentation model prompted with names, masks cast by ray, majority per face",
+   "licence": "paper",
+   "read_at": "sciencedirect.com/science/article/pii/S2590005626004820",
+   "read_on": "2026-12-10 (from the research ledger)",
+   "commercial_ok": false,
+   "verdict": "reference; written here (mark.parts)",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    5
+   ],
+   "patent_look": "not done",
+   "ledger_change": "new row from the research ledger's section 8a (second pass)"
+  },
+  {
+   "key": "sam3",
+   "name": "SAM 3 (Meta)",
+   "role": "segmentation that takes words: a candidate for the picture.segment ability",
+   "licence": "SAM License (last updated 2025-11-19): commercial use allowed",
+   "read_at": "github.com/facebookresearch/sam3 (LICENSE)",
+   "read_on": "2026-12-10",
+   "commercial_ok": true,
+   "verdict": "use, with conditions; candidate for picture.segment",
+   "conditions": "the licence travels with a copy; the uses it prohibits (military, weapons, ITAR-controlled and the others it lists) apply; acknowledge it in published research",
+   "note": "",
+   "phases": [
+    5
+   ],
+   "patent_look": "",
+   "text_file": "docs/licences/sam3__LICENSE",
+   "ledger_change": "was unread; read 2026-12-10 (the same SAM License as SAM 3D Body)"
+  },
+  {
+   "key": "judge_protocol_2606_18451",
+   "name": "A cross-model judge protocol for image-to-3D (arXiv 2606.18451)",
+   "role": "how to make a look reliable: fixed renders, two judges, both orders",
+   "licence": "paper, CC BY 4.0",
+   "read_at": "arxiv.org/abs/2606.18451",
+   "read_on": "2026-12-10 (from the research ledger)",
+   "commercial_ok": false,
+   "verdict": "reference: the gate's rules",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    1
+   ],
+   "patent_look": "",
+   "ledger_change": "new row from the research ledger's section 8a (second pass)"
+  },
+  {
+   "key": "defectbench_2607_10826",
+   "name": "3D-DefectBench (arXiv 2607.10826)",
+   "role": "a judge's reliability depends on cameras, inputs and wording; a fixed defect list",
+   "licence": "paper",
+   "read_at": "arxiv.org/abs/2607.10826",
+   "read_on": "2026-12-10 (from the research ledger)",
+   "commercial_ok": false,
+   "verdict": "reference: the gate's own named defect list",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    1
+   ],
+   "patent_look": "",
+   "ledger_change": "new row from the research ledger's section 8a (second pass)"
+  },
+  {
+   "key": "marigold_code",
+   "name": "Marigold (ETH Zurich), code",
+   "role": "the pipeline that runs the Marigold models",
+   "licence": "Apache-2.0",
+   "read_at": "github.com/prs-eth/Marigold (LICENSE.txt)",
+   "read_on": "2026-12-10",
+   "commercial_ok": true,
+   "verdict": "use",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    2
+   ],
+   "patent_look": "",
+   "text_file": "docs/licences/marigold__LICENSE.txt",
+   "ledger_change": "new row from the research ledger's section 8a (second pass)"
+  },
+  {
+   "key": "marigold_iid_appearance",
+   "name": "Marigold IID Appearance v1-1, weights",
+   "role": "one picture to base colour, roughness and metal: first candidate for picture.delight",
+   "licence": "CreativeML Open RAIL++-M (model card: metadata 'openrail++' and a link to the licence text in stabilityai/stable-diffusion-2)",
+   "read_at": "huggingface.co/prs-eth/marigold-iid-appearance-v1-1 · github.com/prs-eth/Marigold (LICENSE-MODEL.txt)",
+   "read_on": "2026-12-10",
+   "commercial_ok": true,
+   "verdict": "use, with conditions; test first (Phase 2)",
+   "conditions": "the licence's use restrictions travel with the weights and with any derivative; a copy of the licence goes with a copy of the weights",
+   "note": "the card links the licence text at huggingface.co/stabilityai/stable-diffusion-2 (LICENSE-MODEL), which answers 401 (needs a Hugging Face sign-in) as of 2026-12-10. The Marigold repository's own copy, github.com/prs-eth/Marigold LICENSE-MODEL.txt ('OpenRAIL++-M License, Copyright (c) 2023-2025 PRS, ETH Zurich'), is saved; in that copy Attachment A (Use Restrictions) reads only '[insert use restrictions]'. Recorded as found; no judgement made.",
+   "phases": [
+    2
+   ],
+   "patent_look": "",
+   "ledger_change": "licence re-read on the model card 2026-12-10",
+   "text_file": "docs/licences/marigold__LICENSE-MODEL.txt"
+  },
+  {
+   "key": "marigold_iid_lighting",
+   "name": "Marigold IID Lighting v1-1, weights",
+   "role": "one picture to base colour, diffuse shading and a leftover",
+   "licence": "CreativeML Open RAIL++-M (model card: metadata 'openrail++' and the same link)",
+   "read_at": "huggingface.co/prs-eth/marigold-iid-lighting-v1-1 · github.com/prs-eth/Marigold (LICENSE-MODEL.txt)",
+   "read_on": "2026-12-10",
+   "commercial_ok": true,
+   "verdict": "use, with conditions; a second candidate for picture.delight",
+   "conditions": "as Marigold IID Appearance",
+   "note": "the card links the licence text at huggingface.co/stabilityai/stable-diffusion-2 (LICENSE-MODEL), which answers 401 (needs a Hugging Face sign-in) as of 2026-12-10. The Marigold repository's own copy, github.com/prs-eth/Marigold LICENSE-MODEL.txt ('OpenRAIL++-M License, Copyright (c) 2023-2025 PRS, ETH Zurich'), is saved; in that copy Attachment A (Use Restrictions) reads only '[insert use restrictions]'. Recorded as found; no judgement made.",
+   "phases": [
+    2
+   ],
+   "patent_look": "",
+   "ledger_change": "was unread; read 2026-12-10",
+   "text_file": "docs/licences/marigold__LICENSE-MODEL.txt"
+  },
+  {
+   "key": "ultratex",
+   "name": "UltraTex (SIGGRAPH Asia 2026, arXiv 2611.24941)",
+   "role": "a mesh and one reference picture to base colour and metal-roughness: candidate for texture.repaint",
+   "licence": "code MIT (repository LICENSE and README); the weights' page on ModelScope states no licence; the code supports a FLUX.1-dev backbone and a FLUX.2-Klein (4B / 9B) backbone, and which one the released weights are for is not stated on that page",
+   "read_at": "github.com/yiboz2001/UltraTex · modelscope.ai/models/Yibo-Zhang/UltraTex · github.com/visualbruno/ComfyUI-UltraTex (MIT)",
+   "read_on": "2026-12-10",
+   "commercial_ok": "unread",
+   "verdict": "code MIT; the weights stay unread until their licence and backbone are stated at the source",
+   "conditions": "",
+   "note": "a ComfyUI node pack for it exists (MIT); its text is in docs/licences/comfyui_ultratex__LICENSE. FLUX.1-dev is under a non-commercial licence; FLUX.2 [klein] 4B is Apache-2.0 (the forge's record)",
+   "phases": [
+    5
+   ],
+   "patent_look": "",
+   "text_file": "docs/licences/ultratex__LICENSE",
+   "ledger_change": "was unread; code read 2026-12-10 (MIT), weights still without a stated licence"
+  },
+  {
+   "key": "supra_tex",
+   "name": "SUPRA-Tex (Huawei and others)",
+   "role": "picture to textured model",
+   "licence": "a write-up reports MIT with a material adapter under a non-commercial research licence; not read at source",
+   "read_at": "themenonlab.blog/blog/supra-tex-single-image-3d-relightable-pbr-texture",
+   "read_on": "2026-12-10 (from the research ledger)",
+   "commercial_ok": false,
+   "verdict": "no as it stands",
+   "conditions": "",
+   "note": "",
+   "phases": [],
+   "patent_look": "",
+   "ledger_change": "new row from the research ledger's section 8a (second pass)"
+  },
+  {
+   "key": "visage_2611_04712",
+   "name": "VISAGE (arXiv 2611.04712)",
+   "role": "skin detail by rule (pores, fine lines, unevenness; roughness from curvature, occlusion and colour)",
+   "licence": "paper",
+   "read_at": "arxiv.org/pdf/2611.04712",
+   "read_on": "2026-12-10 (from the research ledger)",
+   "commercial_ok": false,
+   "verdict": "reference; written here (head.skin_detail)",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    2
+   ],
+   "patent_look": "not done",
+   "ledger_change": "new row from the research ledger's section 8a (second pass)"
+  },
+  {
+   "key": "face_sr_2611_21890",
+   "name": "Tuned super-resolution for 4K face maps (arXiv 2611.21890)",
+   "role": "1K to 4K face maps",
+   "licence": "paper; needs registered face maps to train",
+   "read_at": "arxiv.org/abs/2611.21890",
+   "read_on": "2026-12-10 (from the research ledger)",
+   "commercial_ok": false,
+   "verdict": "reference only (a training job)",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    13
+   ],
+   "patent_look": "",
+   "ledger_change": "new row from the research ledger's section 8a (second pass)"
+  },
+  {
+   "key": "partuv",
+   "name": "PartUV (SIGGRAPH Asia 2025, arXiv 2511.16659)",
+   "role": "UV unwrapping that follows parts",
+   "licence": "code Apache-2.0, except preprocess_utils/partfield_official, which is under the NVIDIA License (non-commercial research and educational use only)",
+   "read_at": "github.com/EricWang12/PartUV (LICENSE)",
+   "read_on": "2026-12-10",
+   "commercial_ok": false,
+   "verdict": "no for the code as it stands (it needs PartField, non-commercial); the idea, part first and cut only where stretch demands, is written here from marks",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    5
+   ],
+   "patent_look": "not done (company authors)",
+   "text_file": "docs/licences/partuv__LICENSE",
+   "ledger_change": "was unread; read 2026-12-10"
+  },
+  {
+   "key": "robust_skin_weights_transfer",
+   "name": "Robust Skin Weights Transfer via Weight Inpainting (Epic Games, SIGGRAPH Asia 2023)",
+   "role": "weights onto clothing: copy where the match is trustworthy, fill the rest by a smooth solve",
+   "licence": "the authors' sample code is MIT (repository LICENSE); an unofficial Maya version is MIT",
+   "read_at": "github.com/rin-23/RobustSkinWeightsTransferCode (LICENSE) · dgp.toronto.edu/~rinat/projects/RobustSkinWeightsTransfer",
+   "read_on": "2026-12-10",
+   "commercial_ok": true,
+   "verdict": "reference; written here (body.weights_transfer, Phase 2)",
+   "conditions": "",
+   "note": "the method came out of a company lab: under section 11 it is not built until its patent look is recorded",
+   "phases": [
+    2,
+    4
+   ],
+   "patent_look": "search, 2026-12-10, through a general web search engine (no patent database was queried directly). Words: 'patent skin weights transfer inpainting Epic Games Abdrashitov'; 'patents.google.com \"skin weights\" transfer garment inpainting Epic Games'. Turned up: the paper's project page, preprint and slides (authors at Epic Games, SIGGRAPH Asia 2023); an unofficial Maya plug-in; Epic's Unreal Engine documentation, which names an 'InpaintWeights' transfer method based on the paper. No patent or patent application appeared in the results. A search of a patent database (Google Patents, USPTO, Espacenet) is still to do. Not legal advice; no judgement made.",
+   "text_file": "docs/licences/robust_skin_weights_transfer__LICENSE",
+   "ledger_change": "licence of the sample code read 2026-12-10 (MIT); patent look recorded as a search"
+  },
+  {
+   "key": "dem_bones",
+   "name": "Dem Bones (EA SEED)",
+   "role": "any moving mesh of fixed topology to bones, weights and bone motion (body.bake_sim, body.correctives)",
+   "licence": "BSD 3-Clause (the library). Its command-line tool's third-party list: Eigen (MPL-2.0), tclap (MIT), Autodesk FBX SDK (Autodesk's own terms), Alembic (Lucasfilm, BSD-style), zlib",
+   "read_at": "github.com/electronicarts/dem-bones (LICENSE.md, 3RDPARTYLICENSES.md) · ea.com/seed/news/open-source-dem-bones",
+   "read_on": "2026-12-10",
+   "commercial_ok": true,
+   "verdict": "use (the library, built here without the FBX SDK)",
+   "conditions": "the BSD notice travels with copies of the library; the command-line build links the Autodesk FBX SDK, so build the library instead or read Autodesk's terms first",
+   "note": "third-party list saved as docs/licences/dem_bones__3RDPARTYLICENSES.md",
+   "phases": [
+    4
+   ],
+   "patent_look": "search, 2026-12-10, through a general web search engine (no patent database was queried directly). Words: 'Electronic Arts patent smooth skinning decomposition rigid bones Binh Le'; 'patents.google.com skinning decomposition \"linear blend skinning\" Electronic Arts bone transformations example poses'. Turned up: the 2012 paper (University of Houston authors), EA SEED's Dem Bones announcement and repository (BSD 3-Clause), a University of Houston story on the method's use in games, and later EA SEED papers on Direct Delta Mush skinning. No patent or patent application appeared in the results. A search of a patent database is still to do. Not legal advice; no judgement made.",
+   "text_file": "docs/licences/dem_bones__LICENSE.md",
+   "ledger_change": "licence and third-party list read 2026-12-10; patent look recorded as a search"
+  },
+  {
+   "key": "ssdr_2012",
+   "name": "Smooth Skinning Decomposition with Rigid Bones (Le and Deng, 2012)",
+   "role": "the method inside Dem Bones",
+   "licence": "paper",
+   "read_at": "graphics.cs.uh.edu/ble/papers/2012sa-ssdr",
+   "read_on": "2026-12-10 (from the research ledger)",
+   "commercial_ok": false,
+   "verdict": "reference",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    4
+   ],
+   "patent_look": "with Dem Bones (see its entry)",
+   "ledger_change": "new row from the research ledger's section 8a (second pass)"
+  },
+  {
+   "key": "mukai_helper_bones",
+   "name": "Example-based rigging of helper bones (Mukai, 2015)",
+   "role": "helper bones, their weights and a driving rule from pose examples",
+   "licence": "paper",
+   "read_at": "ipsj.ixsq.nii.ac.jp (IPSJ-JNL5611009)",
+   "read_on": "2026-12-10 (from the research ledger)",
+   "commercial_ok": false,
+   "verdict": "reference; written here (body.correctives)",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    4
+   ],
+   "patent_look": "not done",
+   "ledger_change": "new row from the research ledger's section 8a (second pass)"
+  },
+  {
+   "key": "terzi_2611_38028",
+   "name": "TERZI (arXiv 2611.38028)",
+   "role": "each garment as its own mesh from one picture",
+   "licence": "code and weights promised, not released; no licence",
+   "read_at": "arxiv.org/abs/2611.38028",
+   "read_on": "2026-12-08 (stored copy, from the research ledger)",
+   "commercial_ok": false,
+   "verdict": "reference only; watch",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    13
+   ],
+   "patent_look": "",
+   "ledger_change": "new row from the research ledger's section 8a (second pass)"
+  },
+  {
+   "key": "sam_body_world_motion",
+   "name": "World-coordinate motion from SAM 3D Body (preprint)",
+   "role": "the per-picture body model made usable on video: windowed fit, floor from foot contact",
+   "licence": "paper",
+   "read_at": "researchgate.net/publication/399135170",
+   "read_on": "2026-12-10 (from the research ledger)",
+   "commercial_ok": false,
+   "verdict": "reference; written here (body from a camera)",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    6
+   ],
+   "patent_look": "not done",
+   "ledger_change": "new row from the research ledger's section 8a (second pass)"
+  },
+  {
+   "key": "exmr",
+   "name": "ExMR (arXiv 2610.26213)",
+   "role": "body, hands and feet from one video",
+   "licence": "outputs SMPL-X; uses SAM 3D Body",
+   "read_at": "github.com/twehrbein/ExMR",
+   "read_on": "2026-12-10 (from the research ledger)",
+   "commercial_ok": false,
+   "verdict": "no (SMPL-X); the idea of body first, then feet and hands, is kept",
+   "conditions": "",
+   "note": "",
+   "phases": [],
+   "patent_look": "",
+   "ledger_change": "new row from the research ledger's section 8a (second pass)"
+  },
+  {
+   "key": "speech_gesture",
+   "name": "Speech-to-gesture models (LiveGesture and others, 2026)",
+   "role": "body gestures from speech",
+   "licence": "the ones found output SMPL-X motion",
+   "read_at": "openaccess.thecvf.com (CVPR 2026)",
+   "read_on": "2026-12-10 (from the research ledger)",
+   "commercial_ok": false,
+   "verdict": "no",
+   "conditions": "",
+   "note": "",
+   "phases": [],
+   "patent_look": "",
+   "ledger_change": "new row from the research ledger's section 8a (second pass)"
+  },
+  {
+   "key": "pact",
+   "name": "PAct (SIGGRAPH Asia 2026, arXiv 2602.14965)",
+   "role": "one picture to an object in parts with joints: candidate for mesh.articulate",
+   "licence": "MIT (LICENSE); its NOTICE says it contains code from TRELLIS, SINGAPO and OmniPart (each MIT) and that runtime dependencies and pretrained models (Blender/BlenderProc, DINOv2, TRELLIS weights, source datasets) keep their own licences",
+   "read_at": "github.com/Jai25239/PAct (LICENSE, NOTICE)",
+   "read_on": "2026-12-10",
+   "commercial_ok": true,
+   "verdict": "use, with conditions; test (Phase 5)",
+   "conditions": "the MIT notice and NOTICE travel; read the licences of the weights it downloads before shipping anything made with them",
+   "note": "NOTICE saved as docs/licences/pact__NOTICE",
+   "phases": [
+    5
+   ],
+   "patent_look": "",
+   "text_file": "docs/licences/pact__LICENSE",
+   "ledger_change": "was unread; read 2026-12-10"
+  },
+  {
+   "key": "geodesic_voxel_binding",
+   "name": "Geodesic voxel binding",
+   "role": "weighting messy meshes",
+   "licence": "a United States patent titled 'Mesh skinning technique' (US 9,836,879 B2), assigned to Autodesk and shown as active, names the paper's two authors as inventors; its claims were not read",
+   "read_at": "the research ledger, section 8a",
+   "read_on": "2026-12-10 (from the research ledger)",
+   "commercial_ok": false,
+   "verdict": "not built",
+   "conditions": "",
+   "note": "",
+   "phases": [],
+   "patent_look": "recorded in the research ledger (section 8a): patent found, claims not read",
+   "ledger_change": "new row from the research ledger's section 8a (second pass)"
+  }
+ ]
+}

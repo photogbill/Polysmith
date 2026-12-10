@@ -1,0 +1,4 @@
+# Used by later stages; install.bat tries each one and says plainly if one cannot be installed here.
+xatlas>=0.0.9
+coacd>=1.0
+mediapipe>=0.10

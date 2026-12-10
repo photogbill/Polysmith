@@ -1,0 +1,65 @@
+{
+ "_about": "Licence pages and model cards to keep as evidence of what was read. fetch.bat saves each into docs/licences/fetched/ on this computer; they are third-party web pages, so they are kept locally and not pushed. Plain licence texts that may be copied are kept in docs/licences/ itself.",
+ "pages": [
+  {
+   "key": "nvidia_open_model_license",
+   "url": "https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-open-model-license/",
+   "path": "fetched/nvidia_open_model_license.html"
+  },
+  {
+   "key": "fab_standard",
+   "url": "https://www.fab.com/eula",
+   "path": "fetched/fab_standard_license.html"
+  },
+  {
+   "key": "mediapipe",
+   "url": "https://huggingface.co/litert-community/MediaPipe-FaceLandmarker/resolve/main/Model%20Card%20MediaPipe%20Face%20Mesh%20V2.pdf",
+   "path": "fetched/mediapipe_model_cards/Model Card MediaPipe Face Mesh V2.pdf"
+  },
+  {
+   "key": "mediapipe",
+   "url": "https://huggingface.co/litert-community/MediaPipe-FaceLandmarker/resolve/main/Model%20Card%20Blendshape%20V2.pdf",
+   "path": "fetched/mediapipe_model_cards/Model Card Blendshape V2.pdf"
+  },
+  {
+   "key": "mediapipe",
+   "url": "https://huggingface.co/litert-community/MediaPipe-FaceLandmarker/resolve/main/MediaPipe%20BlazeFace%20Model%20Card%20(Short%20Range).pdf",
+   "path": "fetched/mediapipe_model_cards/MediaPipe BlazeFace Model Card (Short Range).pdf"
+  },
+  {
+   "key": "comfy_org_model_files",
+   "url": "https://huggingface.co/Comfy-Org/Pixal3D/raw/main/README.md",
+   "path": "fetched/comfy_org_pixal3d_model_card.md"
+  },
+  {
+   "key": "comfy_org_model_files",
+   "url": "https://huggingface.co/Comfy-Org/TRELLIS.2/raw/main/README.md",
+   "path": "fetched/comfy_org_trellis2_model_card.md"
+  },
+  {
+   "key": "moge2",
+   "url": "https://huggingface.co/Comfy-Org/MoGe/raw/main/README.md",
+   "path": "fetched/comfy_org_moge_model_card.md"
+  },
+  {
+   "key": "birefnet",
+   "url": "https://huggingface.co/Comfy-Org/BiRefNet/raw/main/README.md",
+   "path": "fetched/comfy_org_birefnet_model_card.md"
+  },
+  {
+   "key": "trellis2",
+   "url": "https://huggingface.co/microsoft/TRELLIS.2-4B/raw/main/README.md",
+   "path": "fetched/trellis2_4b_model_card.md"
+  },
+  {
+   "key": "marigold_iid_appearance",
+   "url": "https://huggingface.co/prs-eth/marigold-iid-appearance-v1-1/raw/main/README.md",
+   "path": "fetched/marigold_iid_appearance_v1_1_model_card.md"
+  },
+  {
+   "key": "marigold_iid_lighting",
+   "url": "https://huggingface.co/prs-eth/marigold-iid-lighting-v1-1/raw/main/README.md",
+   "path": "fetched/marigold_iid_lighting_v1_1_model_card.md"
+  }
+ ]
+}
