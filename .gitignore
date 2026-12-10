@@ -10,3 +10,6 @@ __pycache__/
 COMMIT_MESSAGE.txt
 COMMIT_MESSAGE.last.txt
 docs/licences/fetched/
+
+# the gate project: the engine's own cache
+gate/.godot/

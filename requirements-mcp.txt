@@ -1,0 +1,6 @@
+# The connector's own small environment, local\venv_mcp, made by mcp_setup.bat. Nothing here goes into local\venv.
+# mcp: the Model Context Protocol library (MIT). Pinned at the version proven with the same server code elsewhere;
+# polysmith/connector also runs on the 1.x library.
+mcp==2.3.0
+# Pillow: to show pictures downsized (MIT-CMU).
+Pillow>=10.0

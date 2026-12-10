@@ -30,3 +30,27 @@ Polysmith can now:
 Licence: GPL-3.0-or-later.
 
 
+## 2026-12-10
+
+Phase 1: core, connector, look, gate
+
+Polysmith can now:
+- take in a model from anywhere (.glb, .gltf, .fbx, .obj, .blend) as an asset with its own folder and record: its
+  sources, every stage with its operation, parameters, tools, input and output hashes, who and when
+- checkpoint before every change and roll any stage back; nothing is deleted (what is undone is moved aside)
+- run long work as jobs, one at a time, with a worker that starts and stops by itself; log every operation as a run
+- tidy a model in Blender: weld its seams, take off scraps, set its real size in metres, stand it on the floor, turn
+  its front to +Z
+- measure a model: real size, floor, pieces, open and non-manifold edges, level, loose pieces, white mirrors, thin
+  walls, texel density, texture memory, unsure metal, a tier's starting triangle budget
+- show any stage from fixed views in textured, clay, wire over clay, normals, skin weights or its UV layout
+- mark a point, line, region or box on a render and cast it onto the exact triangles it shows, voting across views,
+  and draw the marks on every later picture
+- judge a model in the game engine: a turntable of eight, beside a 1.8 m human figure, under a moving light, with the
+  engine's own measurements judged first and a look recorded as pass or named defects with where each is
+- be driven by an assistant through an MCP connector with seven tools, set up by mcp_setup.bat or installed as an
+  extension file by mcp_extension.bat
+- show a local window: home, assets with a 3D view, runs
+- test all of the above from the connector alone, on a real model, Blender and the game engine (phase1_test.bat)
+
+

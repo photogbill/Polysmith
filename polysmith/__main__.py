@@ -8,6 +8,12 @@
     python -m polysmith licence list | unread | check <key ...>  the licence ledger
     python -m polysmith fetch [templates|licences|all] [--only name] [--limit-seconds n]
     python -m polysmith settings                                 this computer's settings, as Polysmith reads them
+    python -m polysmith op <operation> [<input as JSON>] [--who name] [--dry-run] [--now]
+                                                                 any operation, as the connector calls it (--now: long
+                                                                 work runs here instead of as a job)
+    python -m polysmith ops [words]                              the operations and their input
+    python -m polysmith worker                                   the job worker (started by itself when a job is queued)
+    python -m polysmith window [--no-open] [--port N]            the window (polysmith.bat)
 """
 from __future__ import annotations
 
@@ -34,6 +40,30 @@ def main(argv=None) -> int:
         from . import settings
         print(json.dumps(settings.load(), indent=2))
         return 0
+    if cmd == "worker":
+        from . import jobs
+        return jobs.worker()
+    if cmd == "window":
+        from .web import server
+        return server.main(rest)
+    if cmd == "ops":
+        from . import ops
+        for o in ops.search(" ".join(rest))["operations"]:
+            print(f"{o['op']:18} {o['kind']:6} {o['what'][:110]}")
+            for k, v in o["input"].items():
+                print(f"{'':25}{k}: {v}")
+        return 0
+    if cmd == "op":
+        from . import ops
+        if not rest:
+            print("python -m polysmith op <operation> [<input JSON>] [--who name] [--dry-run] [--now]")
+            return 2
+        who = rest[rest.index("--who") + 1] if "--who" in rest else "command line"
+        args = [x for i, x in enumerate(rest) if not x.startswith("--") and (i == 0 or rest[i - 1] != "--who")]
+        inp = json.loads(args[1]) if len(args) > 1 else {}
+        ans = ops.handle({"op": args[0], "input": inp, "who": who, "dry_run": "--dry-run" in rest}, inline="--now" in rest)
+        print(json.dumps(ans, indent=1, default=str, ensure_ascii=False))
+        return 0 if ans.get("status") in ("done", "running", "dry_run") else 1
     if cmd == "comfy":
         from . import log, settings
         from .comfy import connections

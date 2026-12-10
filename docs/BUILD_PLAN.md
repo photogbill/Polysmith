@@ -89,8 +89,10 @@ Polysmith must also work alone, for someone who has no RPG_Forge. Three ways in,
 - **Heavy models stay in ComfyUI.** Polysmith never loads a generative model itself. Its own Python
   environment stays small: numpy, scipy, Pillow, trimesh, mediapipe, xatlas, coacd, a glTF reader. No PyTorch
   in the base install. How it finds and uses a ComfyUI is the next part.
-- **The gate** is a small game-engine project inside the repository (Godot 4.x, Forward+). Headless, it
-  imports a model, poses it, lights it with a named light preset and writes stills. See section 9.
+- **The gate** is a small game-engine project inside the repository (Godot 4.x, Forward+). Run by Polysmith with no
+  one at it, it reads a model, poses it, lights it with a named light preset and writes stills. See section 9.
+  *(Corrected in Phase 1: the engine's headless mode has no renderer and cannot write stills, so a gate run opens a
+  small window for the seconds it takes. The model is read at run time, so nothing is imported into the project.)*
 
 ### Connecting to ComfyUI: any install, or none
 
@@ -594,7 +596,8 @@ stills.
 
 ### 9.1 The gate
 
-A headless run of the game engine on a small project in `gate\`. Input: a model and a test set. Output:
+A run of the game engine, with no one at it, on a small project in `gate\` (a small window shows while it draws; the
+engine's headless mode cannot render). Input: a model and a test set. Output:
 stills, and a result file with measurements. Light presets are named (a neutral studio, plus any a game
 adds as a file) so that a model is judged under the light it will be seen in.
 
@@ -816,6 +819,79 @@ Everything else in Phase 0's "Done when" is met. Phase 1 is next.
 **Done when:** from the connector alone, a model already on the disk is taken in, tidied, measured, looked
 at in clay and wire, sent through the gate, and rolled back a stage; and a line marked on one render lands
 on the right triangles when looked at from another side.
+
+**Done note, Phase 1 (2026-12-10).** Built in full; tested here as far as this build's shell reaches. Blender, the game
+engine and the connector itself are tested by one .bat on the owner's computer (`phase1_test.bat`), which runs this
+phase's "Done when" from the connector alone. Until that has run and passed, "Done when" is not yet shown.
+
+*Built.*
+- *Core.* `polysmith\store.py`: an asset's folder and record (section 2's record: sources with hashes, every stage's
+  operation, parameters, tool keys, input and output hashes, who and when, checkpoints, marks, gate, licence lines,
+  notes); checkpoints before every change; rollback by steps or to a named stage, with the stages undone moved under
+  `_moved\`, never deleted; `test only` assets; `exportable` (never test-only, never a tool that is not commercial-OK,
+  only after the gate). `polysmith\jobs.py`: the job queue as files (pending, running, done, failed) and one worker,
+  started by any face that queues a job, stopping after three quiet minutes. Every operation is a run in `logs\runs\`.
+- *Geometry,* copied from the forge: the .glb reader, the rasterizer and the level, loose-piece and glass checks
+  (`polysmith\geom\`). New: `cameras.py`, one camera definition read the same way by Blender, the numpy rasterizer
+  (which triangle each pixel shows) and the gate; `measure.py` (`mesh.measure`: size against the record's real size,
+  floor, pieces, open and non-manifold edges, level, loose pieces, white mirrors, thin walls seen through along six
+  axes, texel density, texture memory, unsure metal, the tier's starting triangle budget).
+- *Blender runs* (`polysmith\blender.py`, the forge's turns): `--background --factory-startup`, user folders under
+  `local\home\blender`, one folder a run. Scripts in `blender\`: `tidy_model.py` (the forge's, plus a turn to face +Z),
+  `to_glb.py` (.fbx, .obj, .blend in), `look.py` (Workbench: textured, clay, wire over clay, normals, weights),
+  `gate_figure.py` (the gate's 1.8 m figure from the MakeHuman system assets).
+- *Looks:* `polysmith_look` in textured, clay, wire, normals, weights (needs a skeleton) and uv (drawn without
+  Blender); flow says it comes with the hair lab; poses other than rest say they come with the skeleton; the face, hand
+  and hairline views say they need landmarks.
+- *Marks:* `mark.views` (seven views at 768, each with its camera, and the outline agreement between Blender's picture
+  and Polysmith's triangle map), `mark.add` (point, line, region, box), `mark.lift` (each marked pixel names its triangle;
+  regions voted across views, unseen triangles filled from neighbours, disagreement counted), `mark.list`,
+  `mark.clear`; lifted marks are drawn over every later look of the same model. Ledger entry `polysmith_mark_lift`,
+  with its patent look recorded.
+- *The gate:* `gate\` (a Godot project nothing is imported into; `gate_run.gd` reads the model at run time), the Thing
+  set (turntable of 8, the 1.8 m figure, one still under a moving light) with fixed cameras, the neutral studio light
+  preset (a game's own in `local\gate_lights\`), the engine's own measurements judged first, `gate.result` with the named
+  defect list, "where" for every defect, the stage to go back to, and the two-orders comparison. `docs\GATE.md`.
+- *The connector:* `polysmith\connector\` with the seven tools, run in its own `local\venv_mcp`, every operation in
+  Polysmith's own environment one process a call (the forge's pattern); `mcp_setup.bat` (changes the app's settings file
+  only on Y, keeping a copy first), `mcp_extension.bat` (the extension file, for an app that will not start a
+  settings-file connector). Operations beyond section 8's list, kept small: `look` (behind `polysmith_look`),
+  `gate.sets`, `jobs.list`, `jobs.get`. `docs\CONNECTOR.md`.
+- *The window's shell:* `polysmith.bat`; Home, Assets (each asset with its three.js 3D view in textured, clay, wire and
+  normals, its stages, Blender looks, marks, gate, licences and buttons for the Phase 1 operations), Runs. three.js
+  0.187.0 is kept in the repository (MIT, its licence beside it), so the page needs no network.
+
+*Tested here,* with no Blender, engine or connector library in this shell: 14 quick tests (`tests\test_phase1.py`) on
+the real raw image-to-3D model named in `local\test_model.json` (15,000 triangles), and Phase 0's 21 still pass. Taken
+in; measured (1.0 m tall where 0.65 m was asked and standing 0.5 m below the floor, both rightly failed until tidied;
+one piece; no open or non-manifold edges; level; texture 496 pixels a metre); a line drawn down one leg on the front
+view (rows 391 to 686, column 168) landed on 83 triangles whose centres span world height -0.45 to 0.01 m at x -0.32
+to -0.29 m, where the line's pixels map to -0.43 to -0.01 m at x -0.31 m, all on the front of the model; every
+triangle's centre lay on the line within its own size; seen from the right, the mark covers 2,671 pixels. Rollback
+moved the stage it undid; a cleared mark was moved; a dry run changed nothing; a retried call with the same key was not
+done twice; the worker ran a queued job and kept its answer; the window served its page, three.js and the status.
+
+*Not tested here, and why.* This shell is not the owner's computer: it cannot run Blender, the game engine or the
+Claude desktop app. `phase1_test.bat` does it all through the connector (the MCP library's own client talking to the
+connector as the app does): take in, tidy, measure, look in clay and wire, the gate, the marks with the outline check
+(Blender's picture against Polysmith's own, 0.97 or better), rollback; every answer and picture it got is kept in its
+run folder. `polysmith.bat` shows the window.
+
+*Fixed on the way.* The plan said the gate runs headless; the engine cannot draw headless (section 2 and 9.1
+corrected). The job worker was started from the data folder instead of the code folder. A failed conversion in
+`asset.new` now moves its half-made stage aside, as `mesh.tidy` does. The ledger: `polysmith_mark_lift` added; three.js's
+vendored version recorded; DirectPart's page refuses automated reading, so its authors are not confirmed and its patent
+look must be done before Phase 5 builds `mark.parts`.
+
+*On the owner's computer, 18:36 to 18:37: `phase1_test.bat`, all 20 checks passed, from the connector alone.* Taken in;
+tidied in Blender (0.65 m tall, on the floor); measured; looked at in clay and wire; the gate in Godot 4.7.2 on the
+graphics card (10 stills, 5 s; the engine's own size 0.499 x 0.650 x 0.446 m, 15,000 triangles, 1 draw call); the
+outline of every mark view agreed between Blender and Polysmith's own triangle map at 0.9999 or better; a line down one
+leg on the front view landed on 83 triangles and is drawn on that leg seen from the right; rolled back to 00_in with
+the tidy stage moved, not deleted. Looked at by eye: the stool stands at its size beside the 1.8 m figure; the
+mark lies on the front leg's front edge. A small part of it landed on the back leg, which shows through in that column
+of the front picture: the test picks its line from the outline by itself, and the lift followed what the picture
+showed. **Phase 1's "Done when" is met.**
 
 ### Phase 2 · The head
 

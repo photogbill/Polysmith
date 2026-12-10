@@ -1,0 +1,21 @@
+; Polysmith's gate: a small game-engine project that judges models (docs/GATE.md).
+; Nothing is imported into it: gate_run.gd reads each model at run time, so this project never changes.
+
+config_version=5
+
+[application]
+
+config/name="Polysmith Gate"
+config/use_custom_user_dir=true
+config/custom_user_dir_name="polysmith_gate"
+run/low_processor_mode=false
+
+[display]
+
+window/size/viewport_width=320
+window/size/viewport_height=180
+
+[rendering]
+
+renderer/rendering_method="forward_plus"
+anti_aliasing/quality/msaa_3d=2

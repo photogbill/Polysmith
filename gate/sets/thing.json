@@ -1,0 +1,11 @@
+{
+ "_about": "The Thing set (section 9.1 of the plan): a turntable of 8, the thing beside a 1.8 m figure, one still under a moving light. Fixed: the same cameras, sizes and settle time every run, so two runs can be laid side by side. Azimuth 0 is in front of the model (+Z); positive turns toward its left (+X).",
+ "name": "thing",
+ "size": [768, 768],
+ "fov_deg": 30,
+ "margin": 1.05,
+ "settle_frames": 4,
+ "turntable": {"count": 8, "start_deg": 0, "elevation_deg": 18},
+ "scale": {"azimuth_deg": 30, "elevation_deg": 10, "figure_gap_m": 0.3},
+ "moving_light": {"azimuth_deg": 30, "elevation_deg": 18, "light_azimuths_deg": [40, 130, 220, 310]}
+}

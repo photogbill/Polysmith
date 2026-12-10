@@ -33,3 +33,19 @@ it said and its result.
 
 The plan is `docs\BUILD_PLAN.md`; the research behind every tool and its licence is `docs\RESEARCH_LEDGER.md`, and the
 ledger Polysmith itself reads is `polysmith\licences.json`. Quick tests: `python tests\test_phase0.py`.
+
+## Phase 1: core, connector, look, gate
+
+- **`polysmith.bat`** starts Polysmith and opens its window: Home (the queue, the card, ComfyUI, what waits for a look),
+  Assets (each with a 3D view in textured, clay, wire or normals, its stages, pictures, marks and gate) and Runs.
+- **`mcp_setup.bat`** makes Polysmith a connector an assistant can use from a chat (seven tools: status, search, call,
+  job, wait, look, pictures). It adds Polysmith to the Claude desktop app's settings only if you say Y, keeping a copy
+  of the file first. If the app shows no Polysmith tools after a full restart, **`mcp_extension.bat`** makes an
+  extension file to install from the app instead.
+- **`phase1_test.bat`** runs this phase's test from the connector alone on a real model (named in
+  `local\test_model.json`): take in, tidy, measure, look, the gate, a mark, roll back.
+
+What an asset goes through, by name (`python -m polysmith ops` lists them all): `asset.new`, `mesh.tidy`,
+`mesh.measure`, `look`, `mark.views` / `mark.add` / `mark.lift`, `gate.run` / `gate.result`, `asset.rollback`. Every
+change checkpoints first and nothing is deleted. Sizes are metres, Y is up, the front faces +Z. Pages: `docs\CONNECTOR.md`,
+`docs\MARKS.md`, `docs\GATE.md`. Quick tests: `python tests\test_phase1.py`.

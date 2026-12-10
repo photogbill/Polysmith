@@ -61,12 +61,13 @@
    "commercial_ok": true,
    "verdict": "use",
    "conditions": "",
-   "note": "",
+   "note": "vendored in polysmith/web/static/vendor/three: version 0.187.0 from registry.npmjs.org/three/-/three-0.187.0.tgz (build/three.module.js, build/three.core.js, examples/jsm GLTFLoader, OrbitControls, BufferGeometryUtils, SkeletonUtils), unchanged; the package's LICENSE (MIT, read 2026-12-10) is beside them and matches docs/licences/threejs__LICENSE",
    "phases": [
     1
    ],
    "text_file": "docs/licences/threejs__LICENSE",
-   "patent_look": ""
+   "patent_look": "",
+   "ledger_change": "Phase 1: vendored files and version recorded"
   },
   {
    "key": "blender",
@@ -1554,7 +1555,7 @@
    "commercial_ok": false,
    "verdict": "reference; the lifting is written here (mark.lift)",
    "conditions": "",
-   "note": "read the paper, not the code (no licence)",
+   "note": "read the paper, not the code (no licence). Phase 1 wrote mark.lift from the idea (polysmith_mark_lift); no code was taken",
    "phases": [
     1
    ],
@@ -1571,7 +1572,7 @@
    "commercial_ok": false,
    "verdict": "reference; written here (mark.parts)",
    "conditions": "",
-   "note": "",
+   "note": "its page at sciencedirect.com refuses automated reading (2026-12-10), so its authors' affiliations are not confirmed here; its patent look must be done before Phase 5 builds mark.parts from it. Phase 1's mark.lift does not depend on it (see polysmith_mark_lift)",
    "phases": [
     5
    ],
@@ -1936,6 +1937,23 @@
    "phases": [],
    "patent_look": "recorded in the research ledger (section 8a): patent found, claims not read",
    "ledger_change": "new row from the research ledger's section 8a (second pass)"
+  },
+  {
+   "key": "polysmith_mark_lift",
+   "name": "mark.lift: marks cast onto a mesh by a face-index map per view, then voted per triangle",
+   "role": "marks (section 2 of the plan): lift a point, line, region or box drawn on a render onto the triangles it shows",
+   "licence": "ours (GPL-3.0-or-later), written here from published ideas; no code taken",
+   "read_at": "arxiv.org/abs/2408.13679 (SAMesh, university authors: a face-ID render per view, masks lifted across views); the same face-ID map and per-face majority vote are described in MeshSegmenter (arXiv 2407.13675, 2024), S2O (arXiv 2409.18896, 2024) and later papers",
+   "read_on": "2026-12-10",
+   "commercial_ok": true,
+   "verdict": "written here (polysmith/marks.py; the per-pixel triangle map is RPG_Forge's own numpy rasterizer)",
+   "conditions": "",
+   "note": "the vote over views and the neighbour fill for unseen triangles are applied to regions and boxes; points and lines are the union of what each view marked",
+   "phases": [
+    1
+   ],
+   "patent_look": "2026-12-10, through a general web search engine; no patent database was queried directly. Words: \"patent mesh segmentation project 2D masks multiple views majority vote faces\". Turned up: SAMesh (arXiv 2408.13679), MeshSegmenter (arXiv 2407.13675), S2O (arXiv 2409.18896), Gen2Physics (arXiv 2608.23869), 'Segmenting Geometric Textures of 3D Meshes' (arXiv 2611.08897): papers, each describing a face-index render and per-face voting. No patent or patent application appeared. A record of a search, not legal advice; no judgement made. Still to do: a search of a patent database.",
+   "ledger_change": "new in Phase 1"
   }
  ]
 }
