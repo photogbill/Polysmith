@@ -49,3 +49,37 @@ What an asset goes through, by name (`python -m polysmith ops` lists them all): 
 `mesh.measure`, `look`, `mark.views` / `mark.add` / `mark.lift`, `gate.run` / `gate.result`, `asset.rollback`. Every
 change checkpoints first and nothing is deleted. Sizes are metres, Y is up, the front faces +Z. Pages: `docs\CONNECTOR.md`,
 `docs\MARKS.md`, `docs\GATE.md`. Quick tests: `python tests\test_phase1.py`.
+
+## Phase 5: the object lane
+
+Polysmith finishes a model of a thing to a tier and hands on what a game takes: crumbs mended, real size, new UVs where
+the generated ones are shattered, a bake from the full model after retopology, sharper maps through an upscale model,
+explicit levels of detail, collision shapes, the gate with every level and the collision drawn, and one exported `.glb`
+with its provenance and an import preset for the engine. It can also make a model from a picture on a ComfyUI, and cut
+off a part that moves (a door, a lid) with its pivot and joint.
+
+- `recipe.run prop_finish` (or `prop_hero`) does a whole finish up to the gate in one call.
+- `forge.take` and `forge.finish` take models RPG_Forge made and hand finished ones back through its hand-off folder.
+- **`things_test.bat`** runs this phase's test: three real models through the connector on the real Blender and engine.
+- **`retopo_install.bat`** installs QRemeshify into Polysmith's own Blender, for real quad retopology.
+- **`colour_test.bat`** takes painted-in light out of a model's colour, and repaints one from a picture.
+- **`forge_door_test.bat`** has RPG_Forge hand Polysmith a model and file the finished one back as a new try.
+
+The stages, tiers and hand-off are in `docs\THINGS.md`. Quick tests: `python tests\test_phase5.py`.
+
+## Phase 2: the head (in progress)
+
+Polysmith makes a person's head from a portrait and a likeness target (a head-and-shoulders model made from that portrait):
+a clean template head (ICT-FaceKit light, MIT) is fitted to it from the face's landmarks, coloured from the portrait, given
+skin detail, eyes, a mouth and the 52 ARKit expression shapes plus 15 visemes, joined onto the person's rigged body and
+judged in the game engine. Every step is an operation (`head.new`, `head.landmarks`, `head.fit`, `mesh.delight`,
+`head.bake`, `head.skin_detail`, `head.eyes`, `head.mouth`, `head.shapes`, `head.lod`, `head.join`, `head.gate`; or
+`recipe.head_only` for the lot). `head.lod` makes the gameplay head beside the close-up one, keeping every shape.
+
+- **`head_steps.bat`** runs the steps on the test subject named in `local\head_subject.json`
+  (`head_steps.bat fit delight bake skin eyes mouth shapes lod join gate`). It fetches the face landmark model and offers
+  to install mediapipe the first time.
+- **`phase2_test.bat`** runs Phase 2's test from the connector alone: a fresh head asset from the same subject, the whole
+  chain in one call, then the stills the look is judged on. About ten minutes; its folder is under `logs\runs\`.
+
+The stages, what each measures and what is still open are in `docs\HEAD.md`.

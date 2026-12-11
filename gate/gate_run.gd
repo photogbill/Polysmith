@@ -258,8 +258,29 @@ func _run() -> void:
 			figure.visible = false
 	else:
 		result["notes"].append("no scale figure (fetch.bat brings the template it is made from)")
+	_hide_collision_nodes(model)
+	var levels: Array = []
+	for lp in inp.get("lods", []):
+		var lv: Node3D = _load(String(lp))
+		if lv != null:
+			vp.add_child(lv)
+			lv.visible = false
+			levels.append(lv)
+	var col: Node3D = null
+	if String(inp.get("collision", "")) != "":
+		col = _load(String(inp["collision"]))
+		if col != null:
+			vp.add_child(col)
+			_collision_look(col)
+			col.visible = false
 	await _frames(3)
 	var meas: Dictionary = _measure()
+	if levels.size() > 0:
+		var per: Array = [meas["triangles_lod0"]]
+		for lv in levels:
+			per.append(_triangles(lv))
+		meas["levels"] = 1 + levels.size()
+		meas["triangles_per_level"] = per
 	var box: AABB = _aabb([model])
 	# draw calls and what the engine drew, for the model alone, from the first turntable camera
 	var T: Dictionary = S["turntable"]
@@ -314,9 +335,74 @@ func _run() -> void:
 		sheet.save_png(mp)
 		result["stills"].append({"name": "moving_light", "file": mp, "what": "the key light in four places",
 				"light_azimuths_deg": ML["light_azimuths_deg"]})
-	result["notes"].append("levels of detail: one (the model as it is); explicit levels come with mesh.lod")
-	result["notes"].append("collision: none yet; shapes come with mesh.collision")
+	# every level of detail, from the same camera, side by side (Thing set: "each level of detail")
+	if levels.size() > 0:
+		var LV: Dictionary = S.get("levels", {"azimuth_deg": 30, "elevation_deg": 18})
+		_frame(box, float(LV["azimuth_deg"]), float(LV["elevation_deg"]))
+		var shots: Array = [await _still("", "", 0.0, 0.0)]
+		model.visible = false
+		for lv in levels:
+			lv.visible = true
+			shots.append(await _still("", "", 0.0, 0.0))
+			lv.visible = false
+		model.visible = true
+		var lw: int = int(sz[0])
+		var lh: int = int(sz[1])
+		var row: Image = Image.create_empty(lw * shots.size(), lh, false, Image.FORMAT_RGBA8)
+		for k in range(shots.size()):
+			var im: Image = shots[k]
+			im.convert(Image.FORMAT_RGBA8)
+			row.blit_rect(im, Rect2i(0, 0, lw, lh), Vector2i(k * lw, 0))
+		var lp2: String = out_dir.path_join("levels.png")
+		row.save_png(lp2)
+		result["stills"].append({"name": "levels", "file": lp2, "what": "every level of detail, level 0 first",
+				"triangles": meas.get("triangles_per_level", [])})
+	else:
+		result["notes"].append("levels of detail: one (the model as it is); mesh.lod makes explicit levels")
+	# the collision drawn over the model
+	if col != null:
+		var CV: Dictionary = S.get("collision", {"azimuth_deg": 30, "elevation_deg": 25})
+		col.visible = true
+		_frame(_aabb([model, col]), float(CV["azimuth_deg"]), float(CV["elevation_deg"]))
+		await _still("collision", "the collision shapes over the model", float(CV["azimuth_deg"]), float(CV["elevation_deg"]))
+		col.visible = false
+		meas["collision_shapes"] = _meshes(col).size()
+	else:
+		result["notes"].append("collision: none yet; mesh.collision makes it")
 	_finish(0)
+
+
+func _triangles(n: Node) -> int:
+	var t: int = 0
+	for mi in _meshes(n):
+		var mesh: Mesh = (mi as MeshInstance3D).mesh
+		for s in range(mesh.get_surface_count()):
+			var arr: Array = mesh.surface_get_arrays(s)
+			var idx: Variant = arr[Mesh.ARRAY_INDEX]
+			if idx != null and (idx as PackedInt32Array).size() > 0:
+				t += (idx as PackedInt32Array).size() / 3
+			else:
+				t += (arr[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3
+	return t
+
+
+func _hide_collision_nodes(n: Node) -> void:
+	# a delivered model carries its collision as nodes named for the engine's importer; read at run time they would be
+	# drawn as surfaces, so they are taken out of what is judged by eye and by count
+	for c in _all(n, []):
+		if c is Node3D and (String(c.name).ends_with("-colonly") or String(c.name).ends_with("-convcolonly")):
+			(c as Node3D).visible = false
+			c.get_parent().remove_child(c)
+
+
+func _collision_look(n: Node) -> void:
+	var m: StandardMaterial3D = StandardMaterial3D.new()
+	m.albedo_color = Color(1.0, 0.45, 0.1, 0.35)
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	for mi in _meshes(n):
+		(mi as MeshInstance3D).material_override = m
 
 
 func _finish(code: int) -> void:

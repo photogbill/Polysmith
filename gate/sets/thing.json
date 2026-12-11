@@ -7,5 +7,7 @@
  "settle_frames": 4,
  "turntable": {"count": 8, "start_deg": 0, "elevation_deg": 18},
  "scale": {"azimuth_deg": 30, "elevation_deg": 10, "figure_gap_m": 0.3},
- "moving_light": {"azimuth_deg": 30, "elevation_deg": 18, "light_azimuths_deg": [40, 130, 220, 310]}
+ "moving_light": {"azimuth_deg": 30, "elevation_deg": 18, "light_azimuths_deg": [40, 130, 220, 310]},
+ "levels": {"azimuth_deg": 30, "elevation_deg": 18},
+ "collision": {"azimuth_deg": 30, "elevation_deg": 25}
 }

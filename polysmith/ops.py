@@ -27,6 +27,9 @@ from pathlib import Path
 
 from . import jobs, licences, log, paths, settings, store
 
+if __name__ == "__main__":   # `python -m polysmith.ops` (how the connector calls it): one copy of this module, so an
+    sys.modules.setdefault(f"{__package__}.ops", sys.modules[__name__])   # ops_*.py's `from .ops import op` lands here
+
 AXES = {"up": "+Y", "front": "+Z", "units": "metres"}
 
 
@@ -447,6 +450,23 @@ def _jobs_get(inp, who, ctx):
     return done(j)
 
 
+# ------------------------------------------------------------------------------------------------ more operations
+def _load_more() -> list[str]:
+    """Each later phase keeps its operations in its own module, polysmith/ops_<area>.py (ops_head.py, ops_things.py ...),
+    registered with the same @op decorator: two builds can add operations side by side without editing this file."""
+    import importlib
+    import pkgutil
+    loaded = []
+    for m in pkgutil.iter_modules([str(Path(__file__).parent)]):
+        if m.name.startswith("ops_"):
+            try:
+                importlib.import_module(f"{__package__}.{m.name}")
+                loaded.append(m.name)
+            except Exception as e:  # noqa: BLE001 - one broken module never takes the others down
+                log.get("ops").error("operations module %s did not load: %s", m.name, e)
+    return loaded
+
+
 # ------------------------------------------------------------------------------------------------ the call
 def _keys_file() -> Path:
     return paths.ensure(paths.local() / "run") / "idempotency.json"
@@ -469,8 +489,14 @@ def _with_key(key: str, name: str, fn) -> dict:
     return ans
 
 
+_MORE = None
+
+
 def handle(req: dict, inline: bool = False) -> dict:
     """One request. `inline`: run long work here and now (the worker, a test); otherwise long work becomes a job."""
+    global _MORE
+    if _MORE is None:
+        _MORE = _load_more()
     name = str(req.get("op") or "")
     o = OPS.get(name)
     if not o:
@@ -520,6 +546,9 @@ def handle(req: dict, inline: bool = False) -> dict:
 
 
 def search(query: str = "") -> dict:
+    global _MORE
+    if _MORE is None:
+        _MORE = _load_more()
     q = [w for w in str(query or "").lower().split() if w]
     rows = [o.describe() for o in OPS.values()
             if not q or any(w in (o.name + " " + o.doc + " " + " ".join(o.inputs)).lower() for w in q)]

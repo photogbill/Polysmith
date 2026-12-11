@@ -1,0 +1,18 @@
+{
+ "name": "mediapipe_face",
+ "what": "MediaPipe Face Landmarker's model file (face detector and 478-point face mesh with irises), for head.landmarks",
+ "licence_key": "mediapipe",
+ "licence_file": "LICENSE",
+ "source": "https://ai.google.dev/edge/mediapipe/solutions/vision/face_landmarker",
+ "read_on": "2026-12-10",
+ "files": [
+  {
+   "url": "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",
+   "mirrors": [
+    "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/latest/face_landmarker.task"
+   ],
+   "path": "files/face_landmarker.task",
+   "licence_key": "mediapipe"
+  }
+ ]
+}

@@ -68,3 +68,32 @@ shows the queue, the card, ComfyUI and what waits for a look; Assets shows every
 its 3D view (textured, clay, wire, normals), its stages, Blender looks, marks, gate and licences, with buttons for the
 Phase 1 operations; Runs shows every run with its command, result and output. The 3D view is three.js 0.187.0 (MIT),
 kept in `polysmith\web\static\vendor\three` so the page works with no network.
+
+## Phase 5: the object lane's operations
+
+`mesh.mend`, `mesh.retopo`, `mesh.uv`, `mesh.bake`, `mesh.texture_up`, `mesh.lod`, `mesh.collision`, `asset.export`,
+`forge.take`, `forge.finish`, `forge.handoff`, `recipe.run`, `generate.model`, `mark.parts`, `mesh.split_part`,
+`mesh.articulate`, `mesh.straighten`, `mesh.delight`, `mesh.repaint`. They live in `polysmith\ops_things.py` and `polysmith\things_more.py`; what each does, the tiers and
+the hand-off to RPG_Forge are in `docs\THINGS.md`.
+
+- Long ones (retopo, uv, bake, texture_up, lod, collision, forge.finish, recipe.run, generate.model) answer with a job id.
+- A ComfyUI job (`mesh.texture_up`, `generate.model`) is sent only when the card lock is free and no one else's work is
+  in that ComfyUI's queue; `wait: true` waits for them instead. Out of memory is never retried.
+- `asset.export` and `forge.handoff` refuse an asset that has not passed the gate, is test only, or used a tool that is
+  not commercial-OK.
+
+## Phase 2: the head's operations
+
+`head.new`, `head.landmarks`, `head.fit`, `mesh.delight`, `head.bake`, `head.skin_detail`, `head.eyes`, `head.mouth`,
+`head.shapes`, `head.lod`, `head.join`, `head.export`, `head.gate`, `recipe.head_only`. They live in `polysmith\ops_head.py` and
+`polysmith\head\`; what each does is in `docs\HEAD.md`.
+
+- Every one but `head.new` and `head.export` is long and answers with a job id. Each changing one checkpoints first; every
+  stage keeps the head's whole state in `head.npz` beside its `model.glb` (the head alone, its shapes by ARKit name).
+- `head.join` writes the head on its body as the stage's model; the head's own `.glb` stays in the last head stage.
+- `head.gate` is the Head set; its stills are judged with `gate.result` as any gate run's are.
+- `head.lod` writes the close-up head (`model.glb`) and the gameplay head (`gameplay.glb`, its short list of shapes) in
+  one stage; `head.join` and `head.gate` take the close-up head.
+- `phase2_test.bat` runs Phase 2 from the connector alone: `head.new` on the subject in `local\head_subject.json`, then
+  `recipe.head_only` as one job (`polysmith_wait` until it ends), then the stills the look needs through
+  `polysmith_pictures`. The look itself is given with `gate.result`.

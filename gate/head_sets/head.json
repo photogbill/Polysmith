@@ -1,0 +1,31 @@
+{
+ "_about": "The Head set (section 9.1 of the plan): front, both three-quarters, profile, close-ups of the eyes and the mouth; blink, jaw open, smile, brows up, three visemes, eyes left and right; one still under a moving light; then the head on its body, close, under the game's own light. Fixed: the same cameras (framed on the head's own points: the face's height, the eyes' span), sizes and settle time every run. 1920 x 1080: a close-up must read at 1080p. Azimuth 0 is in front of the face (+Z); positive turns toward its left (+X).",
+ "name": "head",
+ "size": [1920, 1080],
+ "fov_deg": 25,
+ "settle_frames": 4,
+ "views": [
+  {"name": "front", "on": "face", "span": 1.45, "azimuth_deg": 0, "elevation_deg": 0, "what": "front"},
+  {"name": "three_quarter_left", "on": "face", "span": 1.45, "azimuth_deg": 35, "elevation_deg": 0, "what": "three-quarter, its left"},
+  {"name": "three_quarter_right", "on": "face", "span": 1.45, "azimuth_deg": -35, "elevation_deg": 0, "what": "three-quarter, its right"},
+  {"name": "profile", "on": "face", "span": 1.45, "azimuth_deg": 90, "elevation_deg": 0, "what": "profile, its left"},
+  {"name": "eyes_close", "on": "eyes", "by": "eyes", "span": 2.0, "azimuth_deg": 0, "elevation_deg": 0, "what": "close-up of the eyes and brows"},
+  {"name": "mouth_close", "on": "mouth", "span": 0.5, "azimuth_deg": 0, "elevation_deg": 0, "what": "close-up of the mouth"}
+ ],
+ "shapes": [
+  {"name": "blink", "mix": {"eyeBlink_L": 1.0, "eyeBlink_R": 1.0}, "on": "eyes", "span": 0.6},
+  {"name": "jaw_open", "mix": {"jawOpen": 1.0}, "on": "mouth", "span": 0.9},
+  {"name": "smile", "mix": {"mouthSmile_L": 1.0, "mouthSmile_R": 1.0}, "on": "face", "span": 1.2},
+  {"name": "brows_up", "mix": {"browInnerUp": 1.0, "browOuterUp_L": 1.0, "browOuterUp_R": 1.0}, "on": "eyes", "span": 0.8},
+  {"name": "viseme_aa", "mix": {"viseme_aa": 1.0}, "on": "mouth", "span": 0.9},
+  {"name": "viseme_oh", "mix": {"viseme_oh": 1.0}, "on": "mouth", "span": 0.9},
+  {"name": "viseme_PP", "mix": {"viseme_PP": 1.0}, "on": "mouth", "span": 0.9}
+ ],
+ "eye_turn_deg": 22,
+ "moving_light": {"azimuth_deg": 20, "light_azimuths_deg": [40, 130, 220, 310]},
+ "body_views": [
+  {"name": "on_body_close", "span": 1.6, "azimuth_deg": 0, "elevation_deg": 0, "what": "the head on its body, close, under the game's light"},
+  {"name": "on_body_three_quarter", "span": 1.8, "azimuth_deg": 30, "elevation_deg": 0, "what": "the head on its body, three-quarter"},
+  {"name": "on_body_shoulders", "span": 3.6, "lift": -0.9, "azimuth_deg": 15, "elevation_deg": 0, "what": "head and shoulders: the join at the collar"}
+ ]
+}

@@ -136,6 +136,15 @@ def run(aid: str, set_name: str = "thing", light: str = "neutral_studio", stage=
     out = paths.ensure(store.folder(aid) / "gate" / rid)
     inp = {"model": model.resolve().as_posix(), "figure": fig.resolve().as_posix() if fig else "",
            "out": out.resolve().as_posix(), "set": S, "light": L}
+    try:                                                   # the object lane's levels and collision (ops_things.py)
+        from .ops_things import extras_of
+        ex = extras_of(store.stage_dir(rec, st))
+        if ex.get("lods"):
+            inp["lods"] = [p.resolve().as_posix() for p in ex["lods"]]
+        if ex.get("collision"):
+            inp["collision"] = ex["collision"].resolve().as_posix()
+    except Exception as e:  # noqa: BLE001 - the run goes on without them, and says so
+        say(f"gate: levels and collision not read ({e})")
     (out / "input.json").write_text(json.dumps(inp, indent=1), encoding="utf-8")
     exe = godot_program()
     cmd = [exe, "--path", str(GATE), "--rendering-method", "forward_plus", "--windowed", "--resolution", "320x180",

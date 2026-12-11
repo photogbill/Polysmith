@@ -40,3 +40,12 @@ A run whose measurements pass waits for a look.
 
 Each run is kept in `work\<id>\gate\<stamp>_<set>\`: `input.json`, `command.json`, `godot.log`, `result.json` (the
 engine's), the stills, and `judged.json` (Polysmith's judgement and every look).
+
+## Phase 5: every level and the collision
+
+When the stage being judged carries levels of detail (`mesh.lod`) and collision (`mesh.collision`), the Thing set also
+writes `levels.png` (every level from the same camera, level 0 first, with the triangles of each in the result) and
+`collision.png` (the shapes drawn over the model in see-through orange); the engine's measurements gain `levels`,
+`triangles_per_level` and `collision_shapes`. Nodes a delivered model carries for the engine's importer (`-colonly`,
+`-convcolonly`) are taken out of what is drawn and counted. The cameras are fixed in `gate\sets\thing.json`
+(`levels`, `collision`).

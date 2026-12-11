@@ -1,0 +1,347 @@
+extends SceneTree
+## Polysmith's gate, the Head set (section 9.1 of the plan): the game engine judges a head, not Blender.
+##
+##   <godot> --path gate --rendering-method forward_plus --script res://gate_head.gd -- --input <input.json>
+##
+## input.json (written by polysmith/head/gate_head.py):
+##   {"head": "<head .glb>", "body": "<the head on its body .glb, or empty>", "out": "<folder>",
+##    "set": {...head_sets/head.json}, "light": {...a light preset}, "body_light": {...the game's light preset},
+##    "points": {"eyes": xyz, "mouth": xyz, "face": xyz, "eye_span_m": f, "face_height_m": f},
+##    "body_points": {"face": xyz, "face_height_m": f}}
+##
+## Every still uses the set's fixed cameras (framed on the head's own points) and the named light preset, so two runs
+## can be laid side by side. Shapes are set by name on every mesh that has them (the head, the teeth, the tongue).
+## Writes <out>/result.json: the measurements (triangles, surfaces, shapes by name per mesh, texture memory, size), the
+## stills and any errors. Exit 0 when the stills were written. Nothing is imported into the project.
+
+var inp: Dictionary = {}
+var out_dir: String = ""
+var vp: SubViewport
+var cam: Camera3D
+var lights: Array = []
+var result: Dictionary = {"stills": [], "errors": [], "notes": []}
+var env_node: WorldEnvironment
+
+
+func _initialize() -> void:
+	var args: PackedStringArray = OS.get_cmdline_user_args()
+	var path: String = ""
+	for i in range(args.size()):
+		if args[i] == "--input" and i + 1 < args.size():
+			path = args[i + 1]
+	var f: FileAccess = FileAccess.open(path, FileAccess.READ)
+	if f == null:
+		printerr("gate_head: cannot read %s" % path)
+		quit(2)
+		return
+	var parsed: Variant = JSON.parse_string(f.get_as_text())
+	if typeof(parsed) != TYPE_DICTIONARY:
+		printerr("gate_head: %s is not a JSON object" % path)
+		quit(2)
+		return
+	inp = parsed
+	out_dir = String(inp["out"])
+	DirAccess.make_dir_recursive_absolute(out_dir)
+	_run.call_deferred()
+
+
+func _col(a: Variant) -> Color:
+	var v: Array = a
+	return Color(float(v[0]), float(v[1]), float(v[2]), 1.0 if v.size() < 4 else float(v[3]))
+
+
+func _v3(a: Variant) -> Vector3:
+	var v: Array = a
+	return Vector3(float(v[0]), float(v[1]), float(v[2]))
+
+
+func _dir(az_deg: float, el_deg: float) -> Vector3:
+	var a: float = deg_to_rad(az_deg)
+	var e: float = deg_to_rad(el_deg)
+	return Vector3(sin(a) * cos(e), sin(e), cos(a) * cos(e))
+
+
+func _all(n: Node, acc: Array) -> Array:
+	acc.append(n)
+	for c in n.get_children():
+		_all(c, acc)
+	return acc
+
+
+func _meshes(n: Node) -> Array:
+	var out: Array = []
+	for c in _all(n, []):
+		if c is MeshInstance3D and (c as MeshInstance3D).mesh != null:
+			out.append(c)
+	return out
+
+
+func _load(path: String) -> Node3D:
+	var doc: GLTFDocument = GLTFDocument.new()
+	var st: GLTFState = GLTFState.new()
+	var err: int = doc.append_from_file(path, st)
+	if err != OK:
+		result["errors"].append("could not read %s (error %d)" % [path, err])
+		return null
+	var n: Node = doc.generate_scene(st)
+	if n == null or not (n is Node3D):
+		result["errors"].append("%s made no 3D scene" % path)
+		return null
+	for c in _all(n, []):
+		if c is ImporterMeshInstance3D:
+			var im: ImporterMeshInstance3D = c
+			if im.mesh == null:
+				continue
+			var mi: MeshInstance3D = MeshInstance3D.new()
+			mi.name = im.name
+			mi.mesh = im.mesh.get_mesh()
+			mi.transform = im.transform
+			mi.skin = im.skin
+			var parent: Node = im.get_parent()
+			parent.add_child(mi)
+			parent.move_child(mi, im.get_index())
+			mi.skeleton = im.skeleton_path
+			parent.remove_child(im)
+			im.queue_free()
+	return n as Node3D
+
+
+func _environment(L: Dictionary) -> void:
+	for l in lights:
+		(l["node"] as Node).queue_free()
+	lights.clear()
+	if env_node != null:
+		env_node.queue_free()
+	var env: Environment = Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = _col(L["background"])
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = _col(L["ambient"]["color"])
+	env.ambient_light_energy = float(L["ambient"]["energy"])
+	# a game's own preset may name its tonemapper and film (agx, aces or filmic; contrast, white)
+	match String(L.get("tonemap", "filmic")):
+		"agx":
+			env.tonemap_mode = Environment.TONE_MAPPER_AGX
+			env.tonemap_agx_contrast = float(L.get("contrast", 1.25))
+			env.tonemap_agx_white = float(L.get("white", 16.29))
+		"aces":
+			env.tonemap_mode = Environment.TONE_MAPPER_ACES
+		_:
+			env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.tonemap_exposure = float(L.get("exposure", 1.0))
+	env_node = WorldEnvironment.new()
+	env_node.environment = env
+	vp.add_child(env_node)
+	for d in L["lights"]:
+		var spec: Dictionary = d
+		var l: DirectionalLight3D = DirectionalLight3D.new()
+		l.light_color = _col(spec["color"])
+		l.light_energy = float(spec["energy"])
+		l.shadow_enabled = bool(spec.get("shadow", false))
+		vp.add_child(l)
+		_aim(l, float(spec["azimuth_deg"]), float(spec["elevation_deg"]))
+		lights.append({"node": l, "spec": spec})
+
+
+func _aim(l: Node3D, az: float, el: float) -> void:
+	var d: Vector3 = _dir(az, el)
+	var up: Vector3 = Vector3.UP if absf(d.y) < 0.98 else Vector3.FORWARD
+	l.look_at_from_position(d * 20.0, Vector3.ZERO, up)
+
+
+func _look(target: Vector3, span_m: float, az: float, el: float) -> void:
+	# a camera that holds span_m metres across the picture's height, at the set's field of view
+	var fov: float = float(inp["set"].get("fov_deg", 25.0))
+	var dist: float = (span_m / 2.0) / tan(deg_to_rad(fov) / 2.0)
+	cam.fov = fov
+	cam.near = maxf(dist * 0.02, 0.005)
+	cam.far = dist * 20.0 + 10.0
+	cam.look_at_from_position(target + _dir(az, el) * dist, target, Vector3.UP)
+
+
+func _frames(n: int) -> void:
+	for i in range(n):
+		await RenderingServer.frame_post_draw
+
+
+func _still(name: String, what: String) -> Image:
+	await _frames(int(inp["set"].get("settle_frames", 4)))
+	var img: Image = vp.get_texture().get_image()
+	if name != "":
+		var p: String = out_dir.path_join(name + ".png")
+		img.save_png(p)
+		result["stills"].append({"name": name, "file": p, "what": what})
+	return img
+
+
+func _shape(node: Node, name: String, value: float) -> int:
+	# set a shape by name on every mesh that has it; returns how many meshes had it
+	var n: int = 0
+	for mi in _meshes(node):
+		var m: MeshInstance3D = mi
+		var k: int = m.find_blend_shape_by_name(name)
+		if k >= 0:
+			m.set_blend_shape_value(k, value)
+			n += 1
+	return n
+
+
+func _shapes_clear(node: Node) -> void:
+	for mi in _meshes(node):
+		var m: MeshInstance3D = mi
+		if m.mesh is ArrayMesh:
+			for k in range((m.mesh as ArrayMesh).get_blend_shape_count()):
+				m.set_blend_shape_value(k, 0.0)
+
+
+func _measure(node: Node) -> Dictionary:
+	var tris: int = 0
+	var surfaces: int = 0
+	var shapes: Dictionary = {}
+	var seen_tex: Dictionary = {}
+	var tex_bytes: int = 0
+	for mi in _meshes(node):
+		var m: MeshInstance3D = mi
+		var mesh: Mesh = m.mesh
+		for s in range(mesh.get_surface_count()):
+			surfaces += 1
+			var arr: Array = mesh.surface_get_arrays(s)
+			var idx: Variant = arr[Mesh.ARRAY_INDEX]
+			if idx != null and (idx as PackedInt32Array).size() > 0:
+				tris += (idx as PackedInt32Array).size() / 3
+			var mat: Material = m.get_active_material(s)
+			if mat is BaseMaterial3D:
+				var bm: BaseMaterial3D = mat
+				for t in [BaseMaterial3D.TEXTURE_ALBEDO, BaseMaterial3D.TEXTURE_NORMAL, BaseMaterial3D.TEXTURE_ROUGHNESS,
+						BaseMaterial3D.TEXTURE_METALLIC, BaseMaterial3D.TEXTURE_ORM]:
+					var tx: Texture2D = bm.get_texture(t)
+					if tx != null and not seen_tex.has(tx.get_rid()):
+						seen_tex[tx.get_rid()] = true
+						tex_bytes += int(tx.get_width() * tx.get_height() * 4 * 4 / 3)
+		var names: Array = []
+		if mesh is ArrayMesh:
+			var am: ArrayMesh = mesh
+			for k in range(am.get_blend_shape_count()):
+				names.append(String(am.get_blend_shape_name(k)))
+		shapes[String(m.name)] = names
+	return {"triangles": tris, "surfaces": surfaces, "shapes_by_mesh": shapes, "textures": seen_tex.size(),
+			"texture_bytes_uncompressed": tex_bytes}
+
+
+func _run() -> void:
+	var S: Dictionary = inp["set"]
+	var sz: Array = S["size"]
+	vp = SubViewport.new()
+	vp.size = Vector2i(int(sz[0]), int(sz[1]))
+	vp.own_world_3d = true
+	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	vp.msaa_3d = Viewport.MSAA_4X
+	vp.positional_shadow_atlas_size = 4096
+	root.add_child(vp)
+	cam = Camera3D.new()
+	vp.add_child(cam)
+	cam.current = true
+	_environment(inp["light"])
+	await _frames(2)
+	var head: Node3D = _load(String(inp["head"]))
+	if head == null:
+		_finish(3)
+		return
+	vp.add_child(head)
+	await _frames(3)
+	result["measure"] = _measure(head)
+	var P: Dictionary = inp["points"]
+	var face: Vector3 = _v3(P["face"])
+	var fh: float = float(P["face_height_m"])
+	# the views
+	for v in S["views"]:
+		var spec: Dictionary = v
+		var tgt: Vector3 = _v3(P[String(spec.get("on", "face"))])
+		var span: float = float(spec.get("span", 1.3)) * (fh if String(spec.get("by", "face")) == "face" else float(P["eye_span_m"]))
+		_look(tgt, span, float(spec["azimuth_deg"]), float(spec.get("elevation_deg", 0.0)))
+		await _still(String(spec["name"]), String(spec.get("what", "")))
+	# the shapes, front, close
+	for v in S["shapes"]:
+		var spec: Dictionary = v
+		_shapes_clear(head)
+		var had: int = 0
+		var mix: Dictionary = spec["mix"]
+		for k in mix.keys():
+			had += _shape(head, String(k), float(mix[k]))
+		if had == 0:
+			result["notes"].append("no mesh has the shapes of %s" % String(spec["name"]))
+		var tgt2: Vector3 = _v3(P[String(spec.get("on", "face"))])
+		_look(tgt2, float(spec.get("span", 1.2)) * fh, float(spec.get("azimuth_deg", 0.0)), float(spec.get("elevation_deg", 0.0)))
+		await _still(String(spec["name"]), "shape: " + JSON.stringify(mix))
+	_shapes_clear(head)
+	# the eyes left and right: each eye node turned about its own middle, with the look shapes for the lids
+	for side in [["eyes_left", 1.0], ["eyes_right", -1.0]]:
+		var turn: float = float(side[1]) * deg_to_rad(float(S.get("eye_turn_deg", 22.0)))
+		for nm in ["Eye_L", "Eye_R"]:
+			var e: Node = head.find_child(nm, true, false)
+			if e != null and e is Node3D:
+				(e as Node3D).rotation = Vector3(0, turn, 0)
+		_shapes_clear(head)
+		if float(side[1]) > 0:
+			_shape(head, "eyeLookOut_L", 0.8)
+			_shape(head, "eyeLookIn_R", 0.8)
+		else:
+			_shape(head, "eyeLookOut_R", 0.8)
+			_shape(head, "eyeLookIn_L", 0.8)
+		_look(_v3(P["eyes"]), 2.2 * float(P["eye_span_m"]), 0.0, 0.0)
+		await _still(String(side[0]), "eyes turned %s" % String(side[0]))
+	for nm in ["Eye_L", "Eye_R"]:
+		var e2: Node = head.find_child(nm, true, false)
+		if e2 != null and e2 is Node3D:
+			(e2 as Node3D).rotation = Vector3.ZERO
+	_shapes_clear(head)
+	# one still under a moving light
+	if S.has("moving_light") and lights.size() > 0:
+		var ML: Dictionary = S["moving_light"]
+		var key: Dictionary = lights[0]
+		var kspec: Dictionary = key["spec"]
+		_look(face, 1.3 * fh, float(ML.get("azimuth_deg", 20.0)), 0.0)
+		var panels: Array = []
+		for la in ML["light_azimuths_deg"]:
+			_aim(key["node"], float(la), float(kspec["elevation_deg"]))
+			panels.append(await _still("", ""))
+		_aim(key["node"], float(kspec["azimuth_deg"]), float(kspec["elevation_deg"]))
+		var w: int = int(sz[0])
+		var h: int = int(sz[1])
+		var sheet: Image = Image.create_empty(w * 2, h * 2, false, Image.FORMAT_RGBA8)
+		for k in range(panels.size()):
+			var p: Image = panels[k]
+			p.convert(Image.FORMAT_RGBA8)
+			sheet.blit_rect(p, Rect2i(0, 0, w, h), Vector2i((k % 2) * w, (k / 2) * h))
+		var mp: String = out_dir.path_join("moving_light.png")
+		sheet.save_png(mp)
+		result["stills"].append({"name": "moving_light", "file": mp, "what": "the key light in four places"})
+	head.visible = false
+	# the head on its body, close, under the game's own light
+	var bp: String = String(inp.get("body", ""))
+	if bp != "":
+		var body: Node3D = _load(bp)
+		if body != null:
+			if inp.has("body_light") and typeof(inp["body_light"]) == TYPE_DICTIONARY:
+				_environment(inp["body_light"])
+			vp.add_child(body)
+			await _frames(3)
+			result["measure_body"] = _measure(body)
+			var BP: Dictionary = inp["body_points"]
+			var bf: Vector3 = _v3(BP["face"])
+			var bfh: float = float(BP["face_height_m"])
+			for v in S.get("body_views", []):
+				var spec: Dictionary = v
+				_look(bf + Vector3(0, float(spec.get("lift", 0.0)) * bfh, 0), float(spec.get("span", 2.2)) * bfh,
+						float(spec["azimuth_deg"]), float(spec.get("elevation_deg", 0.0)))
+				await _still(String(spec["name"]), String(spec.get("what", "")))
+	_finish(0)
+
+
+func _finish(code: int) -> void:
+	result["godot"] = Engine.get_version_info()
+	result["adapter"] = RenderingServer.get_video_adapter_name()
+	var f: FileAccess = FileAccess.open(out_dir.path_join("result.json"), FileAccess.WRITE)
+	f.store_string(JSON.stringify(result, " "))
+	f.close()
+	quit(code if result["stills"].size() > 0 or code != 0 else 4)

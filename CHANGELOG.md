@@ -54,3 +54,26 @@ Polysmith can now:
 - test all of the above from the connector alone, on a real model, Blender and the game engine (phase1_test.bat)
 
 
+## 2026-12-10
+
+Polysmith can now:
+- take operations from one module per area (polysmith/ops_<area>.py), so several builds can add them side by side
+- finish a model of a thing to a tier: mend crumbs and near pieces, propose which way is up, new UVs with every map carried across, a bake from the full model after quad retopology, sharper maps through an upscale model, explicit levels of detail, collision shapes (a fitted box, cylinder, capsule or sphere, else convex hulls, else a static mesh for building pieces)
+- show every level of detail and the collision over the model in the gate
+- export a finished thing as one .glb with its levels and collision nodes, its provenance and an engine import preset with its import script
+- take in models from RPG_Forge with their provenance, and finish a forge hand-off folder, handing passed models back into its done folder
+- run a whole finish up to the gate in one call (recipes prop_finish and prop_hero)
+- make a model from a picture on a ComfyUI, only when the card is free, never retrying out of memory
+- name parts painted on the mark views, cut a part off with a capped hole, a pivot and a socket, and give it a hinge or slide joint
+- stand a model that leans as a whole upright, by itself in a recipe; refuse a retopology that breaks the surface
+- make a head from a portrait and a likeness target: a template head (clean loops, eyes, teeth, tongue) fitted to it from the face's landmarks, coloured from the portrait with its light evened out, with skin detail by rule, its eyes and mouth seated, and the 52 ARKit expression shapes and 15 visemes carried and checked
+- join a head onto an existing rigged body at the collar, keeping the body's skeleton and motions, with weights carried by match and fill and two eye bones
+- judge a head in the game engine: front, three-quarters, profile, close-ups at 1080p, blink, jaw, smile, brows, visemes, eyes turned, a moving light, and the head on its body under a game's own light preset, with the likeness against the portrait measured
+- give a head living eyes (white sclera, an iris and pupil of true size, a clear cornea, lashes with their own strands, the lids' soft shadow), a dark mouth inside, and a neck that reaches the body's collar in the body's own shape and colour with the likeness target's hair cleaned off it
+- make a gameplay head beside the close-up head, every shape and the texture carried over exactly
+- run the whole head chain from the connector alone as one test (phase2_test.bat)
+- take painted-in light out of a model's colour, and repaint a model from one reference picture, by editing views of its colour on a ComfyUI and baking them back blended by facing (a reframed view is refused)
+- install QRemeshify into Polysmith's own Blender and use it first for quad retopology
+- be handed models by RPG_Forge's hand-off door and hand finished ones back into it
+
+

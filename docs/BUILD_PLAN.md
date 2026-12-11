@@ -346,6 +346,15 @@ Notes:
   judge the result at the gate under a moving light.
 - Shape keys do not survive a remesh. On anything that will have shapes, retopology happens before them.
 
+*(Corrected in Phase 5.)* O8's bake is Polysmith's own (numpy): each texel of the new layout takes the nearest point of
+the source's surface, and the normal map is written in a tangent frame that is stored in the file, so the engine reads it
+as it was made; no Blender is needed, and occlusion is carried from the source's own map, not computed. O10: the Python
+wrapper of meshoptimizer is published as source only, which needs a C++ compiler on Windows, so where it is not installed
+the levels come from Blender's Decimate. O6: QRemeshify and QuadLoom are add-ons, and Polysmith's Blender runs with its own
+user folders under `local\`, where neither is installed; until one is, Blender's own Quadriflow (on the surface, and on a
+voxel remesh of it) is what runs. O4 (`mesh.mend`) was in no phase's list; it is built in Phase 5, since the gate sends a
+hole or a floating piece back to it.
+
 **Done when:** a generated chair, a found vehicle and a building piece each go from take-in to a gate
 pass at their tier with no hand edit, and the same three run from the connector alone.
 
@@ -387,7 +396,10 @@ round the eyes and mouth, sockets, eyeballs, teeth, a tongue and ready-made expr
 **Which template.** Run both through H2 to H10 on the same portrait and let the gate decide:
 
 - **MakeHuman head** (assets CC0; the Blender add-on is already installed). Needs the asset packs for
-  system assets, the 54 ARKit-style face units and the viseme sets installed first.
+  system assets, the 52 ARKit face units and the viseme sets installed first. *(Corrected in Phase 2: the face-unit pack
+  holds 52, one per ARKit name, each a vertex-offset target on MakeHuman's base mesh. The base mesh itself is not in the
+  system assets but in the MPFB add-on's own data; the eyes, teeth and tongue are proxies fitted to it by their
+  `.mhclo` files.)*
 - **ICT-FaceKit light** (MIT): 53 expression shapes with ARKit names, eyes with lashes, 32 separate teeth,
   gums, tongue, 100 identity shapes from scans.
 
@@ -903,6 +915,122 @@ the rig step with our mesh kept (`body.weights_transfer`), onto that subject's e
 **Done when:** section 5.1's mark, and the head is on its body in the game engine in a close-up still under
 the game's own light preset.
 
+**Done note, Phase 2 (2026-12-10).** Gone as far as this session goes; **"Done when" is not met.** The whole head chain is
+built and runs from end to end on the real subject (from the connector's operations, through `head_steps.bat`, on the
+owner's computer: Blender 5.3 for the join, Godot 4.7.2 for the gate). Its measurements pass; the gate's look fails on three
+named defects (below), which are the next session's work.
+
+*The subject.* Chosen by the owner: an existing portrait, its existing likeness target (stage H1, made by the forge) and the
+existing rigged body it was joined to there (Mixamo-named skeleton, 43 motions). Asset `head_subject1`; its paths are in
+`local\head_subject.json` only.
+
+*Built* (`polysmith\ops_head.py`, `polysmith\head\`, `blender\head_join.py`, `gate\gate_head.gd`, `gate\head_sets\head.json`,
+`head_steps.bat`; page `docs\HEAD.md`):
+- `head.new` (target, portrait, body in one asset), `head.landmarks` (H2: MediaPipe's 478 points, Tasks API with the fetched
+  model, `templates\mediapipe_face\`, on Polysmith's own numpy renderer's pictures, cast onto the surface by the triangle map),
+  `head.fit` (H3, H4: similarity on interior points, ICT's 100 identity shapes, Laplacian non-rigid fit coarse to fine; lids,
+  inner lips, nostrils and ears masked; the skull kept where the target shows hair; eyeballs, teeth, gums and tongue rigid),
+  `mesh.delight` (route `rule`, no ComfyUI), `head.bake` (H5: portrait projected by facing weight with a soft gate, target fill,
+  the forge's seam rule, relief as a normal map; a 3:2 sheet, face 2048), `head.skin_detail` (H5b), `head.eyes` (H6: lids
+  seated, each eyeball's depth set so the carried blink covers it, iris colour from the portrait, eye nodes), `head.mouth`
+  (H7), `head.shapes` (H8: 51 ARKit shapes carried, browInnerUp and cheekPuff summed, tongueOut and 15 visemes by rule; each
+  blink checked by looking), `head.join` and the weights transfer (B2, B4: collar from the skeleton, scale by the pupils'
+  distance, chin on chin, neck eased into the collar, tone matched to the body's neck skin, weights by match and fill, two eye
+  bones, the body's mesh, skeleton and motions kept), `head.gate` (H10: the head set at 1920 x 1080, then the head on its body
+  under a game's own light preset), `head.export`, `recipe.head_only`.
+- Ledger: `polysmith_head_fit`, `polysmith_head_bake`, `polysmith_delight_rule`, `polysmith_skin_detail`,
+  `polysmith_head_shapes`, each with its patent look.
+
+*Tested* (`logs\runs\20261210-212026_head_steps_756144` and the two runs before it): every step finishes. Fit: landmark
+error 0.068 of the eye distance against the target. Shapes: all 52 ARKit names and 15 visemes on `Head`; both blinks leave no
+eyeball showing; the jaw opens the lips; the teeth stay behind the lips. Join: 0 unweighted head vertices, the neck blends
+Head, Neck and Spine2 at the collar, 43 motions kept. Gate: likeness against the portrait 0.041 of the eye distance in the
+engine's own front still (the first run set the mark at 0.05); measurements pass; on the body under the game's
+`grey_morning` look (made from the game's look profile into `local\gate_lights\`, never pushed).
+
+*The look fails* (`gate.result` recorded on run `20261210-212131_head`): **dead eyes** (the iris fills the whole opening, the
+cornea reads grey, the lid rims read as a dark band), **parts crossing** (the open mouth's inside shows as a white jumble),
+**visible seam** (a step and a pale band where the neck meets the body; the target's hair colour on the neck's sides).
+
+*Not built.* MakeHuman as the second template (section 5.1 asks for both, judged at the gate); H9 (the gameplay head and
+its short shape list: `shapes.GAMEPLAY_SHAPES` is chosen, the decimation is not written); `body.atlas` (this subject's body
+keeps its own sheet and the head its own; no rigger runs, so nothing forced one sheet); a ComfyUI workflow for
+`picture.delight`; `phase2_test.bat` (the chain from the connector alone: `head_steps.bat` runs the same operations).
+
+*Corrected on the way.*
+- Section 5.1, H2: the template's own lid and inner-lip points cannot be found in a picture of it (the detector puts the
+  eye ring millimetres low on lashes and a white eyeball, and the closed mouth's two lines coincide). They are placed by
+  geometry on the template's opening edges; only the target's and the portrait's are detected.
+- Section 5.1, H3: face-outline points are where a view's edge falls, not places on the face; on a long-haired target they
+  land on the hair. They are never paired for a fit.
+- Section 5.1, H8: turning each vertex's shape movement by its own neighbourhood tore the lips (the lip margin's rings take in
+  the loosely carried mouth socket); the fit's one rotation and each ring's change of size are used. ICT has no tongueOut and
+  no visemes: made by rule and listed as such.
+- Section 5.1, H5: a generated target's fine surface is mostly noise: its relief is kept to a third, capped at 0.8 mm.
+- Section 2: ComfyUI 0.44's own nodes include a Marigold V2 post-process step (depth, normals, albedo): the likely first
+  workflow for `picture.delight` once a template, its model files and their licence are found and read.
+- Removing a picture's light by a spherical-harmonic fit was not used: several patents claim that route (ledger,
+  `polysmith_delight_rule`). Carrying expression shapes onto a person's face has a patent family in face tracking ("Online
+  modeling for real-time facial animation", US 9,378,576 and four more): recorded in `polysmith_head_shapes`, claims unread.
+- Shared files: `gate.run` should send the set `head` to `head.gate` (a fix for `polysmith\gate.py`, not made here: it is
+  Phase 1's file).
+
+*Added 2026-12-11 (second session). "Done when" is still not met: the three defects are fixed in code and checked on the
+subject in Polysmith's own renderer, but the engine has not looked at them yet, and MakeHuman is not built.*
+
+*Fixed* (the gate run `20261210-212131_head`'s three defects):
+- **Dead eyes** (`polysmith\head\export.py`). In ICT the iris material is a whole inner ball (sclera, iris and pupil are
+  painted on it) and the sclera material is the outer shell with the cornea's bulge. The old iris map painted the inner
+  ball's whole front as iris with a 9 mm pupil, and its axis came from the iris part's mean, which is the ball's centre.
+  Now: the centre a fitted sphere, forward the template's +Z turned by the eyeball's own rigid turn; the map by rule with
+  white sclera, a 6 mm iris (0.42 of the ball's radius), a pupil 0.36 of that and a limbal ring; the cornea only a cap
+  just wider than the iris. The kit's inner ball is wound both ways (about two fifths of its front faces inward, so the
+  engine dropped them and the ball's far side showed through the pupil as a pale dot): every eyeball face is now wound
+  outward, the normals are radii, the pupil's tube and the far side are black, the material double-sided. The lashes had
+  a cut-out material and no map, so they drew as solid strips (the dark band): strands and their cut-out are now made by
+  rule. The eye occlusion sheet is now carried, with its lid shadow made by rule from its geometry; the lacrimal fluid and
+  the eye blend are still left out. The eyeball's size against the lid opening was right (the kit's own); the iris's was
+  not.
+- **Parts crossing** (the open mouth). The geometry was sound (teeth on the midline, carried with the jaw); the inside was
+  lit like the face. Teeth, gums and tongue, and the mouth's socket now each get a map darkened by how far behind the
+  front teeth each point lies.
+- **Visible seam** (`polysmith\head\join.py`, `head.join`). The collar was raised to 0.742 of the way from Neck to Head
+  because the head's neck was short, leaving the body's own pale neck between the two. Now the collar stays at the
+  skeleton's 0.4 and the head's neck reaches it: below the throat it is eased onto the template's own neck (head.fit's
+  aligned template: the wrap had pulled it toward the target's hair and collar, and it came out crumpled), stretched
+  from its waist (so the template's flare goes below the cut), and conformed ring by ring to the body's neck section,
+  its trapezius pulled in. The colour match had hit its 1.25 limit; it is now full at the collar, fading by the jaw, and
+  the target's hair painted on the neck is repainted as skin. Checked on the subject: one tube meeting the collar in one
+  colour (the face is darker than the body's neck, so the neck carries a gradient between them).
+
+*Built.* `head.lod` (H9: the gameplay head by half-edge collapses onto the close-up head's own vertices, quadric error plus
+how differently the ends move in `shapes.GAMEPLAY_SHAPES`, open edges, seams, borders, lashes, the lids' shadow and the
+pupil kept; every shape and the texture carry over exactly; ledger `polysmith_head_lod` with its patent look), in
+`recipe.head_only` between shapes and the join and in `head_steps.bat` as `lod`. On the subject: 11,760 triangles (skin
+4,000 of 28,068; each eye 639; teeth 1,664, the 32 separate teeth stop it early; tongue 908), the blink, jaw and smile
+still read, about 20 s. The lashes (2,160) are kept whole: the head is over section 2's starting 6,000 until the gate
+says what can go. `phase2_test.bat` (`polysmith\connector\phase2_test.py`): the whole chain from the connector alone on a
+fresh `head_p2test` asset.
+
+*Not built.* MakeHuman as the second template (a loader for its base mesh from the add-on's data, its proxies fitted by
+`.mhclo`, its 52 targets as shapes, before H2 can start); `body.atlas`; a ComfyUI workflow for `picture.delight`.
+
+*Corrected on the way.*
+- The shape checks' millimetres were in the fitted head's own units, which are the likeness target's (2.25 times real
+  size here: the "94 mm" jaw opening was 42 mm). They are now at real size.
+- Section 5.1, MakeHuman: 52 face units, not 54 (corrected there).
+- Still to look at: the lower lip's margin tears at its corners in a wide jaw opening (seen in Polysmith's own renderer;
+  the gate will say whether it shows).
+
+*The gate on the fixes* (run `20261210-231041_head`, after `head_steps.bat shapes lod join gate`): measurements pass
+(likeness 0.0405 against the mark 0.05); the look fails. Better: the eyes (white either side, iris and pupil of true size,
+no dark band), the neck (reaches the collar in one shape, no pale band, no hair). Still failing: **parts crossing** at
+`jaw_open` (a flat white sheet and a crumpled bright mass: the cavity maps are written but do not darken what shows);
+**parts crossing** at `blink` (white and iris colour in a slit along each shut lid, new since the lids' shadow sheet was
+carried); **visible seam** at `on_body_shoulders` (the repainted neck sides are flat pale patches with hard edges; a ridge
+rings the neck's foot); **dead eyes** at `eyes_close`, lesser (the pupil reads as a grey disc with a pale dot; the lash
+strands read as speckles).
+
 ### Phase 3 · The hair lab
 
 Section 6, R1 to R10, shell first (it helps every character at once), then flow, strands and cards on the
@@ -925,6 +1053,122 @@ its licence read. The learned models for joints and for UV charts are tried only
 clean.
 
 **Done when:** section 4's mark, and RPG_Forge can ask Polysmith to finish a model it made.
+
+**Done note, Phase 5 (2026-12-10).** Built in order as far as finishing, generation and parts that move; clean colour and
+repaint (O15, O16) not started. "Done when" is not yet shown: it needs `things_test.bat` on the owner's computer, the
+gate's looks, and a forge build (below).
+
+*Built.* `polysmith\ops_things.py` and `polysmith\things_more.py` (loaded with every `ops_*.py`), with numpy modules in
+`polysmith\geom\` (`surface.py`, `bake.py`, `lod.py`, `collision.py`, `mend.py`) and two Blender scripts (`retopo.py`,
+`lod.py`). `docs\THINGS.md` is the stage page.
+- Finishing: `mesh.mend` (the forge's mend and up proposal, copied), `mesh.retopo` (hero tiers; five remeshers tried,
+  the best kept by surface distance and size), `mesh.uv` (xatlas on the welded surface, one chart group per marked part,
+  texel density by tier, every map carried across exactly), `mesh.bake` (nearest surface; colour, metal, roughness,
+  occlusion, emission, a normal map of the source's shape), `mesh.texture_up` (the forge's upscale graph on a ComfyUI;
+  optional CC0 detail; `lanczos` resizes only), `mesh.lod` (meshoptimizer, else Blender's Decimate; each level's outline
+  measured from six sides), `mesh.collision` (box, cylinder, capsule or sphere within the tier's tolerance of the convex
+  hull, else CoACD hulls, a static mesh for building pieces; engine-named nodes and numbers).
+- The gate: the Thing set now shows every level side by side and the collision over the model, and counts triangles per
+  level (`gate_run.gd`; `gate.py` passes a stage's levels and collision).
+- Hand-on: `asset.export` (one .glb with `<name>_LOD<n>` and collision nodes, `.prov.json` in the forge's form, an import
+  preset and `polysmith_import.gd`, which gives each level its visibility range); `forge.take` (a forge model and its
+  provenance, mapped to the ledger; nothing on the forge's side changed); `forge.finish` (a hand-off folder in the forge's
+  form: take in and finish up to the gate, then hand passed models into `done\`); `forge.handoff` (one asset).
+- `recipe.run` with `prop_finish` and `prop_hero`, stopping at the gate or the first refusal; `skip` leaves a step out.
+- Generation: `generate.model` (TRELLIS.2 or Pixal3D through the shipped template, the proven 1024 preset unless
+  `untested_ok`, sent only when the card lock is free and the queue is empty, out of memory never retried). No job has been
+  sent: the owner's yes comes first, and this build's shell cannot reach a ComfyUI.
+- Parts that move: `mark.parts` by painting (regions on the mark views, lifted and voted; overlaps to the part more views
+  agree on; the rest is "body"); `mesh.split_part` (by part or plane, holes capped, pivot from a hinge mark, a point or
+  the join, a `socket_<part>` node); `mesh.articulate` (hinge or slide, axis, range on the part's node and in
+  `joints.json`).
+- Ledger: `rpg_forge`, `realesrgan_x4plus` (read from a stored copy: read it again live), `upscale_model_other` (unread:
+  any other upscale model blocks export until it has an entry), `polysmith_collision_fit`, `polysmith_texture_transfer`;
+  meshoptimizer's Python wrapper noted; DirectPart's patent look recorded as a web search (no patent turned up; prior art
+  from 2023 on). mark.parts by name, DirectPart's method, is not built.
+
+*Tested here,* numpy only, on a copy of a real forge chair (15,000 triangles): `tests\test_phase5.py`, 5 pass (also under
+pytest); Phases 0 and 1 still pass. New UVs: 206 pieces became 171 charts on one 1024 sheet, colour against the original
+from two sides differing by 1.5 of 255 on average with the outline identical. Levels at 50% and 25%: outline 0.991 and
+0.977 against the model at worst. A 1,500-triangle copy baked from the full model: 2.4 of 255 on average. Collision: the
+chair needs 8 CoACD hulls at named tier (the best box is 68% bigger than its hull). Export with the gate's pass simulated
+in that copy only: one .glb with three levels and the collision node, its provenance listing every tool's licence line;
+a hand-off folder in the forge's form taken in and, after a simulated pass, handed into `done\`. Through
+`python -m polysmith.ops` (the connector's own way in) the new operations answer.
+
+*Not tested here, and why.* This build's shell is not the owner's computer: no Blender, engine or ComfyUI. 
+`things_test.bat` runs a chair, a vehicle and a building piece the forge made through the connector (mend, tidy, measure,
+uv, levels by Blender, collision, the gate with every level and the collision), and the chair again at the hero finish
+(retopology, uv, bake), sending nothing to a ComfyUI. The looks and the export come after it.
+
+*Fixed on the way.* numpy 2 refuses two-element vectors in `np.cross`, which the forge's up proposal used (fixed in
+Polysmith's copy; the forge's own copy is not changed). A refused `forge.take` left a half-made asset; it now checks the
+ledger first. The export counted level 0 twice. Shared file, not fixed here: `python -m polysmith.ops` runs ops.py as
+`__main__`, so a module doing `from .ops import op` registers into a second copy that the connector never reads;
+`ops_things.py` registers into both. The one-line fix in ops.py is in the session's report.
+
+*Where it stopped.* After parts that move. Next, in order: the owner runs `things_test.bat`; the looks (`gate.result`);
+`asset.export` of the three; the forge build that lets the forge hand models out (written in the session's report); a
+first `generate.model` job when the owner says yes; then O15 and O16 once a workflow for each is tested and its licence
+read.
+
+*On the owner's computer, 20:43 to 21:00: `things_test.bat`, 14 of 16 checks passed.* Chair and vehicle (named tier):
+mend, tidy, measure, uv, levels (Blender's Decimate), collision (8 hulls each) and the gate, all measurements passing;
+looked at (turntable, the 1.8 m figure, moving light, every level, the collision): **both passed**, and both exported
+(`work\thing_chair\out\`, `work\thing_vehicle\out\`: three levels and the hulls in one .glb, with provenance and
+the import preset). The vehicle's windows are pale in every light (dirty glass painted into the colour): left for
+`mesh.delight`, not a defect at named tier. The building piece stopped at measure: it leans 13.2 degrees as a whole.
+The hero chair reached the gate and **failed the look**: a hole in the right rear upright, made by the retopology
+(Quadriflow's result had 12 open and 8 non-manifold edges the tidied model did not have; its scoring measured surface
+distance only). *Fixed:* a remesh that opens edges or adds pieces now loses, and if every one does, the model is kept as
+it is; Quadriflow refusing quietly (it did after the voxel remesh) is now said; `mesh.straighten` (the forge's
+Straighten) is new, and the recipe runs it by itself when a model leans as a whole; collision is fitted to the lowest
+level (the vehicle's took 437 s at full size). 6 quick tests pass. Still to show: the piece and the hero chair again
+(`things_test.bat piece hero`), and the generated chair (`gen_test.bat`).
+
+*21:10 to 21:16: `things_test.bat piece hero`, all 5 checks passed.* The building piece was straightened by the recipe by
+itself (13.2 degrees as a whole), then measured, levels, a static collision mesh and the gate: **passed** the look. The
+hero chair: Quadriflow's broken result lost (12 open edges), Quadriflow on the voxel remesh now says it refused, and the
+clean voxel-remesh-and-decimate result won (only 15% quads: edge-following quads need QRemeshify or QuadLoom installed in
+Polysmith's own Blender); uv, bake, four levels, hulls, the gate: **passed** the look, the upright whole. Both exported.
+So a found vehicle, a building piece and a forge chair (named and principal) have gone from take-in to a gate pass with no
+hand edit, through the connector. Still open for "Done when": the *generated* chair (`gen_test.bat`, one ComfyUI job,
+approved by the owner) and the forge side of the hand-off (a forge build).
+
+*`gen_test.bat`, 20:12 to 20:21, all 3 checks passed.* One TRELLIS.2 job at 1024 on the art ComfyUI (approved by the
+owner; sent with the card lock and queue free), 315 s; the model finished up to the gate by `prop_finish` and **passed**
+the look; exported. **Section 4's mark is met**: a generated chair, a found vehicle and a building piece each went from
+take-in to a gate pass at their tier with no hand edit, from the connector alone, and the hero finish passed too. Phase 5's
+"Done when" now waits only on its second half, RPG_Forge asking Polysmith to finish a model, which needs the forge build
+written in the session's report (the forge's hand-off door carries pictures only). Not started: O15, O16.
+
+*Built after, at the owner's word (21:21): the rest of Phase 5.*
+- *The ops.py fix* (a shared file, at the owner's word): under `python -m polysmith.ops` the module now registers itself as
+  `polysmith.ops`, so every `ops_*.py` registers where the connector looks. Checked in isolation.
+- *The forge's door for models* (the forge changed, at the owner's word): `forge/handoff.py` gains
+  `handoff out-models <game> <try ids>` (each try's model as made with its .prov.json, and handoff.json with kind, real
+  size and tier) and, in `handoff in`, filing each returned model as a new try beside its parent, waiting in Review with the
+  forge's geometry checks and the tool's licence key; `handoff_models_out.bat`; `tests/test_handoff_models.py` (2 pass in
+  a copy). Polysmith's side maps the forge's kinds (building to piece; a body is refused) and names each asset after its
+  hand-off. `forge_door_test.bat` runs the door both ways.
+- *Quad retopology:* `retopo_install.bat` (`polysmith/addons.py`) downloads QRemeshify's latest release, checks the licence
+  in its manifest, and installs it into Polysmith's own Blender with Blender's own extension command; `retopo.py` runs it
+  first (its operator is `qremeshify.remesh`; it makes a new object, has no face target, so its scale is adjusted once).
+  Its stage records `qremeshify` and `quadwild_bimdf`.
+- *O15 and O16* (`polysmith/things_colour.py`, `geom/views.py`, `comfy/flux2_graph.py`): on the `picture.edit` ability,
+  not the `picture.delight` / `texture.repaint` the plan names (correction): neither has nodes on the art ComfyUI, and
+  installing them would change a ComfyUI Polysmith does not own. The colour is drawn from six sides with no light on a
+  chroma-green ground, each view is edited by FLUX.2 [klein] 4B (one job a view, only when the card is free), and the views
+  are baked back blended by facing; a view whose outline moved or no longer matches is refused. Tested here: views drawn
+  and baked back unedited change the colour by 0.41 of 255; a shifted view is refused; a warm tint lands on 71% of the
+  texels (the rest are not seen from outside). Ledger: `qwen3_4b`, `flux2_vae` (Apache-2.0; the VAE's line read through
+  reports of the maker's announcement: read again at the source), `polysmith_view_bake`. 7 quick tests pass.
+- *To run:* `retopo_install.bat`, then `things_test.bat hero`; `colour_test.bat` (12 small edit jobs); 
+  `forge_door_test.bat`, a look, then `forge_door_test.bat in`.
+- *21:36 to 22:01:* `retopo_install.bat` installed QRemeshify 1.1.0 into Polysmith's Blender. `things_test.bat hero` passed
+  twice, but QRemeshify did not run ("No selected objects": with no window, the add-on reads a selection the background
+  run does not give it), so the clean voxel route won again. *Fixed:* it is now handed the object, the view layer and the
+  collection directly (`temp_override`). To show: `things_test.bat hero` once more.
 
 ### Phase 6 · Performance
 

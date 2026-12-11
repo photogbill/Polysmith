@@ -354,9 +354,10 @@
    "commercial_ok": true,
    "verdict": "use",
    "conditions": "",
-   "note": "",
+   "note": "Phase 5: mesh.delight and mesh.repaint edit views with it.",
    "phases": [
-    3
+    3,
+    5
    ],
    "patent_look": ""
   },
@@ -915,7 +916,7 @@
    "commercial_ok": true,
    "verdict": "use",
    "conditions": "",
-   "note": "",
+   "note": "Phase 5: retopo_install.bat installs the latest release into Polysmith's own Blender (local\\home\\blender) after checking that its blender_manifest.toml names GPL (the repository's manifest names GPL-3.0-or-later, read 2026-12-10); its operator is qremeshify.remesh.",
    "phases": [
     5
    ],
@@ -983,12 +984,13 @@
    "commercial_ok": true,
    "verdict": "use",
    "conditions": "",
-   "note": "",
+   "note": "Phase 5: mesh.lod uses its Python wrapper (PyPI \"meshoptimizer\" 0.2.30a0: its metadata classifies it MIT and gives github.com/zeux/meshoptimizer as its home; read from the installed package on 2026-12-10). PyPI has it only as source, which needs a C++ compiler on Windows, so mesh.lod falls back to Blender's Decimate where it is not installed.",
    "phases": [
     5
    ],
    "text_file": "docs/licences/meshoptimizer__LICENSE.md",
-   "patent_look": ""
+   "patent_look": "",
+   "ledger_change": "Phase 5: the Python wrapper noted"
   },
   {
    "key": "coacd",
@@ -1572,12 +1574,12 @@
    "commercial_ok": false,
    "verdict": "reference; written here (mark.parts)",
    "conditions": "",
-   "note": "its page at sciencedirect.com refuses automated reading (2026-12-10), so its authors' affiliations are not confirmed here; its patent look must be done before Phase 5 builds mark.parts from it. Phase 1's mark.lift does not depend on it (see polysmith_mark_lift)",
+   "note": "its page at sciencedirect.com refuses automated reading (2026-12-10), so its authors' affiliations are not confirmed here; its patent look must be done before Phase 5 builds mark.parts from it. Phase 1's mark.lift does not depend on it (see polysmith_mark_lift) Phase 5: mark.parts is built only by painting (the regions are lifted by mark.lift, whose own patent look is recorded); the route that masks each view by a part's name, which is DirectPart's method, is not built: it also waits for a tested picture.segment workflow.",
    "phases": [
     5
    ],
-   "patent_look": "not done",
-   "ledger_change": "new row from the research ledger's section 8a (second pass)"
+   "patent_look": "2026-12-10, through a general web search engine; no patent database was queried directly. Words: \"DirectPart training-free 3D part segmentation by name 2026\"; \"patent 3D mesh part segmentation text prompt multi-view 2D segmentation masks ray casting majority vote faces\". Turned up: no page for DirectPart itself (its authors are still not confirmed); papers describing the same steps before it: PartSLIP (2023, multi-view renders with a text prompt naming parts, voted back to 3D), ZeroPS (arXiv 2311.14262), SAMesh (arXiv 2408.13679), GeoSAM2 (arXiv 2508.14036), PartPO (arXiv 2611.29213, SAM 3 masks per part name lifted by voting). No patent or patent application appeared. A record of a search, not legal advice; no judgement made. Still to do: a search of a patent database, and DirectPart's own page read by a person.",
+   "ledger_change": "Phase 5: patent look recorded (a search only)"
   },
   {
    "key": "sam3",
@@ -1728,11 +1730,11 @@
    "commercial_ok": false,
    "verdict": "reference; written here (head.skin_detail)",
    "conditions": "",
-   "note": "",
+   "note": "Phase 2: written here as polysmith_skin_detail",
    "phases": [
     2
    ],
-   "patent_look": "not done",
+   "patent_look": "see polysmith_skin_detail (the method written here from it), searched 2026-12-10",
    "ledger_change": "new row from the research ledger's section 8a (second pass)"
   },
   {
@@ -1954,6 +1956,244 @@
    ],
    "patent_look": "2026-12-10, through a general web search engine; no patent database was queried directly. Words: \"patent mesh segmentation project 2D masks multiple views majority vote faces\". Turned up: SAMesh (arXiv 2408.13679), MeshSegmenter (arXiv 2407.13675), S2O (arXiv 2409.18896), Gen2Physics (arXiv 2608.23869), 'Segmenting Geometric Textures of 3D Meshes' (arXiv 2611.08897): papers, each describing a face-index render and per-face voting. No patent or patent application appeared. A record of a search, not legal advice; no judgement made. Still to do: a search of a patent database.",
    "ledger_change": "new in Phase 1"
+  },
+  {
+   "key": "rpg_forge",
+   "name": "RPG_Forge (the forge's own picture and model pipeline)",
+   "role": "made the models handed to Polysmith (forge.take, forge.finish): its own steps, not the models it ran",
+   "licence": "MIT",
+   "read_at": "the forge repository's own LICENSE file, read on disk",
+   "read_on": "2026-12-10",
+   "commercial_ok": true,
+   "verdict": "use",
+   "conditions": "",
+   "note": "the picture and image-to-3D models a forge model went through are recorded under their own keys, from the forge's .prov.json",
+   "phases": [
+    5
+   ],
+   "patent_look": "",
+   "ledger_change": "new in Phase 5"
+  },
+  {
+   "key": "realesrgan_x4plus",
+   "name": "Real-ESRGAN (RealESRGAN_x4plus model)",
+   "role": "mesh.texture_up on a ComfyUI: the colour map upscaled (the texture.upscale ability; the forge's default upscale model)",
+   "licence": "BSD 3-Clause (Copyright (c) 2021, Xintao Wang)",
+   "read_at": "github.com/xinntao/Real-ESRGAN (LICENSE), through a stored copy of 2026-10-30",
+   "read_on": "2026-12-10",
+   "commercial_ok": true,
+   "verdict": "use, with conditions",
+   "conditions": "the notice travels with any copy of the code or model; the authors' names may not be used to promote what is made",
+   "note": "read from a stored copy, not live: read it again at the source and save the text in docs/licences/",
+   "phases": [
+    5
+   ],
+   "patent_look": "",
+   "ledger_change": "new in Phase 5"
+  },
+  {
+   "key": "upscale_model_other",
+   "name": "an upscale model Polysmith has no ledger entry for",
+   "role": "mesh.texture_up with a model other than RealESRGAN_x4plus",
+   "licence": "not read",
+   "read_at": "",
+   "read_on": "2026-12-10",
+   "commercial_ok": "unread",
+   "verdict": "unread",
+   "conditions": "",
+   "note": "any upscale model not named in the ledger lands here, so an asset made with it cannot be exported until its own entry is added (licence.add)",
+   "phases": [
+    5
+   ],
+   "patent_look": "",
+   "ledger_change": "new in Phase 5"
+  },
+  {
+   "key": "polysmith_collision_fit",
+   "name": "mesh.collision's own fit: the smallest box, cylinder, capsule or sphere holding the convex hull",
+   "role": "collision shapes (O11)",
+   "licence": "ours (GPL-3.0-or-later)",
+   "read_at": "polysmith/geom/collision.py",
+   "read_on": "2026-12-10",
+   "commercial_ok": true,
+   "verdict": "written here",
+   "conditions": "",
+   "note": "ordinary bounding-volume fitting (principal axes, a volume test against the convex hull); not taken from any one paper, so no patent look is asked for",
+   "phases": [
+    5
+   ],
+   "patent_look": "",
+   "ledger_change": "new in Phase 5"
+  },
+  {
+   "key": "polysmith_texture_transfer",
+   "name": "mesh.uv and mesh.bake's own texture transfer: each texel's surface point looked up on the source by nearest surface",
+   "role": "every map carried onto new texture coordinates (O7, O8)",
+   "licence": "ours (GPL-3.0-or-later)",
+   "read_at": "polysmith/geom/bake.py",
+   "read_on": "2026-12-10",
+   "commercial_ok": true,
+   "verdict": "written here",
+   "conditions": "",
+   "note": "the ordinary transfer bake (nearest surface, tangent-space normal map) every baking tool does; not from a paper, so no patent look is asked for",
+   "phases": [
+    5
+   ],
+   "patent_look": "",
+   "ledger_change": "new in Phase 5"
+  },
+  {
+   "key": "polysmith_head_fit",
+   "name": "head.fit: landmark similarity, identity-shape fit and non-rigid template fitting with a Laplacian smoothness term, coarse to fine",
+   "role": "head.fit (stages H3, H4): the template head wrapped to a likeness target",
+   "licence": "ours (GPL-3.0-or-later), written here from published ideas; no code taken",
+   "read_at": "Umeyama 1991 (similarity from point pairs); Blanz and Vetter 1999 (morphable-model fit); Amberg, Romdhani and Vetter 2007, 'Optimal step nonrigid ICP' (University of Basel); Sorkine et al. 2004, 'Laplacian surface editing'; Pears, Dai, Smith and Sun 2023, 'Laplacian ICP for progressive registration of 3D human head meshes' (arXiv 2302.02194, University of York)",
+   "read_on": "2026-12-10",
+   "commercial_ok": true,
+   "verdict": "written here (polysmith/head/fit.py)",
+   "conditions": "",
+   "note": "the identity shapes it fits are ICT-FaceKit's own (MIT)",
+   "phases": [
+    2
+   ],
+   "patent_look": "2026-12-10, through a general web search engine; no patent database was queried directly. A record of a search, not legal advice; no judgement made. Still to do: a search of a patent database. Words: \"patent non-rigid ICP template face mesh fitting landmarks Laplacian smoothness\". Turned up: the Laplacian ICP paper (University of York), a partition-based non-rigid registration paper (SIAT), 'Densely tracking sequences of 3D face scans' (arXiv 1709.04295), a template-fitting paper from UC Davis, and TopoRig (arXiv 2609.15746), which fits the same ICT template. No patent or patent application appeared.",
+   "ledger_change": "new in Phase 2"
+  },
+  {
+   "key": "polysmith_head_bake",
+   "name": "head.bake: a picture projected onto a template's UVs by facing weight, filled from a target's texture by nearest surface point; fine relief from the target along the normal, as a normal map",
+   "role": "head.bake (stage H5)",
+   "licence": "ours (GPL-3.0-or-later); the projection and its facing weights are RPG_Forge's own face_paint.py (same owner, MIT)",
+   "read_at": "RPG_Forge forge/threed/face_paint.py",
+   "read_on": "2026-12-10",
+   "commercial_ok": true,
+   "verdict": "written here (polysmith/head/bake.py)",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    2
+   ],
+   "patent_look": "not done: not from a company lab (a projection of a picture onto UVs and a nearest-point transfer are the owner's own forge code and textbook steps)",
+   "ledger_change": "new in Phase 2"
+  },
+  {
+   "key": "polysmith_delight_rule",
+   "name": "mesh.delight, route 'rule': the broad light on the skin measured by a mask-normalised blur of log brightness and divided out",
+   "role": "mesh.delight without a ComfyUI",
+   "licence": "ours (GPL-3.0-or-later), written here from published ideas; no code taken",
+   "read_at": "Stockham 1972, 'Image processing in the context of a visual model' (homomorphic filtering); Land and McCann 1971, 'Lightness and retinex theory'",
+   "read_on": "2026-12-10",
+   "commercial_ok": true,
+   "verdict": "written here (polysmith/head/delight.py)",
+   "conditions": "",
+   "note": "chosen instead of a spherical-harmonic lighting fit: the search below found patents on removing lighting from a face picture or texture that way",
+   "phases": [
+    2
+   ],
+   "patent_look": "2026-12-10, through a general web search engine; no patent database was queried directly. A record of a search, not legal advice; no judgement made. Still to do: a search of a patent database. Words: \"patent spherical harmonics lighting estimation remove shading face photo albedo texture\". Turned up, for spherical-harmonic lighting removal (the route NOT taken): US 11,961,325 ('Image processing method and apparatus...': a third-order spherical-harmonic lighting model to remove lighting from a texture image), US 10,846,887 ('Machine vision processing system': spherical-harmonic functions fitted to a shading map, lighting removed), US 8,090,160 ('Automated method for human face modeling and relighting...'), US 11,049,332 ('Facial performance capture in an uncontrolled environment': nine spherical-harmonic components and albedo estimated). Their claims were not read. The method used here (the 1970s homomorphic and retinex idea, on the skin only) was not searched for separately.",
+   "ledger_change": "new in Phase 2"
+  },
+  {
+   "key": "polysmith_skin_detail",
+   "name": "head.skin_detail: pores, fine lines and unevenness by rule (solid value noise and Worley's cellular pattern), roughness from curvature and region",
+   "role": "head.skin_detail (stage H5b)",
+   "licence": "ours (GPL-3.0-or-later), written here from published ideas; no code taken",
+   "read_at": "VISAGE (arXiv 2611.04712; authors Krauss, Jaiswal, Schuster, Stricker; affiliations not listed on the abstract page, the last two are known for DFKI and RPTU Kaiserslautern, a research institute and a university); Worley 1996, 'A cellular texture basis function'; Perlin 1985 (noise)",
+   "read_on": "2026-12-10",
+   "commercial_ok": true,
+   "verdict": "written here (polysmith/head/skin.py)",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    2
+   ],
+   "patent_look": "2026-12-10, through a general web search engine; no patent database was queried directly. A record of a search, not legal advice; no judgement made. Still to do: a search of a patent database. Words: \"patent procedural skin pores normal map cellular noise roughness curvature\". Turned up: procedural-texture references (Wikipedia, nTop), USC ICT's skin microstructure research page, a Strasbourg paper on noise vector fields, and US 12,651,397 ('Graph simulation for facial micro features via pre-computed displacement texture maps': wrinkles as a graph between pores, Perlin noise added). That patent's claims were not read; the method here builds no wrinkle graph.",
+   "ledger_change": "new in Phase 2"
+  },
+  {
+   "key": "polysmith_head_shapes",
+   "name": "head.shapes: a template's expression shapes carried onto a fitted head, each vertex's movement turned and scaled by its own neighbourhood; tongueOut and 15 visemes made by rule",
+   "role": "head.shapes (stage H8)",
+   "licence": "ours (GPL-3.0-or-later), written here from published ideas; no code taken",
+   "read_at": "Sumner and Popovic 2004, 'Deformation transfer for triangle meshes' (MIT); the viseme mixes are the usual mapping of the Oculus viseme set onto ARKit shapes",
+   "read_on": "2026-12-10",
+   "commercial_ok": true,
+   "verdict": "written here (polysmith/head/shapes.py)",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    2
+   ],
+   "patent_look": "2026-12-10, through a general web search engine; no patent database was queried directly. A record of a search, not legal advice; no judgement made. Still to do: a search of a patent database. Words: \"patent blendshape transfer to fitted face mesh deformation transfer expression shapes\". Turned up: TopoRig (arXiv 2609.15746) and OmniFaceRig (arXiv 2606.08043), both transferring ICT-style shapes to fitted heads, and one patent family titled 'Online modeling for real-time facial animation' (US 9,378,576; US 9,734,617; US 10,192,343; US 10,586,372; US 11,348,299), describing a dynamic expression model for real-time face tracking in which template blendshapes are transferred onto a user's neutral face by deformation transfer. Their claims were not read; no judgement made. Worth a reading by someone qualified before this is relied on commercially, as the geodesic-voxel patent was flagged in the research ledger.",
+   "ledger_change": "new in Phase 2"
+  },
+  {
+   "key": "polysmith_head_lod",
+   "name": "head.lod: the gameplay head by half-edge collapses onto the close-up head's own vertices, ordered by quadric error plus how differently the two ends move in the gameplay shapes; open edges, texture seams, part and material borders kept",
+   "role": "head.lod (stage H9)",
+   "licence": "ours (GPL-3.0-or-later), written here from a published idea; no code taken",
+   "read_at": "Garland and Heckbert 1997, 'Surface Simplification Using Quadric Error Metrics' (Carnegie Mellon University, SIGGRAPH 97)",
+   "read_on": "2026-12-11",
+   "commercial_ok": true,
+   "verdict": "written here (polysmith/head/lod.py)",
+   "conditions": "",
+   "note": "No library: meshoptimizer's Python wrapper (used by mesh.lod) is source-only on Windows, and Blender's Decimate, mesh.lod's fallback, drops shape keys.",
+   "phases": [
+    2
+   ],
+   "patent_look": "2026-12-11, through a general web search engine; no patent database was queried directly. A record of a search, not legal advice; no judgement made. Words: \"quadric error metric mesh simplification patent Garland Heckbert half-edge collapse progressive meshes\". The method's paper is a university's (Carnegie Mellon), not a company lab's. Turned up one patent near it: US 6,362,820, 'Quadric metric for simplifying meshes with appearance attributes' (Microsoft), which adds an attribute term to the quadric; Google Patents lists it as expired. The shape term here is akin to an attribute term. Claims not read.",
+   "ledger_change": "new in Phase 2 (second session)"
+  },
+  {
+   "key": "qwen3_4b",
+   "name": "Qwen3 4B, as the text encoder of FLUX.2 [klein] 4B (qwen_3_4b.safetensors, models/text_encoders)",
+   "role": "reads the instruction of a picture edit (mesh.delight, mesh.repaint)",
+   "licence": "Apache-2.0",
+   "read_at": "huggingface.co/Qwen/Qwen3-4B (model card licence tag, a stored copy of 2026-12-10); the ComfyUI repack huggingface.co/Comfy-Org/flux2-klein-4B is tagged apache-2.0",
+   "read_on": "2026-12-10",
+   "commercial_ok": true,
+   "verdict": "use",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    5
+   ],
+   "patent_look": "",
+   "ledger_change": "new in Phase 5"
+  },
+  {
+   "key": "flux2_vae",
+   "name": "FLUX.2 VAE (flux2-vae.safetensors, models/vae)",
+   "role": "encodes and decodes the pictures of a FLUX.2 [klein] edit",
+   "licence": "Apache-2.0",
+   "read_at": "huggingface.co/Comfy-Org/flux2-klein-4B (tagged apache-2.0); Black Forest Labs' FLUX.2 launch (2025-11-25), as reported by VentureBeat: the VAE released under Apache-2.0",
+   "read_on": "2026-12-10",
+   "commercial_ok": true,
+   "verdict": "use",
+   "conditions": "",
+   "note": "the rest of FLUX.2 [dev] is non-commercial; only the VAE and the klein 4B models are Apache-2.0. Read again at bfl.ai or the FLUX.2-dev model card and save the line",
+   "phases": [
+    5
+   ],
+   "patent_look": "",
+   "ledger_change": "new in Phase 5"
+  },
+  {
+   "key": "polysmith_view_bake",
+   "name": "mesh.delight / mesh.repaint: views of the colour drawn, edited, and baked back blended by facing",
+   "role": "O15, O16",
+   "licence": "ours (GPL-3.0-or-later)",
+   "read_at": "polysmith/geom/views.py",
+   "read_on": "2026-12-10",
+   "commercial_ok": true,
+   "verdict": "written here",
+   "conditions": "",
+   "note": "projective texture mapping with facing weights and a reframing check; ordinary practice, not from a paper",
+   "phases": [
+    5
+   ],
+   "patent_look": "",
+   "ledger_change": "new in Phase 5"
   }
  ]
 }
