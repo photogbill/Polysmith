@@ -400,9 +400,27 @@
    "patent_look": ""
   },
   {
+   "key": "mh_base_mesh",
+   "name": "MakeHuman base mesh hm08 (MPFB2's src/mpfb/data/3dobjs/base.obj, commit 3dd4b202ab5c)",
+   "role": "the second head template's mesh: the proxies' .mhclo files and the face units are made against it",
+   "licence": "CC0 1.0",
+   "read_at": "github.com/makehumancommunity/mpfb2 LICENSE.md (part C: the base mesh and proxies, targets, rigs and textures are the add-on's assets, released CC0) and LICENSE.ASSETS.md (the CC0 text)",
+   "read_on": "2026-12-11",
+   "commercial_ok": true,
+   "verdict": "use",
+   "conditions": "",
+   "note": "not in the system-asset pack; fetched alone from the add-on's repository, pinned, size and SHA-256 in templates/makehuman/SOURCE.json. Polysmith's own Blender has no MPFB2 installed, and none is needed: the mesh is read as a file",
+   "phases": [
+    2,
+    4
+   ],
+   "text_file": "templates/makehuman/LICENSE.ASSETS.md",
+   "patent_look": ""
+  },
+  {
    "key": "mh_faceunits01",
    "name": "MakeHuman 'Faceunits 01'",
-   "role": "54 ARKit-style face shapes",
+   "role": "52 ARKit face shapes (one per ARKit name, tongueOut included), as vertex offsets on the base mesh",
    "licence": "CC0 1.0 (listed under 'Functional asset packs (CC0)' on the asset-pack index; the pack's own page states no licence)",
    "read_at": "static.makehumancommunity.org/assets/assetpacks/index.html · faceunits01.html",
    "read_on": "2026-12-10",

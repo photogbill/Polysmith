@@ -32,6 +32,7 @@ from . import landmarks as lmk
 from . import template as tm
 
 IPD_M = 0.063
+SKIN_PARTS = ["face", "head_neck"]
 MATCH_DIST_SHARE = 0.012          # of the body's height: closer than this counts as the same surface
 MATCH_ANGLE_DEG = 35.0
 
@@ -81,6 +82,7 @@ THROAT_BELOW_CHIN_M = 0.020   # the neck is reshaped only below this (the face a
 CLEAN_NECK_BLEND_M = 0.03     # below the throat the neck goes over to the template's own over these 3 cm
 NECK_DEPTH_PER_WIDTH = 1.05   # a neck is about as deep, front to back, as it is wide
 NECK_STRETCH_MOST = 1.8        # how far a short neck may be lengthened to reach the skeleton's collar
+NECK_CHIN_ABOVE_NECK_JOINT_M = 0.10   # the chin at most this far above the neck joint (scaled by the body's height)
 NECK_RADIUS_M = 0.07     # the body's neck is measured within this of the neck joint's axis (long hair hangs further out)
 
 
@@ -103,7 +105,7 @@ def _slices(P, y0, y1, n=40, band=None, cx=None, axis=None):
     return out
 
 
-def plan(body: dict, state: dict, t: dict, tpl_vid: np.ndarray, collar_share: float = 0.4, ipd_m: float = IPD_M,
+def plan(body: dict, state: dict, t: dict, tpl_vid: np.ndarray, collar_share: float = 0.15, ipd_m: float = IPD_M,
          overlap_m: float = 0.015, head_tex=None, P_clean: np.ndarray | None = None) -> dict:
     """P_clean: the template as head.fit aligned it (its identity shapes on, before the wrap), in the head's frame. Below
     the throat the head's neck is eased onto it: the wrap pulls the neck toward whatever the likeness target has there
@@ -154,6 +156,13 @@ def plan(body: dict, state: dict, t: dict, tpl_vid: np.ndarray, collar_share: fl
     else:
         ty = chin_y - s * float(chin[1])
         how_y = "chin on the body's chin"
+    # never a neck longer than a person's: a generated body's own neck is often long (it was made under long hair), and
+    # a head set on its chin stands on a long thin stalk. The chin goes no higher than a natural neck's length above the
+    # neck joint (the base of the neck); the body's head above the cut is dropped, so lowering the head costs nothing
+    chin_most = yN + NECK_CHIN_ABOVE_NECK_JOINT_M * (h / 1.70)
+    if s * float(chin[1]) + ty > chin_most:
+        ty = chin_most - s * float(chin[1])
+        how_y += f", lowered to a natural neck ({NECK_CHIN_ABOVE_NECK_JOINT_M * 100:.0f} cm chin over the neck joint at 1.70 m)"
     # front-to-back: the head's neck front onto the body's at the collar (the head's front at the collar height)
     tz = b_front - s * h_front
     tx = cx - s * hcx
@@ -166,7 +175,7 @@ def plan(body: dict, state: dict, t: dict, tpl_vid: np.ndarray, collar_share: fl
     chin_q = Q[v("chin")] if v("chin") >= 0 else Q[t["parts"]["face"]][np.argmin(Q[t["parts"]["face"], 1])]
     neck_bottom = float(Q[t["parts"]["head_neck"], 1].min())
     zc_skeleton = zc
-    overlap_m = 0.008                                   # the head's neck reaches 8 mm below the collar, into the body
+    overlap_m = 0.015                                   # the head's neck reaches 15 mm below the collar, into the clothes
     y_top = float(chin_q[1]) - THROAT_BELOW_CHIN_M      # nothing above the throat is changed
     if P_clean is not None and len(P_clean) == len(Q):
         Cq = np.asarray(P_clean, float) * s + T
@@ -215,22 +224,7 @@ def plan(body: dict, state: dict, t: dict, tpl_vid: np.ndarray, collar_share: fl
             col = R_[:, i].copy()
             R_[:, i] = [np.median(col[max(0, k - 2): k + 3]) for k in range(len(col))]
         sel = skin_ids[Q[skin_ids, 1] < y_top]
-        y = Q[sel, 1]
-        bw, bcx, bfr = (np.interp(y, R_[:, 0], R_[:, i]) for i in (1, 2, 3))
-        # the body's neck as an ellipse: its width across, about as deep as it is wide, its front where the body's is
-        ha = bw / 2
-        hb = ha * NECK_DEPTH_PER_WIDTH
-        cz = bfr - hb
-        rx, rz = Q[sel, 0] - bcx, Q[sel, 2] - cz
-        r = np.hypot(rx / np.maximum(ha, 1e-6), rz / np.maximum(hb, 1e-6))    # 1 on the body's neck surface
-        e = np.clip((y_top - y) / max(y_top - zc, 1e-6), 0, 1)
-        e = e * e * (3 - 2 * e)                         # easing out to it: none at the throat, all of it at the collar
-        w_in = np.clip((y_top - y) / 0.025, 0, 1)        # standing out past it (the template's trapezius): pulled in
-        w = np.where(r > 1.0, np.maximum(e, w_in), e)
-        k = 1.0 + (1.0 / np.maximum(r, 1e-6) - 1.0) * w
-        Q[sel, 0] = bcx + rx * k
-        Q[sel, 2] = cz + rz * k
-        conformed = int(len(sel))
+        Q, conformed = _conform_neck(Q, t, sel, R_, zc, y_top)
     drop_below = cut_y
     shapes = {k: v_ * s for k, v_ in (state.get("shapes") or {}).items()}
     eye_c = {sd: (np.asarray(state["eye_centres"][sd]) * s + T).tolist() for sd in ("L", "R")} if state.get("eye_centres") \
@@ -241,6 +235,100 @@ def plan(body: dict, state: dict, t: dict, tpl_vid: np.ndarray, collar_share: fl
             "cut_y": drop_below, "P": Q, "shapes": shapes, "eye_centres": eye_c, "body_neck_width_m": neck_w,
             "ipd_m": ipd_m, "ipd_before_m": ipd_now, "neck_stretch": round(float(stretch), 3), "neck_waist_y": waist_y,
             "neck_vertices_conformed": conformed}
+
+
+def _ellipse_target(Q: np.ndarray, ids: np.ndarray, R_: np.ndarray) -> np.ndarray:
+    """Each of these vertices put onto the body's neck section at its height: an ellipse its width across, about as deep
+    as it is wide, its front where the body's is; each vertex moved along its own direction from the ellipse's middle."""
+    y = Q[ids, 1]
+    bw, bcx, bfr = (np.interp(y, R_[:, 0], R_[:, i]) for i in (1, 2, 3))
+    ha = bw / 2
+    hb = ha * NECK_DEPTH_PER_WIDTH
+    cz = bfr - hb
+    rx, rz = Q[ids, 0] - bcx, Q[ids, 2] - cz
+    r = np.hypot(rx / np.maximum(ha, 1e-6), rz / np.maximum(hb, 1e-6))
+    out = Q[ids].copy()
+    out[:, 0] = bcx + rx / np.maximum(r, 1e-6)
+    out[:, 2] = cz + rz / np.maximum(r, 1e-6)
+    return out
+
+
+def _conform_neck(Q: np.ndarray, t: dict, sel: np.ndarray, R_: np.ndarray, zc: float, y_top: float):
+    """The neck below the throat brought onto the body's neck section at the collar by a smooth deformation: the collar's
+    band (the vertices below the collar, and 4 mm above it) is put onto the body's section; nothing at or above the
+    throat moves; everything between takes the displacement that varies least across the head's own mesh (a harmonic
+    fill of the displacement, so the change spreads evenly up the neck). Moving each vertex onto a section ring by ring
+    folds any part of the surface that runs across the neck (the template's trapezius, the nape under the skull) into a
+    crumpled ridge; a smooth displacement cannot."""
+    fi = tm.faces_of(t, SKIN_PARTS)
+    E = np.unique(np.sort(np.concatenate([t["F"][fi][:, [0, 1]], t["F"][fi][:, [1, 2]], t["F"][fi][:, [2, 0]]]), 1),
+                  axis=0)
+    n = len(Q)
+    A = sparse.coo_matrix((np.ones(2 * len(E)), (np.r_[E[:, 0], E[:, 1]], np.r_[E[:, 1], E[:, 0]])), shape=(n, n)).tocsr()
+    A.data[:] = 1
+    L = (sparse.diags(np.asarray(A.sum(1)).ravel()) - A).tocsr()
+
+    def fill(D, free):
+        if len(free):
+            known = np.setdiff1d(np.arange(n), free)
+            rhs = -(L[free][:, known] @ D[known])
+            reg = sparse.identity(len(free)) * 1e-9
+            D[free] = np.asarray(spsolve((L[free][:, free] + reg).tocsc(), rhs)).reshape(len(free), 3)
+        return D
+
+    # 1. the neck's open foot brought down to the collar all the way round. A template's neck is cut on a slant (here
+    #    its back ends centimetres above its front), so a stretch from the throat cannot reach the collar behind; the
+    #    foot's drop is spread up the back of the head as far as the eyes' height, the face held where it is
+    Ff = t["F"][fi]
+    Ef = np.sort(np.concatenate([Ff[:, [0, 1]], Ff[:, [1, 2]], Ff[:, [2, 0]]]), 1)
+    ue, ce = np.unique(Ef, axis=0, return_counts=True)
+    bnd = np.unique(ue[ce == 1])
+    neck_part = np.zeros(n, bool)
+    neck_part[t["parts"]["head_neck"]] = True
+    foot = bnd[neck_part[bnd] & (Q[bnd, 1] < y_top - 0.005)]
+    want = zc - 0.015 - 0.004
+    if len(foot) >= 6:
+        D = np.zeros_like(Q)
+        D[foot, 1] = np.minimum(want - Q[foot, 1], 0.0)
+        if np.abs(D[foot, 1]).max() > 0.002:
+            eye_y = float(np.median(Q[np.r_[t["parts"]["eyeball_L"], t["parts"]["eyeball_R"]], 1]))
+            face_part = np.zeros(n, bool)
+            face_part[t["parts"]["face"]] = True
+            movable = np.zeros(n, bool)
+            movable[np.unique(Ff)] = True
+            movable &= (Q[:, 1] < eye_y) & ~(face_part & (Q[:, 1] >= y_top))
+            movable[foot] = False
+            D = fill(D, np.nonzero(movable)[0])
+            Q = Q + D
+    sel = np.nonzero(np.isin(np.arange(n), np.unique(Ff)) & (Q[:, 1] < y_top))[0]
+    # 2. the collar's band onto the body's section, the rest of the neck below the throat following smoothly
+    band = sel[Q[sel, 1] < zc + 0.004]
+    if len(band) < 8:
+        return Q, 0
+    # the section the band goes onto: the body's, but never thinner than the head's own neck at the throat less a
+    # tenth (a narrower body neck stays hidden inside the head's; a neck made as thin as a generated body's upper neck
+    # reads as strained)
+    thr = sel[Q[sel, 1] > y_top - 0.02]
+    if len(thr) > 8:
+        w_head = float(np.percentile(Q[thr, 0], 98) - np.percentile(Q[thr, 0], 2)) * 0.9
+        R_ = R_.copy()
+        R_[:, 1] = np.maximum(R_[:, 1], w_head)
+    D = np.zeros_like(Q)
+    D[band] = _ellipse_target(Q, band, R_) - Q[band]
+    free = np.setdiff1d(sel, band)
+    D = fill(D, free)
+    Q = Q + D
+    # (the template's own neck is kept between the throat and the collar's band: drawing everything that stands past
+    #  the body's section in made the whole neck the body's thin upper neck, a long strained column)
+    # what crumples the wrap or the stretch left below the throat smoothed out (a few gentle passes, none at the throat,
+    # none in the collar's band, which stays on the body's section)
+    if len(free):
+        nb = np.asarray(A.sum(1)).ravel()
+        w = np.clip((y_top - Q[free, 1]) / 0.02, 0, 1)[:, None] * 0.5
+        for _ in range(12):
+            avg = (A @ Q)[free] / np.maximum(nb[free], 1)[:, None]
+            Q[free] += (avg - Q[free]) * w
+    return Q, int(len(sel))
 
 
 ALLOWED = ("head", "neck", "spine", "shoulder")
@@ -379,12 +467,53 @@ def tone_match(tex: np.ndarray, t: dict, P_placed: np.ndarray, texels: dict, bod
     ref = face_skin[None, :] * (1 - f[:, None]) + bcol[None, :] * f[:, None]
     below = skin_face & (X[:, 1] < jaw_y)
     rl = ref.mean(1)
-    hairy = below & ((out.mean(1) < 0.62 * rl) | (np.linalg.norm(out - ref, axis=1) > 85))
-    # keep the skin's own fine variation: the repainted texel is the reference, the clean ones blend in at the border
-    out[hairy] = ref[hairy]
+    # how much each texel reads as hair, from 0 to 1 (not a yes or no: a hard mask leaves flat patches with hard edges)
+    dark = np.clip((0.70 * rl - out.mean(1)) / (0.16 * rl), 0, 1)
+    off = np.clip((np.linalg.norm(out - ref, axis=1) - 65) / 45, 0, 1)
+    score = np.where(below, np.maximum(dark, off), 0.0)
+    hairy = score > 0.5
     res = tex.astype(float).copy()
     res[texels["ys"], texels["xs"]] = out
+    if hairy.any():
+        res = _repaint(res, texels, score, ref)
     return np.clip(np.round(res), 0, 255).astype(np.uint8), {
         "matched": True, "body_rgb": bcol.round(1).tolist(), "head_rgb": hcol.round(1).tolist(),
         "face_rgb": face_skin.round(1).tolist(), "gain": gain.round(3).tolist(),
         "hair_texels_repainted": int(hairy.sum()), "neck_texels": int(below.sum())}
+
+
+def _repaint(img: np.ndarray, texels: dict, score: np.ndarray, ref: np.ndarray) -> np.ndarray:
+    """Hair painted on the neck repainted as skin, feathered, keeping the skin's own shading. The skin round each hair
+    patch is carried into it (a fill outward from the clean texels, finest first, so the neck's own light and shade run
+    on through the patch instead of stopping at a flat colour), moved toward the skin colour of its height where the
+    fill comes from far away; then laid over the sheet through the hair score softened over a few texels, so no edge is
+    hard."""
+    from scipy.ndimage import gaussian_filter
+    H, W = img.shape[:2]
+    ys, xs = texels["ys"], texels["xs"]
+    on = np.zeros((H, W))
+    on[ys, xs] = 1.0
+    sc = np.zeros((H, W))
+    sc[ys, xs] = score
+    clean_w = on * (sc < 0.25)
+    filled = np.zeros_like(img)
+    got = np.zeros((H, W), bool)
+    reach = np.zeros((H, W))
+    for sig in (2, 4, 8, 16, 32, 64):
+        den = gaussian_filter(clean_w, sig)
+        num = np.stack([gaussian_filter(img[..., c] * clean_w, sig) for c in range(3)], -1)
+        new = (den > 0.02) & ~got
+        filled[new] = num[new] / den[new, None]
+        reach[new] = sig
+        got |= new
+    refimg = np.zeros_like(img)
+    refimg[ys, xs] = ref
+    far = np.clip((reach - 8) / 40, 0, 1)[..., None]              # filled from far away: lean on the skin of its height
+    lum_f = filled.mean(-1, keepdims=True)
+    lum_r = refimg.mean(-1, keepdims=True)
+    toned = filled * (1 - far) + (refimg * np.clip(lum_f / np.maximum(lum_r, 1), 0.85, 1.15)) * far
+    toned = np.where(got[..., None], toned, refimg)
+    a = np.clip(gaussian_filter(sc, 3) * 1.4, 0, 1)
+    a = np.maximum(a, sc) * on
+    out = img * (1 - a[..., None]) + toned * a[..., None]
+    return out

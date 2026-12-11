@@ -63,9 +63,10 @@ def materials(g: Glb, t: dict, state: dict) -> dict:
     m_skin = _mat(g, skin)
     for nm in ("M_Face", "M_BackHead"):
         out[nm] = m_skin
-    lashes = {"name": "Lashes", "alphaMode": "MASK", "alphaCutoff": 0.35, "doubleSided": True,
-              "pbrMetallicRoughness": {"baseColorFactor": [1, 1, 1, 1], "metallicFactor": 0, "roughnessFactor": 0.7},
-              "extras": {"polysmith": "lash strands and their cut-out made by rule (export.lash_map)"}}
+    lashes = {"name": "Lashes", "alphaMode": "MASK", "alphaCutoff": 0.3, "doubleSided": True,
+              "pbrMetallicRoughness": {"baseColorFactor": [1, 1, 1, 1], "metallicFactor": 0, "roughnessFactor": 1.0},
+              "extras": {"polysmith": "lash strands and their cut-out made by rule (export.lash_map); fully rough: "
+                                      "hundreds of thin cards at a grazing angle shine grey"}}
     lashes["pbrMetallicRoughness"]["baseColorTexture"] = {"index": _png(g, lash_map(t))}
     out["M_EyeLashes"] = _mat(g, lashes)
     # the outer shell: the wet sclera (opaque white), its front cap the clear cornea over the iris
@@ -73,11 +74,17 @@ def materials(g: Glb, t: dict, state: dict) -> dict:
                                                                   "metallicFactor": 0, "roughnessFactor": 0.2}})
     # the inner sphere: sclera, iris and pupil painted on it by rule (matte: the gloss is the cornea's)
     eye_pbr = {"baseColorFactor": [0.93, 0.91, 0.88, 1], "metallicFactor": 0, "roughnessFactor": 0.45}
-    itex = iris_map(t, np.asarray(state["P"], float), np.asarray(state.get("iris") or (90, 70, 55), float))
-    if itex is not None:
+    got = iris_map(t, np.asarray(state["P"], float), np.asarray(state.get("iris") or (90, 70, 55), float), with_orm=True)
+    iris_extra = {}
+    if got is not None:
+        itex, iorm = got
         eye_pbr["baseColorTexture"] = {"index": _png(g, itex)}
         eye_pbr["baseColorFactor"] = [1, 1, 1, 1]
-    iris_m = _mat(g, {"name": "Iris", "pbrMetallicRoughness": eye_pbr, "doubleSided": True,
+        k = _png(g, iorm)
+        eye_pbr["metallicRoughnessTexture"] = {"index": k}
+        eye_pbr["roughnessFactor"] = 1.0
+        iris_extra["occlusionTexture"] = {"index": k}
+    iris_m = _mat(g, {"name": "Iris", "pbrMetallicRoughness": eye_pbr, "doubleSided": True, **iris_extra,
                       "extras": {"polysmith": "eyes: sclera, iris and pupil by rule (export.iris_map); a refracting "
                                               "cornea on the engine side later (section 9.2)"}})
     out.update({"M_ScleraLeft": sclera, "M_ScleraRight": sclera, "M_IrisLeft": iris_m, "M_IrisRight": iris_m})
@@ -96,12 +103,19 @@ def materials(g: Glb, t: dict, state: dict) -> dict:
 
     def cavity(name, parts, colour, rough):
         pbr = {"baseColorFactor": [*colour, 1], "metallicFactor": 0, "roughnessFactor": rough}
-        im = cavity_map(t, parts, colour)
-        if im is not None:
+        got = cavity_map(t, parts, colour, rough=rough)
+        mat = {"name": name, "pbrMetallicRoughness": pbr,
+               "extras": {"polysmith": "darkened by depth into the mouth, by rule (export.cavity_map); its occlusion and "
+                                       "roughness too, so the inside neither takes the ambient light nor shines"}}
+        if got is not None:
+            im, orm = got
             pbr["baseColorTexture"] = {"index": _png(g, im)}
             pbr["baseColorFactor"] = [1, 1, 1, 1]
-        return _mat(g, {"name": name, "pbrMetallicRoughness": pbr,
-                        "extras": {"polysmith": "darkened by depth into the mouth, by rule (export.cavity_map)"}})
+            k = _png(g, orm)
+            pbr["metallicRoughnessTexture"] = {"index": k}
+            pbr["roughnessFactor"] = 1.0
+            mat["occlusionTexture"] = {"index": k}
+        return _mat(g, mat)
     out["M_Teeth"] = cavity("Teeth", ["teeth"], (0.80, 0.77, 0.70), 0.35)
     out["M_GumsTongue"] = cavity("GumsTongue", ["gums_tongue"], (0.58, 0.27, 0.27), 0.45)
     out["_inner"] = cavity("MouthInner", ["mouth_socket"], (0.36, 0.13, 0.13), 0.55)
@@ -170,12 +184,30 @@ def texels(t: dict, P: np.ndarray, part_names: list[str], size: int, prefer: np.
     return ys, xs, X3, fi[k]
 
 
+def _dilate(img: np.ndarray, filled: np.ndarray, steps: int = 6) -> np.ndarray:
+    """Each island's colour carried a few texels out past its edge, so a mipmapped or filtered lookup at an island's edge
+    does not pick up the empty sheet between islands (a white sheet bled into a black pupil reads as a pale ring)."""
+    img = img.copy()
+    have = filled.copy()
+    for _ in range(steps):
+        acc = np.zeros_like(img)
+        cnt = np.zeros(have.shape)
+        for dy, dx in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+            sh = np.roll(have, (dy, dx), (0, 1))
+            acc += np.roll(img, (dy, dx), (0, 1)) * sh[..., None]
+            cnt += sh
+        new = ~have & (cnt > 0)
+        img[new] = acc[new] / cnt[new, None]
+        have |= new
+    return img
+
+
 def _image(img: np.ndarray):
     from PIL import Image
     return Image.fromarray(np.round(np.clip(img, 0, 1) * 255).astype(np.uint8))
 
 
-def iris_map(t: dict, P: np.ndarray, colour: np.ndarray, size: int = 1024):
+def iris_map(t: dict, P: np.ndarray, colour: np.ndarray, size: int = 1024, with_orm: bool = False):
     """The eye's colour map, made by rule on the inner sphere's UVs (the whole ball: the iris material's tile): white
     sclera, faintly warmer toward the corners; the iris a disc at the front (IRIS_SHARE of the ball's radius) lightening
     outward with fine radial fibres and a dark limbal ring at its edge; a black pupil (PUPIL_SHARE of the iris). Each
@@ -218,28 +250,49 @@ def iris_map(t: dict, P: np.ndarray, colour: np.ndarray, size: int = 1024):
     # black, and the material is double-sided so the far side's inside is drawn
     rad = np.linalg.norm(rel, axis=1)
     pr = np.linalg.norm(perp, axis=1)
-    col[(rad < 0.97 * ax["r_inner"]) & (pr < 0.35 * ax["r_inner"]) & front] = [0.015, 0.015, 0.02]
-    col[along < -0.6 * ax["r_inner"]] = [0.015, 0.015, 0.02]
+    hole = ((rad < 0.97 * ax["r_inner"]) & (pr < 0.35 * ax["r_inner"]) & front) | (along < 0.0)
+    pupil = front & (r < PUPIL_SHARE)
+    col[hole] = [0.015, 0.015, 0.02]
     img = np.zeros((size, size, 3))
-    img[:] = sclera
+    img[:] = [0.015, 0.015, 0.02]                         # the empty sheet black: the pupil's own patch is empty in its middle
     img[ys, xs] = col
-    return _image(img)
+    filled = np.zeros((size, size), bool)
+    filled[ys, xs] = True
+    img = _dilate(img, filled)
+    if not with_orm:
+        return _image(img)
+    # the pupil, its tube and the ball's far side take no ambient light and do not shine: black that an engine lights
+    # reads as a grey disc. Elsewhere the eye's own roughness (the gloss is the cornea's)
+    orm = np.zeros((size, size, 3))
+    orm[..., 0] = 1.0
+    orm[..., 1] = 0.45
+    o = np.ones(len(ys))
+    o[pupil | hole] = 0.0
+    orm[ys, xs, 0] = o
+    orm[ys, xs, 1] = np.where(pupil | hole, 1.0, 0.45)
+    return _image(img), _image(_dilate(orm, filled))
 
 
 def lash_map(t: dict, size: int = 2048):
-    """The lashes' colour and cut-out, made by rule. The kit's lashes are cards in layers (upper lid in the tile's upper
-    half, lower lid in its lower half, each layer a band of v), the lid running along u and the lash from root to tip
-    along v within a band. Each lash is a thin dark strand across its band, tapered, at a jittered place along u: dense
-    on the upper lid, sparse and fine on the lower. Without this the cards draw as solid strips (the dark band round each
-    eye)."""
+    """The lashes' colour and cut-out, made by rule on the kit's lash cards.
+
+    The cards are strips in layers. Each strip's segments, root to tip, sit in thin bands of v with unused texture
+    between them (in this kit six bands make one layer, the root in the band nearest the eye), and the lid runs along u.
+    So a lash is a strand drawn across a whole layer's bands, root to tip, at one place along u: dense on the upper lid,
+    sparse and fine on the lower. Drawing a strand inside each band instead gives each segment its own short dash, and
+    the lashes read as speckles. Layers are found from the geometry: within a layer the bands come nearer the eye
+    toward the root; a band farther from the eye than the one before it starts a new layer."""
     rng = np.random.default_rng(7)
+    P = t["P"]
     fi = tm.faces_of(t, ["lashes_L", "lashes_R"])
+    corners = t["F"][fi].ravel()
     vv = t["UV"][t["FT"][fi]].reshape(-1, 2)[:, 1]
+    centres = [eye_axis(t, P, sd)["c"] for sd in ("L", "R")]
+    dist = np.min([np.linalg.norm(P[corners] - c, axis=1) for c in centres], 0)
     img = np.zeros((size, size, 4))
-    img[..., :3] = [0.055, 0.04, 0.035]
+    img[..., :3] = [0.03, 0.022, 0.02]
     alpha = np.zeros((size, size))
-    # bands: runs of v that the cards cover (gaps between layers have no faces)
-    hist, edges = np.histogram(vv, bins=200, range=(0, 1))
+    hist, edges = np.histogram(vv, bins=400, range=(0, 1))
     filled = hist > 0
     bands, k = [], 0
     while k < len(filled):
@@ -247,29 +300,40 @@ def lash_map(t: dict, size: int = 2048):
             j = k
             while j + 1 < len(filled) and filled[j + 1]:
                 j += 1
-            bands.append((edges[k], edges[j + 1]))
+            sel = (vv >= edges[k]) & (vv <= edges[j + 1])
+            bands.append((edges[k], edges[j + 1], float(dist[sel].mean())))
             k = j + 1
         else:
             k += 1
-    if len(bands) < 2:                                     # no gaps to go by: one band per tenth
-        bands = [(a, a + 0.1) for a in np.arange(0, 1, 0.1)]
+    layers, cur = [], []
+    for b in bands:                                        # bands in rising v; a layer ends where its trend turns
+        if len(cur) >= 2 and np.sign(b[2] - cur[-1][2]) != np.sign(cur[-1][2] - cur[-2][2]):
+            layers.append(cur)
+            cur = []
+        cur.append(b)
+    if cur:
+        layers.append(cur)
     yy = np.arange(size)
-    for v0, v1 in bands:
+    for lay in layers:
+        v0, v1 = lay[0][0], lay[-1][1]
+        root_high = lay[-1][2] < lay[0][2]                 # the root is at the layer's high-v end
         upper = (v0 + v1) / 2 >= 0.5
-        n = int(size * (0.09 if upper else 0.04))          # lashes across the whole tile's width
+        n = int(size * (0.07 if upper else 0.03))
         y0, y1 = int((1 - v1) * size), int((1 - v0) * size)  # glTF v is down the picture
         if y1 - y0 < 2:
             continue
+        rows = yy[y0:y1]
+        s_lin = (rows - y0) / max(y1 - y0, 1)              # 0 at the high-v end, 1 at the low-v end
+        s_all = s_lin if root_high else 1.0 - s_lin        # 0 at the root, 1 at the tip
         for x in rng.uniform(0, size, n):
-            length = rng.uniform(0.6, 1.0)
-            wid = rng.uniform(1.2, 2.2) * size / 2048 * (1.0 if upper else 0.7)
-            curl = rng.uniform(-3, 3) * size / 2048
-            rows = yy[y0:y1]
-            s = (rows - y0) / max(y1 - y0, 1)              # 0 at one edge of the band, 1 at the other
-            on = s <= length
-            taper = np.clip(1.0 - (s / max(length, 1e-6)) ** 2, 0, 1) * np.clip(s * 8, 0, 1)
-            cx = x + curl * s ** 2
-            for dx in range(-3, 4):
+            length = rng.uniform(0.7, 1.0)
+            # a lash the engine can hold at 1080p, so a mipmapped cut-out does not break it into dots
+            wid = rng.uniform(2.6, 4.0) * size / 2048 * (1.0 if upper else 0.7)
+            curl = rng.uniform(-5, 5) * size / 2048
+            on = s_all <= length
+            taper = (0.3 + 0.7 * np.clip(1.0 - (s_all / max(length, 1e-6)) ** 3, 0, 1))
+            cx = x + curl * s_all ** 2
+            for dx in range(-6, 7):
                 xi = (np.round(cx).astype(int) + dx) % size
                 a = np.clip(1.0 - np.abs(np.round(cx) + dx - cx) / wid, 0, 1) * taper * on
                 alpha[rows, xi] = np.maximum(alpha[rows, xi], a)
@@ -310,11 +374,16 @@ def occlusion_map(t: dict, P: np.ndarray, size: int = 512):
 CAVITY_REACH_M = 0.035   # from the front teeth back to the throat: past this the mouth's inside is near black
 
 
-def cavity_map(t: dict, part_names: list[str], colour, size: int = 1024, floor: float = 0.10):
+def cavity_map(t: dict, part_names: list[str], colour, size: int = 1024, floor: float = 0.06, rough: float = 0.45):
     """A colour map for a part inside the mouth (teeth, gums and tongue, the mouth's own socket), made by rule: its colour
     darkened by how far back of the front teeth each texel lies, as the inside of a mouth is in any light (no light reaches
     the back of it). Without it the open mouth's inside is lit like the face and reads as a white jumble. The template's
-    own neutral, so the map is the same whatever the fit did."""
+    own neutral, so the map is the same whatever the fit did.
+
+    Darkening the colour is not enough in an engine: a dark surface still takes the ambient light and still shines
+    (at a grazing angle a dark wet surface reflects almost as a mirror does), and a mouth's inside read as a white sheet
+    and a crumpled silver mass. So a second map goes with it (glTF's occlusion in red, roughness in green): no ambient
+    light and a fully rough surface where no light reaches. Returns (colour, occlusion-roughness)."""
     P = t["P"]
     got = texels(t, P, part_names, size)
     if got is None:
@@ -325,12 +394,19 @@ def cavity_map(t: dict, part_names: list[str], colour, size: int = 1024, floor: 
     mid = np.abs(teeth[:, 0] - cx) < 0.25 * float(np.ptp(teeth[:, 0]))
     front = float(teeth[mid, 2].max())
     depth = np.clip(front - X3[:, 2], 0, None)
-    f = np.clip(1.0 - depth / CAVITY_REACH_M, 0, 1) ** 1.4
-    f = floor + (1 - floor) * f
+    f0 = np.clip(1.0 - depth / CAVITY_REACH_M, 0, 1) ** 1.4
+    f = floor + (1 - floor) * f0
     img = np.zeros((size, size, 3))
     img[:] = np.asarray(colour, float) * floor
     img[ys, xs] = np.asarray(colour, float)[None, :] * f[:, None]
-    return _image(img)
+    orm = np.zeros((size, size, 3))
+    orm[..., 1] = 1.0
+    ao = np.clip(f0 ** 0.8, 0, 1)
+    orm[ys, xs, 0] = ao
+    orm[ys, xs, 1] = rough + (1.0 - rough) * (1.0 - ao)
+    filled = np.zeros((size, size), bool)
+    filled[ys, xs] = True
+    return _image(_dilate(img, filled)), _image(_dilate(orm, filled))
 
 
 def eyes_wound_outward(t: dict, P: np.ndarray) -> dict:

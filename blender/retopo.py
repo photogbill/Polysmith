@@ -148,6 +148,39 @@ def main():
         remove(c)
         rows.append(row)
 
+    def qr_tidy(o):
+        """QRemeshify can leave a few faces collapsed to no area (two corners on one point), which shows as edges with three or more faces. Weld what touches,
+        drop faces that repeat another's corners, and loose bits; the scorer still judges what is left."""
+        bm = bmesh.new()
+        bm.from_mesh(o.data)
+        before = sum(1 for e in bm.edges if len(e.link_faces) > 2)
+        bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=1e-6)
+        bmesh.ops.dissolve_degenerate(bm, dist=1e-6, edges=bm.edges[:])   # faces collapsed to no area
+        def drop_repeats():
+            """Faces on the same corners as another face are a flap folded out of the surface (glued back to back):
+            every copy goes, or one is left standing on the edge."""
+            groups = {}
+            for f in bm.faces:
+                groups.setdefault(frozenset(f.verts), []).append(f)
+            gone = [f for g in groups.values() if len(g) > 1 for f in g]
+            if gone:
+                bmesh.ops.delete(bm, geom=gone, context="FACES_ONLY")
+            return len(gone)
+        dup = drop_repeats()
+        bad = [e for e in bm.edges if len(e.link_faces) > 2]
+        if bad:   # quads split differently on the two sides of a flap: match them as triangles around the bad edges
+            bmesh.ops.triangulate(bm, faces=list({f for e in bad for f in e.link_faces}))
+            dup += drop_repeats()
+        loose = [e for e in bm.edges if not e.link_faces]
+        if loose:
+            bmesh.ops.delete(bm, geom=loose, context="EDGES")
+        bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_edges], context="VERTS")
+        after = sum(1 for e in bm.edges if len(e.link_faces) > 2)
+        bm.to_mesh(o.data)
+        bm.free()
+        o.data.update()
+        return {"multi_face_edges_before": before, "after": after, "flap_faces": dup} if (before or dup) else None
+
     def qremeshify(c):
         """QRemeshify makes a new object "<name> Remeshed" and reports FINISHED even when it failed; it has no target
         face count, only a scale (bigger quads above 1), so it is run at 1 and once more scaled toward the target."""
@@ -184,8 +217,11 @@ def main():
             best = made
             if 0.6 < n / faces < 1.6:
                 break
-            scale = max(0.05, min(10.0, scale * math.sqrt(n / faces)))
+            scale = max(0.05, min(10.0, scale * (n / faces)))     # measured: faces fall about as 1/scale, not 1/scale^2
         best.hide_set(False)
+        fixed = qr_tidy(best)
+        if fixed:
+            tries.append({"tidied": fixed})
         return best, f"QRemeshify (QuadWild Bi-MDF), scale tries {tries}, {faces} faces asked"
     attempt("qremeshify", qremeshify)
     attempt("quadloom", lambda c: try_addon(c, faces, ["quadloom"], ["quadloom.remesh", "object.quadloom_remesh"]))

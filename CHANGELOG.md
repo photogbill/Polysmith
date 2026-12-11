@@ -77,3 +77,15 @@ Polysmith can now:
 - be handed models by RPG_Forge's hand-off door and hand finished ones back into it
 
 
+## 2026-12-11
+
+Polysmith can now:
+- repaint a model from a reference picture while keeping each view's framing (each edit starts from the view itself; how much is redrawn is a setting)
+- close a head's blink by what is opaque in front of the eye (lash strands and the lids' shadow no longer pass a blink that leaves a slit)
+- keep the inside of an open mouth and the pupils dark in the engine (no ambient light and no shine where no light reaches)
+- draw a head's lashes along the cards, root to tip, as strands that hold up at 1080p
+- bring a head's neck to the body's collar all the way round in one smooth tube, and clean the likeness target's hair off it with feathered skin that keeps its shading
+- show in the gate what each part of a head draws alone and unlit, with every material as the engine loaded it
+- load MakeHuman's head (base mesh, eyes, teeth, tongue, lashes, brows and the 52 face units) as a second head template
+
+

@@ -41,6 +41,7 @@ VISEMES = {
     "viseme_oh": {"jawOpen": 0.4, "mouthFunnel": 0.55, "mouthPucker": 0.15},
     "viseme_ou": {"jawOpen": 0.15, "mouthPucker": 0.75, "mouthFunnel": 0.25},
 }
+EYE_COVER = ["face", "head_neck", "eye_socket_L", "eye_socket_R"]   # a template names its own (template "eye_cover")
 GAMEPLAY_SHAPES = ["eyeBlink_L", "eyeBlink_R", "jawOpen", "mouthSmile_L", "mouthSmile_R", "browInnerUp", "browDown_L",
                    "browDown_R", "mouthFunnel", "mouthPucker", "viseme_aa", "viseme_E", "viseme_oh", "viseme_PP"]
 
@@ -184,6 +185,30 @@ def seat_lids(t: dict, P: np.ndarray, tpl_vid, gap_m: float = 0.0004) -> tuple[n
     return P, info
 
 
+def clear_sockets(t: dict, P: np.ndarray, gap_m: float = 0.0004) -> tuple[np.ndarray, dict]:
+    """No eye socket inside its eyeball. An eyeball set deeper (seat_eyeball_depth) runs into the socket's lining
+    behind it, and through the pupil, which is a hole into the ball, the lining showed as a pale dot. Every socket
+    vertex inside its ball's sphere is moved out onto it, a little past."""
+    P = P.copy()
+    info = {}
+    for side in ("L", "R"):
+        key = f"eye_socket_{side}"
+        if key not in t["parts"] or not len(t["parts"][key]):
+            continue
+        from .export import eye_axis
+        ax = eye_axis(t, P, side)                         # the outer shell's own sphere (the cornea's bulge left out)
+        c, r = ax["c"], ax["r_outer"]
+        ids = t["parts"][key]
+        d = np.linalg.norm(P[ids] - c, axis=1)
+        # only behind the ball's middle (where a look through the pupil lands); the socket's front meets the lids and
+        # stays where head.eyes seated it
+        behind = (P[ids] - c) @ ax["fwd"] < 0
+        inside = (d < r + gap_m) & behind
+        P[ids[inside]] = c + (P[ids[inside]] - c) / np.maximum(d[inside, None], 1e-9) * (r + gap_m)
+        info[side] = int(inside.sum())
+    return P, info
+
+
 def iris_colour(portrait: np.ndarray, lm2d: np.ndarray) -> tuple[list, dict]:
     """The iris colour from the portrait: the ring between the pupil and the iris's edge (MediaPipe's iris points 468..477),
     its median, leaving out the brightest tenth (reflections) and the darkest fifth (pupil, lashes)."""
@@ -240,13 +265,14 @@ def seat_teeth(t: dict, P: np.ndarray, tpl_vid, scale: float = 1.0) -> tuple[np.
 
 # ------------------------------------------------------------------------------------------------ checks
 def eye_showing(t: dict, P: np.ndarray, side: str, size: int = 256) -> int:
-    """How many pixels of the eyeball show from the front, close on that eye (Polysmith's own renderer, the lids and
-    lashes in front of it)."""
+    """How many pixels of the eyeball show from the front, close on that eye (Polysmith's own renderer, the lids in front
+    of it). Only what is opaque covers: the lashes are cut-out strands and the lids' shadow is see-through, so neither
+    hides an eyeball in the engine (counting the lash cards as solid let a blink that left a slit pass its check)."""
     from ..geom import cameras
     ball = t["parts"][f"eyeball_{side}"]
     c = P[ball].mean(0)
     r = float(np.median(np.linalg.norm(P[ball] - c, axis=1)))
-    fi = tm.faces_of(t, t["meshes"]["Head"] + [f"eyeball_{side}"])
+    fi = tm.faces_of(t, list(t.get("eye_cover") or EYE_COVER) + [f"eyeball_{side}"])
     cam = {"kind": "ortho", "eye": (c + [0, 0, r * 8]).tolist(), "target": c.tolist(), "up": [0, 1, 0],
            "ortho_size": r * 3.0, "size": size}
     face_at, _ = cameras.id_buffer(P, t["F"][fi], cam)

@@ -91,7 +91,9 @@ the hand-off to RPG_Forge are in `docs\THINGS.md`.
 - Every one but `head.new` and `head.export` is long and answers with a job id. Each changing one checkpoints first; every
   stage keeps the head's whole state in `head.npz` beside its `model.glb` (the head alone, its shapes by ARKit name).
 - `head.join` writes the head on its body as the stage's model; the head's own `.glb` stays in the last head stage.
-- `head.gate` is the Head set; its stills are judged with `gate.result` as any gate run's are.
+- `head.gate` is the Head set; its stills are judged with `gate.result` as any gate run's are. For the shapes that break it
+  also draws each part alone and the whole unlit (the run's `parts\` folder) and lists every material as the engine
+  loaded it (`materials_loaded` in `judged.json`), so a defect can be traced to its mesh.
 - `head.lod` writes the close-up head (`model.glb`) and the gameplay head (`gameplay.glb`, its short list of shapes) in
   one stage; `head.join` and `head.gate` take the close-up head.
 - `phase2_test.bat` runs Phase 2 from the connector alone: `head.new` on the subject in `local\head_subject.json`, then

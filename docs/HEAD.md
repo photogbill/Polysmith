@@ -10,7 +10,14 @@ eyeballs, teeth, gums and a tongue.
 ICT-FaceKit light (MIT, `templates\ict_facekit\`): 26,719 vertices in fixed parts (face, back of the head and neck, mouth
 socket, eye sockets, gums and tongue, 32 teeth, eyeballs with irises, lashes, and three see-through overlays that are kept
 but not exported), 53 expression shapes and 100 identity shapes. It is read once into `local\cache\templates\ict.npz`. Its
-UVs give each material its own unit tile. MakeHuman's head, the second template the plan asks for, is not built yet.
+UVs give each material its own unit tile.
+
+MakeHuman's head (CC0, `templates\makehuman\`, `polysmith\head\template_mh.py`) loads as the second template:
+the base mesh (hm08, from the MPFB2 add-on's own data, fetched pinned; the system-asset pack has none) cut below the neck,
+the eyes, teeth, tongue, lashes and brows fitted to it by their `.mhclo` files, and the 52 face units carried onto every
+proxy through the same binding (offsets kept at their rest scale: the jaw's opening stretches the teeth's height
+reference, and rescaling threw the teeth past the chin). It has no mouth socket, no eye sockets and one mesh per eye with
+the iris painted on, so the stages, which still name ICT's parts, do not run on it yet.
 
 ## The stages
 
@@ -23,9 +30,9 @@ UVs give each material its own unit tile. MakeHuman's head, the second template 
 | H5b | `head.skin_detail` | pores, fine lines and slow unevenness by rule, in 3D on the template's neutral face, masked off lips, lids and brows; roughness from curvature and region; off for crowd and named heads | strength, roughness range |
 | H6 | `head.eyes` | lids seated on the eyeballs; each eyeball moved back (half a millimetre at a time, at most 4 mm) until the template's own blink covers it; the iris colour sampled from the portrait; each eye its own node | the eyeballs' moves, the iris colour |
 | H7 | `head.mouth` | the teeth checked against the template's own gap to the upper lip, moved back if they would show through | the gap (millimetres at real size) |
-| H8 | `head.shapes` | the template's shapes carried (the fit's turn and scale, then each neighbourhood's change of size); browInnerUp and cheekPuff summed; tongueOut and the 15 visemes made by rule; each blink checked by looking (the eyeball's pixels from the front) and lengthened if it falls short | ARKit names present, rule-made shapes, the checks |
+| H8 | `head.shapes` | the template's shapes carried (the fit's turn and scale, then each neighbourhood's change of size); browInnerUp and cheekPuff summed; tongueOut and the 15 visemes made by rule; each blink checked by looking (the eyeball's pixels from the front) and lengthened if it falls short (only what is opaque covers: lash cards and the lids' shadow do not) | ARKit names present, rule-made shapes, the checks |
 | H9 | `head.lod` | the close-up head as it stands, and the gameplay head made from it by half-edge collapses onto vertices it already has (quadric error plus how differently the two ends move in the 14 gameplay shapes; lid rims, lips' margins, texture seams, part and material borders, lashes, the lids' shadow and the pupil kept): every shape and the texture carry over exactly. Starting targets: skin 4,000, each eye 640, teeth 1,000, tongue 700 triangles | triangles per mesh before and after, the gameplay shapes, a picture of both levels at rest, jaw open, smile, blink |
-| B2, B4 | `head.join` | collar from the body's Neck and Head joints (never raised: a short neck is lengthened from the throat down, at most 1.8 times, to reach it); the head scaled by a 63 mm pupil distance, chin on chin, neck front on neck front; below the throat the neck eased onto the template's own (head.fit's aligned template, before the wrap pulled it toward the target's hair or collar), stretched from its waist so the template's flare goes below the cut, and conformed ring by ring to the body's neck section (fully at the collar), the trapezius pulled in; colour matched fully to the body's neck at the collar, fading by the jaw, and the target's hair painted on the neck repainted as skin; weights by match and fill; Eye_L and Eye_R bones; Blender cuts the body at the collar and puts it together, keeping the body's mesh, skeleton and motions | collar, scale, weights matched and filled, unweighted vertices |
+| B2, B4 | `head.join` | collar from the body's Neck and Head joints, low (0.15 of the way, into the clothes; never raised: a short neck is lengthened from the throat down, at most 1.8 times, to reach it); the head scaled by a 63 mm pupil distance, chin on chin but never more than 10 cm over the neck joint (at 1.70 m: a generated body's neck is often long), neck front on neck front; below the throat the neck eased onto the template's own (head.fit's aligned template, before the wrap pulled it toward the target's hair or collar) and stretched from its waist; the neck's open foot brought down to the collar all the way round (the template's is cut on a slant, its back centimetres higher; the drop spread up the back of the head, the face held), the collar's band put on the body's neck section and the rest of the neck following by a smooth (harmonic) displacement, the trapezius drawn in by a smoothed pull, never vertex by vertex onto a section (that folds the surface into a ridge); colour matched fully to the body's neck at the collar, fading by the jaw, and the target's hair painted on the neck repainted as skin through a soft score, the surrounding skin carried into each patch (its own light and shade) and laid on feathered; weights by match and fill; Eye_L and Eye_R bones; Blender cuts the body at the collar and puts it together, keeping the body's mesh, skeleton and motions | collar, scale, weights matched and filled, unweighted vertices |
 | H10 | `head.gate` | the Head set (`gate\head_sets\head.json`, 1920 x 1080), then the head on its body under the first game light preset in `local\gate_lights\` | shapes by name, the shape checks, the likeness error against the portrait (the first run sets the mark) |
 
 ## What the head's .glb carries (export)
@@ -39,13 +46,22 @@ UVs give each material its own unit tile. MakeHuman's head, the second template 
   both ways: every eyeball face is wound outward and the balls' normals are their radii. The outer shell is opaque wet
   sclera, its front cap (just wider than the iris) a clear cornea.
 - **Lashes.** Strands and their cut-out made by rule across the kit's lash cards (dense on the upper lid, sparse on the
-  lower); without them the cards draw as solid strips.
+  lower); without them the cards draw as solid strips. A card's segments, root to tip, sit in thin bands of v with
+  unused texture between them (six bands a layer, the root nearest the eye; the layers are found from the geometry), so
+  each lash is drawn across a whole layer, about 0.15 mm wide: drawn inside one band each segment got its own dash and
+  the lashes read as speckles.
 - **The lids' shadow.** The kit's eye occlusion sheet is carried in the Head mesh (so it moves with the blink) with a
   see-through map made by rule from its geometry: darkest at the sheet's edge, where it meets the lids, gone 2 mm in.
   The lacrimal fluid and the eye blend are still left out (they need the engine side's own shaders).
 - **The mouth's inside.** Teeth, gums and tongue, and the mouth's socket each get a map made by rule: their colour
   darkened by how far behind the front teeth each point lies (near black 35 mm back), as the inside of a mouth is in
-  any light. Without it the open mouth's inside is lit like the face.
+  any light. Without it the open mouth's inside is lit like the face. A second map goes with it (glTF's occlusion in
+  red, roughness in green): no ambient light and a fully rough surface where no light reaches, because a dark surface
+  still takes the ambient light and still shines (at a grazing angle almost as a mirror does).
+- **The pupil.** The same second map on the eye: the pupil, its tube and the ball's far side (all of its back half)
+  take no ambient light and are fully rough, so the engine's light does not turn their black into a grey disc. Each
+  map's islands are carried a few texels past their edges, so a filtered lookup at an island's edge does not pick up
+  the empty sheet between islands (the pupil's own patch has an empty middle).
 
 Every head stage keeps the head's whole state in `head.npz` (positions on the template's topology, shapes, eye centres)
 and its sheets as PNGs, and writes its `model.glb` from that: meshes `Head`, `Eye_L`, `Eye_R`, `Teeth`, `Tongue`, shapes as
@@ -65,3 +81,16 @@ workflow are not. The plan's Phase 2 Done note has the details.
 Written here from published ideas, each with its ledger entry and patent look: `polysmith_head_fit`, `polysmith_head_bake`,
 `polysmith_delight_rule`, `polysmith_skin_detail`, `polysmith_head_shapes`, `polysmith_head_lod`; the weights follow
 `robust_skin_weights_transfer`. Tools: `ict_facekit`, `mediapipe`, `blender`, `godot`.
+
+2026-12-11, third session: the gate's run `20261210-231041_head` still failed on the open mouth, the shut lids, the
+collar and the pupil and lashes. Found and fixed: the blink check counted the lash cards as covering the eyeball (13%
+and 26% of it showed through the shut lids, which the check called 0%); the mouth's and pupil's dark parts were lit by
+the engine's ambient light and shine; the lashes were drawn across the cards' bands instead of along them; the neck's
+foot at the back stopped 8 cm above the collar and the ring-by-ring conform folded it into a ridge; the repaint was a
+hard mask in one flat colour. The gate now also draws each part alone and the whole unlit for the shapes that break,
+and records every material as the engine loaded it (`parts\`, `materials_loaded` in `judged.json`). MakeHuman's head
+loads; the stages do not run on it yet.
+
+Later that night (run `20261211-005451_head`): blink, lashes and the neck's seam passed the look; the neck was too long
+and thin, the mouth and pupils grey from the key light (no shadow reached that small), and a pale dot in each pupil was
+the eye socket's lining inside the deepened eyeball. Each is fixed in code (the plan's Done note) and waits for the gate.

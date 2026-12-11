@@ -138,6 +138,11 @@ func _environment(L: Dictionary) -> void:
 		l.light_color = _col(spec["color"])
 		l.light_energy = float(spec["energy"])
 		l.shadow_enabled = bool(spec.get("shadow", false))
+		# a head is judged a metre or two from the camera: the engine's default shadow reaches 100 m, so its texels are
+		# centimetres wide and nothing as small as a mouth or an eye socket is ever in shadow (the inside of an open
+		# mouth was lit like the face). The set says how far shadows reach, as a game's close-up camera would
+		l.directional_shadow_max_distance = float(inp["set"].get("shadow_max_distance_m", 4.0))
+		l.shadow_blur = 0.5
 		vp.add_child(l)
 		_aim(l, float(spec["azimuth_deg"]), float(spec["elevation_deg"]))
 		lights.append({"node": l, "spec": spec})
@@ -295,6 +300,30 @@ func _run() -> void:
 		if e2 != null and e2 is Node3D:
 			(e2 as Node3D).rotation = Vector3.ZERO
 	_shapes_clear(head)
+	# every material as the engine loaded it, and what each part draws alone and the whole without light (the set's
+	# "parts": a defect is found by where it is, so each mesh and each material is drawn by itself, at half size)
+	result["materials"] = _materials(head)
+	if S.has("parts"):
+		DirAccess.make_dir_recursive_absolute(out_dir.path_join("parts"))
+		var hidden: StandardMaterial3D = StandardMaterial3D.new()
+		hidden.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		hidden.albedo_color = Color(0, 0, 0, 0)
+		result["parts_stills"] = []
+		for v in S["parts"]:
+			var spec: Dictionary = v
+			_shapes_clear(head)
+			var pmix: Dictionary = spec.get("mix", {})
+			for k in pmix.keys():
+				_shape(head, String(k), float(pmix[k]))
+			_look(_v3(P[String(spec.get("on", "face"))]), float(spec.get("span", 1.0)) * fh, 0.0, 0.0)
+			for what in spec.get("alone", []):
+				_alone(head, String(what), hidden)
+				await _part_still(String(spec["name"]) + "__" + String(what).replace(":", "_"))
+			_alone(head, "", hidden)
+			_unlit(head, true)
+			await _part_still(String(spec["name"]) + "__unlit")
+			_unlit(head, false)
+		_shapes_clear(head)
 	# one still under a moving light
 	if S.has("moving_light") and lights.size() > 0:
 		var ML: Dictionary = S["moving_light"]
@@ -345,3 +374,66 @@ func _finish(code: int) -> void:
 	f.store_string(JSON.stringify(result, " "))
 	f.close()
 	quit(code if result["stills"].size() > 0 or code != 0 else 4)
+
+
+func _alone(node: Node, what: String, hidden: Material) -> void:
+	# "" shows everything again; "Mesh" shows only that mesh; "Mesh:Material" only that mesh's surfaces of that material
+	var parts: PackedStringArray = what.split(":")
+	for mi in _meshes(node):
+		var m: MeshInstance3D = mi
+		m.visible = what == "" or String(m.name) == parts[0]
+		for s in range(m.mesh.get_surface_count()):
+			m.set_surface_override_material(s, null)
+			if what != "" and parts.size() > 1 and m.visible:
+				var mat: Material = m.mesh.surface_get_material(s)
+				if mat == null or mat.resource_name != parts[1]:
+					m.set_surface_override_material(s, hidden)
+
+
+func _unlit(node: Node, on: bool) -> void:
+	for mi in _meshes(node):
+		var m: MeshInstance3D = mi
+		for s in range(m.mesh.get_surface_count()):
+			if not on:
+				m.set_surface_override_material(s, null)
+				continue
+			var mat: Material = m.mesh.surface_get_material(s)
+			if mat is BaseMaterial3D:
+				var u: BaseMaterial3D = (mat as BaseMaterial3D).duplicate()
+				u.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+				m.set_surface_override_material(s, u)
+
+
+func _part_still(name: String) -> void:
+	await _frames(int(inp["set"].get("settle_frames", 4)))
+	var img: Image = vp.get_texture().get_image()
+	img.resize(img.get_width() / 2, img.get_height() / 2, Image.INTERPOLATE_BILINEAR)
+	var p: String = out_dir.path_join("parts").path_join(name + ".png")
+	img.save_png(p)
+	(result["parts_stills"] as Array).append(p)
+
+
+func _tex(t: Texture2D) -> String:
+	return "" if t == null else "%dx%d" % [t.get_width(), t.get_height()]
+
+
+func _materials(node: Node) -> Array:
+	var out: Array = []
+	for mi in _meshes(node):
+		var m: MeshInstance3D = mi
+		for s in range(m.mesh.get_surface_count()):
+			var mat: Material = m.get_active_material(s)
+			var row: Dictionary = {"mesh": String(m.name), "surface": s, "name": "" if mat == null else mat.resource_name,
+					"class": "none" if mat == null else mat.get_class()}
+			if mat is BaseMaterial3D:
+				var b: BaseMaterial3D = mat
+				row.merge({"transparency": b.transparency, "cull_mode": b.cull_mode, "shading_mode": b.shading_mode,
+						"albedo_color": [b.albedo_color.r, b.albedo_color.g, b.albedo_color.b, b.albedo_color.a],
+						"albedo_texture": _tex(b.albedo_texture), "roughness": b.roughness,
+						"roughness_texture": _tex(b.roughness_texture), "roughness_channel": b.roughness_texture_channel,
+						"metallic": b.metallic, "metallic_specular": b.metallic_specular,
+						"ao_enabled": b.ao_enabled, "ao_texture": _tex(b.ao_texture), "ao_light_affect": b.ao_light_affect,
+						"normal_enabled": b.normal_enabled, "alpha_scissor": b.alpha_scissor_threshold,
+						"texture_filter": b.texture_filter, "orm": b is ORMMaterial3D})
+			out.append(row)
+	return out

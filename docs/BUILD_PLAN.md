@@ -395,7 +395,8 @@ round the eyes and mouth, sockets, eyeballs, teeth, a tongue and ready-made expr
 
 **Which template.** Run both through H2 to H10 on the same portrait and let the gate decide:
 
-- **MakeHuman head** (assets CC0; the Blender add-on is already installed). Needs the asset packs for
+- **MakeHuman head** (assets CC0; the Blender add-on is installed in the owner's Blender, not in Polysmith's, and is not
+  needed: its base mesh is read as a file, fetched pinned from the add-on's repository). Needs the asset packs for
   system assets, the 52 ARKit face units and the viseme sets installed first. *(Corrected in Phase 2: the face-unit pack
   holds 52, one per ARKit name, each a vertex-offset target on MakeHuman's base mesh. The base mesh itself is not in the
   system assets but in the MPFB add-on's own data; the eyes, teeth and tongue are proxies fitted to it by their
@@ -1031,6 +1032,77 @@ carried); **visible seam** at `on_body_shoulders` (the repainted neck sides are 
 rings the neck's foot); **dead eyes** at `eyes_close`, lesser (the pupil reads as a grey disc with a pale dot; the lash
 strands read as speckles).
 
+*Added 2026-12-11 (third session). "Done when" is still not met: the gate run's four defects are found and fixed in
+code and checked in Polysmith's own renderer, but the engine has not looked at the fixes; MakeHuman's head loads but has
+not been through H2 to H10.*
+
+*Found and fixed* (run `20261210-231041_head`):
+- **Parts crossing at `blink`** (`head\shapes.py`). The blink check (`eye_showing`, used by `head.eyes` to seat each
+  eyeball and by `head.shapes` to lengthen a blink that falls short) counted everything in the Head mesh as covering
+  the eyeball, the lash cards included. Since the lashes became cut-out strands the cards hide nothing in the engine,
+  and 13% and 26% of the eyeballs showed through the shut lids while the check said 0%. Only what is opaque covers now
+  (each template names it: `eye_cover`). The eye occlusion sheet was not the cause: its vertices move with the blink
+  (25 mm in the target's units, the lid rim 40) and the check never saw it.
+- **Parts crossing at `jaw_open`** (`head\export.py`). The cavity maps were loaded (the engine's file has all nine maps
+  on the right materials) and darken the colour; what showed was light the colour does not govern: a dark surface still
+  takes the ambient light and still shines, and at the grazing angles inside a mouth almost as a mirror does. Each
+  cavity material now carries a second map (occlusion in red, roughness in green, glTF's own slots): no ambient light
+  and a fully rough surface where no light reaches. Not settled by looking in the engine yet; the gate now draws each
+  part alone (below), so the next run says which mesh is the white sheet if any still is.
+- **Dead eyes at `eyes_close`** (`head\export.py`). The grey disc: the pupil's black lit by the engine (the same as the
+  mouth): the eye's map now has the second map too, the pupil, its tube and the ball's whole back half without ambient
+  light and fully rough. The pale dot: the pupil's own patch of the map has an empty middle (no face uses it) that was
+  filled with the sclera's white and reached the pupil through filtering; every map's islands are now carried past
+  their edges. The speckled lashes: the kit's lash cards hold each lash root to tip across six thin bands of v with
+  empty texture between them (`export.lash_map` had drawn a strand inside each band, so every segment was its own
+  dash); each lash is now drawn across a whole layer (the layers found from the geometry), about 0.15 mm wide.
+- **Visible seam at `on_body_shoulders`** (`head\join.py`). The ridge: the ring-by-ring conform put each vertex onto
+  the body's neck section, which folds any part of the surface that runs across the neck (the template's trapezius, the
+  nape) into a crumple; and the template's neck is cut on a slant, so its foot behind stopped 8 cm above the collar.
+  Now the foot is brought down to the collar all the way round (the drop spread up the back of the head, the face
+  held), only the collar's band is put on the body's section, and the rest of the neck follows by a smooth (harmonic)
+  displacement, the trapezius drawn in by a smoothed pull. The flat pale patches: the repaint was a hard yes-or-no mask
+  in one flat colour; it is now a soft hair score, the skin round each patch carried into it (its own light and shade),
+  laid on feathered. Checked in Polysmith's own renderer: one smooth tube from the throat to the collar, closed behind,
+  the neck's tone continuous.
+
+*Built.* The gate's head set draws, for jaw open, blink and the open eyes, each mesh and each named material alone and
+the whole unlit, at half size, in the run's `parts\` folder, and records every material as the engine loaded it
+(`materials_loaded` in `judged.json`): a defect is found by where it is. MakeHuman's head as a template
+(`polysmith\head\template_mh.py`, `template.load("makehuman")`): the base mesh cut below the neck, the eyes, teeth,
+tongue, lashes and brows fitted by their `.mhclo` files, the 52 face units on every part; checked in Polysmith's own
+renderer at rest, jaw open, blink and smile.
+
+*Not built.* The head stages on MakeHuman's head (they name ICT's parts: its mouth socket, eye sockets and two eye
+shells, which MakeHuman has none of: the inside of its head is open behind the lips and lids); so MakeHuman has not been
+judged against ICT. `body.atlas`; a ComfyUI workflow for `picture.delight`; `phase2_test.bat` was not run (the chain is
+not finished).
+
+*Corrected on the way.*
+- Section 5.1, MakeHuman: "the Blender add-on is already installed" holds for the owner's own Blender, not for
+  Polysmith's (its user folder under `local\` has only QRemeshify). None is needed: the base mesh is read as a file,
+  fetched pinned from the add-on's repository (`templates\makehuman\SOURCE.json`, ledger `mh_base_mesh`, CC0).
+- The ledger's `mh_faceunits01` said 54 shapes; it is 52.
+- Shared file: `gate.run` should still send the set `head` to `head.gate` (Phase 1's `polysmith\gate.py`, not changed).
+
+*The gate on those fixes* (run `20261211-005451_head`, after `head_steps.bat eyes mouth shapes lod join gate`):
+measurements pass (likeness 0.0396); the blink closes with no slit (lengthened 1.25 and 1.41 after the eyeballs went the
+most 4 mm back); the lashes read as lashes; the neck is one smooth tube with no ridge or patches. Still failing, found
+with the new part-by-part stills and fixed in code, not yet seen by the engine:
+- **The neck read as a long strained stalk** (the owner's word: painful). The generated body's own neck is long, the
+  head was set on the body's chin, and the neck was made the body's thin upper neck. Now the chin goes no higher than
+  10 cm over the neck joint (at 1.70 m), the collar is cut low (0.15 of the way to the Head joint, into the clothes) with
+  the head's neck reaching 15 mm under it, and the band is never thinner than the head's own neck at the throat less a
+  tenth; the pull that drew the whole neck in is gone. Checked in Polysmith's own renderer on the body.
+- **The open mouth and the pupils read grey**: unlit, both are dark (the maps are right); lit, every dark surface took
+  the key light, because the engine's shadow reaches 100 m by default and its texels are centimetres wide, so nothing
+  inside a mouth is ever in shadow. The head set now sets how far shadows reach (`shadow_max_distance_m`, 4 m).
+- **The pale dot in each pupil** shows unlit too: a line of sight through the pupil, which is a hole into the ball, meets
+  the eye socket's lining inside the eyeball 28 mm back (the ball had been set deeper). `head.eyes` now moves the
+  socket's back out of the ball (`shapes.clear_sockets`), starts each run from head.fit's eyeball places (a second run
+  had pushed them back a further 4 mm), and the eye's empty map is black.
+- The lashes were pale grey at a grazing angle: fully rough now, and darker.
+
 ### Phase 3 · The hair lab
 
 Section 6, R1 to R10, shell first (it helps every character at once), then flow, strands and cards on the
@@ -1169,6 +1241,23 @@ written in the session's report (the forge's hand-off door carries pictures only
   twice, but QRemeshify did not run ("No selected objects": with no window, the add-on reads a selection the background
   run does not give it), so the clean voxel route won again. *Fixed:* it is now handed the object, the view layer and the
   collection directly (`temp_override`). To show: `things_test.bat hero` once more.
+- *23:12 to 23:59, the last runs:* `colour_test.bat`: clean colour (O15) passed (five of six views used; the side view
+  refused at an outline match of 0.85; a faint green cast on the seat top noted for later). Repaint (O16) first returned the
+  reference picture itself for every view (an edit started from blank noise); the outline check refused all six, nothing
+  was baked. *Fixed:* repaint now starts from each view and redraws 0.8 of it (`denoise`, `SplitSigmasDenoise`); it then
+  passed (front, back, top and three-quarter used; the side views, a few thin lines, refused). Also fixed: the connector's
+  wait failed on a done colour job (its views carried no picture), and the tests now stop on a failed wait instead of
+  asking again; the `.bat` files made in this phase are CRLF. `forge_door_test.bat`: a forge try came in through the door,
+  went through `prop_finish` to the gate, passed the look, and `forge_door_test.bat in` handed it back; the forge filed it
+  as a new try waiting in Review, with its checks and the tool's licence key. **Phase 5's Done-when is met.**
+- *00:02 to 00:12:* `things_test.bat hero` passed, and QRemeshify ran in it: all quads and the closest to the source of every
+  candidate (95% of points within 0.07% of the model's size), but it left 12 faces collapsed to no area and overshot the
+  faces asked (26,072 for 15,000), so the scorer rightly chose the voxel route. *Fixed:* collapsed faces are welded and
+  dropped after it (checked on its saved result: none left, no holes), and its scale is aimed as 1/faces (as measured).
+- *00:24 to 00:36:* `things_test.bat hero` passed again; QRemeshify hit the faces asked (17,126 for 15,000) and its collapsed
+  faces were gone, but two small flaps (faces glued back to back on the same corners) left 3 bad edges, so the voxel route
+  won once more. *Fixed:* every copy of a repeated face now goes, not all but one (checked on its saved result: no bad
+  edges, no holes). To show: `things_test.bat hero` once more.
 
 ### Phase 6 · Performance
 

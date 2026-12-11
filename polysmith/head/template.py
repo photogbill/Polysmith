@@ -42,6 +42,7 @@ ICT_SUB = {"narrow_face": (0, 6705), "iris_L": (22221, 23020), "iris_R": (23791,
 ICT_MESHES = {"Head": ["face", "head_neck", "mouth_socket", "eye_socket_L", "eye_socket_R", "lashes_L", "lashes_R"],
               "Eye_L": ["eyeball_L"], "Eye_R": ["eyeball_R"], "Teeth": ["teeth"], "Tongue": ["gums_tongue"]}
 ICT_LEFT_OUT = ["lacrimal_L", "lacrimal_R", "eye_blend_L", "eye_blend_R", "eye_occlusion_L", "eye_occlusion_R"]
+ICT_EYE_COVER = ["face", "head_neck", "eye_socket_L", "eye_socket_R"]   # what is opaque in front of an eyeball
 SKIN = ["face", "head_neck"]       # the vertices the fit moves toward the target; every other part is carried
 
 ARKIT = ["browDown_L", "browDown_R", "browInnerUp", "browOuterUp_L", "browOuterUp_R", "cheekPuff", "cheekSquint_L",
@@ -63,7 +64,12 @@ def folder(name: str) -> Path:
 
 
 def names() -> list[str]:
-    return ["ict"]                 # MakeHuman's head is the second template (see docs/HEAD.md)
+    """The templates the head stages run on. MakeHuman's head loads (template_mh) but the stages still name ICT's parts
+    (its mouth and eye sockets, its two eye shells): it joins this list when they take a template's own parts."""
+    return ["ict"]
+
+
+LOADABLE = ["ict", "makehuman"]
 
 
 def _read_obj(path: Path, want_faces: bool):
@@ -137,8 +143,14 @@ def _build_ict(base: Path) -> dict:
 
 
 def load(name: str = "ict", with_identity: bool = False) -> dict:
-    if name not in names():
+    if name not in LOADABLE:
         raise TemplateError(f"no template {name!r}; the templates are {', '.join(names())}")
+    if name == "makehuman":
+        from . import template_mh
+        try:
+            return {**template_mh.build(folder(name)), "source": str(folder(name))}
+        except FileNotFoundError as e:
+            raise TemplateError(str(e)) from None
     base = folder(name)
     cp = _cache_path(name)
     sig = _signature(base)
@@ -164,7 +176,8 @@ def load(name: str = "ict", with_identity: bool = False) -> dict:
     t = {"name": name, "P": P, "F": data["F"], "FT": data["FT"], "UV": data["UV"], "face_mat": data["face_mat"],
          "materials": [str(x) for x in data["materials"]], "parts": parts, "skin": skin,
          "shapes": {k[7:]: data[k].astype(np.float64) for k in data.files if k.startswith("shape__")},
-         "meshes": ICT_MESHES, "left_out": ICT_LEFT_OUT, "source": str(base), "units_note": "centimetres in the kit",
+         "meshes": ICT_MESHES, "left_out": ICT_LEFT_OUT, "eye_cover": ICT_EYE_COVER, "source": str(base),
+         "units_note": "centimetres in the kit",
          "licence_key": "ict_facekit"}
     if with_identity and "identity" in data.files:
         t["identity"] = data["identity"].astype(np.float64)
@@ -172,9 +185,9 @@ def load(name: str = "ict", with_identity: bool = False) -> dict:
 
 
 def part_of_vertex(t: dict) -> np.ndarray:
-    """Each vertex's part name index (into list(ICT_PARTS))."""
+    """Each vertex's part name index (into the template's part_order; ICT's is list(ICT_PARTS))."""
     out = np.full(len(t["P"]), -1, np.int64)
-    for k, nm in enumerate(ICT_PARTS):
+    for k, nm in enumerate(t.get("part_order") or list(ICT_PARTS)):
         out[t["parts"][nm]] = k
     return out
 

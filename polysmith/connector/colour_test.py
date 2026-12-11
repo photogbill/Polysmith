@@ -59,6 +59,9 @@ async def _go(r, cfg: dict) -> dict:
 
             for name, op, extra in (("thing_delight_chair", "mesh.delight", {}),
                                     ("thing_repaint_chair", "mesh.repaint", {"picture": cfg.get("repaint_picture")})):
+                only = [a.lower() for a in sys.argv[1:]]          # colour_test.bat delight | repaint: that one alone
+                if only and not any(a in name for a in only):
+                    continue
                 if op == "mesh.repaint" and not cfg.get("repaint_picture"):
                     r.say("no repaint_picture in local\\test_things.json: repaint not run")
                     continue

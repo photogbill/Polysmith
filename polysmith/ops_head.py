@@ -546,8 +546,16 @@ def _head_eyes(inp, who, ctx):
     L = _landmarks(rec)
     src_st, state, st, d = _next_state_stage(rec, "head.eyes", who, {"iris": inp.get("iris")}, ["polysmith", t["licence_key"]])
     try:
-        P, lids = hs.seat_lids(t, np.asarray(state["P"], float), vid)
+        P = np.asarray(state["P"], float).copy()
         fit_st = _head_state_stage(rec, ("head.fit",))
+        if fit_st is not None:                   # the eyeballs from where head.fit put them, so a second run of this
+            from .head import export as hx       # step starts again from there instead of pushing them further back
+            P_fit = np.asarray(hx.load_state(store.stage_dir(rec, fit_st))["P"], float)
+            if P_fit.shape == P.shape:
+                for sd in ("L", "R"):
+                    ids = t["parts"]["eyeball_" + sd]
+                    P[ids] = P_fit[ids]
+        P, lids = hs.seat_lids(t, P, vid)
         placed = "by head.fit (rigid with the sockets)"
         if fit_st is not None:
             fd = store.stage_dir(rec, fit_st)
@@ -557,6 +565,8 @@ def _head_eyes(inp, who, ctx):
             t_bl = {**t, "shapes": {k: v for k, v in t["shapes"].items() if k.startswith("eyeBlink")}}
             blink = hs.carry_shapes(t_bl, P_ref, P, rig)
             P, placed = hs.seat_eyeball_depth(t, P, blink, float(rig["scale"]))
+            P, cleared = hs.clear_sockets(t, P)
+            placed = {**placed, "socket_vertices_moved_out_of_the_eyeballs": cleared}
         if inp.get("iris"):
             iris, how = [float(x) for x in inp["iris"]][:3], {"given": True}
         elif L["portrait"]["found"]:
@@ -750,7 +760,7 @@ def _lod_pictures(t, t2, P, shapes, d: Path) -> list[str]:
     "together, keeping the body's mesh, skeleton and motions. The head stays its own meshes with its shapes. A new "
     "stage; a checkpoint first.",
     {"asset": "required", "body": "optional: a rigged body .glb (default the one given to head.new)",
-     "collar_share": "optional: where the collar lies between the Neck and Head joints (default 0.4)",
+     "collar_share": "optional: where the collar lies between the Neck and Head joints (default 0.15: low, into the clothes)",
      "ipd_m": "optional: the distance between the pupils in metres (default 0.063)",
      "body_height_m": "optional: said back only"}, long=True)
 def _head_join(inp, who, ctx):
@@ -769,7 +779,7 @@ def _head_join(inp, who, ctx):
     src_st, state = _latest_state(rec)
     if not state.get("shapes"):
         say("head.join: the head has no shapes yet (head.shapes); it is joined without them")
-    params = {"body": body_p.name, "collar_share": float(inp.get("collar_share") or 0.4),
+    params = {"body": body_p.name, "collar_share": float(inp.get("collar_share") or 0.15),
               "ipd_m": float(inp.get("ipd_m") or hj.IPD_M), "from_stage": store.stage_dir(rec, src_st).name}
     st, d = store.begin_stage(rec, "head.join", who, params, ["polysmith", "blender", "robust_skin_weights_transfer",
                                                                t["licence_key"]])

@@ -1,9 +1,10 @@
 {
- "_about": "The Head set (section 9.1 of the plan): front, both three-quarters, profile, close-ups of the eyes and the mouth; blink, jaw open, smile, brows up, three visemes, eyes left and right; one still under a moving light; then the head on its body, close, under the game's own light. Fixed: the same cameras (framed on the head's own points: the face's height, the eyes' span), sizes and settle time every run. 1920 x 1080: a close-up must read at 1080p. Azimuth 0 is in front of the face (+Z); positive turns toward its left (+X).",
+ "_about": "The Head set (section 9.1 of the plan): front, both three-quarters, profile, close-ups of the eyes and the mouth; blink, jaw open, smile, brows up, three visemes, eyes left and right; one still under a moving light; each part alone and the whole unlit for the shapes that break (in parts\\, half size, to find where a defect is); then the head on its body, close, under the game's own light. Fixed: the same cameras (framed on the head's own points: the face's height, the eyes' span), sizes and settle time every run. 1920 x 1080: a close-up must read at 1080p. Azimuth 0 is in front of the face (+Z); positive turns toward its left (+X).",
  "name": "head",
  "size": [1920, 1080],
  "fov_deg": 25,
  "settle_frames": 4,
+ "shadow_max_distance_m": 4.0,
  "views": [
   {"name": "front", "on": "face", "span": 1.45, "azimuth_deg": 0, "elevation_deg": 0, "what": "front"},
   {"name": "three_quarter_left", "on": "face", "span": 1.45, "azimuth_deg": 35, "elevation_deg": 0, "what": "three-quarter, its left"},
@@ -20,6 +21,14 @@
   {"name": "viseme_aa", "mix": {"viseme_aa": 1.0}, "on": "mouth", "span": 0.9},
   {"name": "viseme_oh", "mix": {"viseme_oh": 1.0}, "on": "mouth", "span": 0.9},
   {"name": "viseme_PP", "mix": {"viseme_PP": 1.0}, "on": "mouth", "span": 0.9}
+ ],
+ "parts": [
+  {"name": "jaw_open", "mix": {"jawOpen": 1.0}, "on": "mouth", "span": 0.9,
+   "alone": ["Head", "Teeth", "Tongue", "Head:MouthInner", "Head:Skin"]},
+  {"name": "blink", "mix": {"eyeBlink_L": 1.0, "eyeBlink_R": 1.0}, "on": "eyes", "span": 0.6,
+   "alone": ["Head:Skin", "Head:Lashes", "Head:EyeOcclusion", "Eye_L", "Eye_R"]},
+  {"name": "eyes", "mix": {}, "on": "eyes", "span": 0.45,
+   "alone": ["Eye_L", "Eye_L:Iris", "Eye_L:Sclera", "Eye_L:Cornea", "Head:Lashes"]}
  ],
  "eye_turn_deg": 22,
  "moving_light": {"azimuth_deg": 20, "light_azimuths_deg": [40, 130, 220, 310]},

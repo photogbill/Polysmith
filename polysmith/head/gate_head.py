@@ -147,6 +147,7 @@ def run(rec: dict, head_glb: Path, body_glb: Path | None, state: dict, t: dict, 
               "state": state_s, "measurement_fails": fails, "says": says, "measure": meas,
               "measure_body": res.get("measure_body"), "likeness": lk, "landmark_mark": mark,
               "shape_checks": shape_checks, "stills": [s["file"] for s in res.get("stills") or []],
+              "parts_stills": res.get("parts_stills") or [], "materials_loaded": res.get("materials") or [],
               "notes": res.get("notes") or [], "engine": res.get("godot"), "adapter": res.get("adapter"),
               "seconds": secs, "by": who, "at": store.now()}
     (out / "judged.json").write_text(json.dumps(judged, indent=1, default=str), encoding="utf-8")

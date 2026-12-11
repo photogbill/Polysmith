@@ -9,7 +9,8 @@
   "makehuman_system_assets": "CC0 (every asset listed CC0 on its page)",
   "faceunits01": "CC0 (listed under 'Functional asset packs (CC0)' on the index; its own page states no licence)",
   "visemes01": "CC0 (as faceunits01)",
-  "visemes02": "CC0 (as faceunits01)"
+  "visemes02": "CC0 (as faceunits01)",
+  "mpfb2 base mesh": "CC0 1.0 (MPFB2's LICENSE.md, part C: the base mesh, proxies and targets are its assets, released CC0; LICENSE.ASSETS.md is the CC0 text)"
  },
  "files": [
   {
@@ -47,6 +48,14 @@
    "path": "files/visemes02.zip",
    "unzip": "files/visemes02",
    "licence_key": "mh_visemes02"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/makehumancommunity/mpfb2/3dd4b202ab5c2f1ac47e391d89302e0258ca3803/src/mpfb/data/3dobjs/base.obj",
+   "path": "files/mpfb2/3dobjs/base.obj",
+   "size": 1749303,
+   "sha256": "8e761e6624b8f54536409135d1636da63b32486a90d4897f84e121d144f6fb4c",
+   "licence_key": "mh_base_mesh",
+   "note": "MakeHuman's base mesh (hm08), from the MPFB2 add-on's own data, pinned to a commit: the system-asset pack has no base mesh; the proxies' .mhclo files and the face units are made against it"
   }
  ],
  "pages": [

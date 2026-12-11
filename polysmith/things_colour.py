@@ -36,6 +36,7 @@ def _plan(inp, words_default: str) -> dict:
     _thing(rec)
     names = inp.get("views") or None
     return {"rec": rec, "views": names, "size": int(inp.get("size") or 1024), "seed": int(inp.get("seed") or 1001),
+            "denoise": (float(inp["denoise"]) if inp.get("denoise") is not None else None),
             "steps": int(inp.get("steps") or 8), "words": str(inp.get("words") or words_default)}
 
 
@@ -76,7 +77,8 @@ def _run(inp, who, ctx, opname: str, words: str, refs_extra: list[Path]) -> dict
             v["picture"].save(vin)
             name = c.upload_image(vin)
             prefix = f"polysmith/{opname.replace('.', '_')}_{rec['id']}_{v['name']}_{int(time.time())}"
-            g = fg.edit([name] + extra_names, p["words"], p["seed"], p["size"], p["size"], prefix, steps=p["steps"])
+            g = fg.edit([name] + extra_names, p["words"], p["seed"], p["size"], p["size"], prefix, steps=p["steps"],
+                        denoise=p["denoise"] if p["denoise"] is not None else (0.8 if opname == "mesh.repaint" else 1.0))
             t0 = time.time()
             try:
                 entry = pol.run(g, f"{opname} {rec['id']} {v['name']}", timeout_sec=1800, heavy=False)
@@ -129,7 +131,8 @@ def _delight_dry(inp, who, ctx):
     "mesh.uv or mesh.bake (one sheet). A new stage.",
     {"asset": "required", "views": "optional: [front, back, left, right, top, three_quarter] (default)",
      "size": "optional: pixels a view (1024)", "seed": "optional", "steps": "optional (8)",
-     "words": "optional: the instruction, to replace the shipped one", "wait": "optional: wait for the card"},
+     "words": "optional: the instruction, to replace the shipped one",
+     "denoise": "optional: how much of each view is redrawn (delight 1.0, repaint 0.8: starts from the view, keeps its framing)", "wait": "optional: wait for the card"},
     long=True, dry=_delight_dry)
 def _mesh_delight(inp, who, ctx):
     return _run(inp, who, ctx, "mesh.delight", DELIGHT, [])
@@ -147,7 +150,8 @@ def _repaint_dry(inp, who, ctx):
     "model with the reference as a second picture, then the views are baked back blended by facing onto the model's own "
     "texture. One small job a view, only when the card is free. A new stage.",
     {"asset": "required", "picture": "required: the reference picture", "views": "optional", "size": "optional (1024)",
-     "seed": "optional", "steps": "optional (8)", "words": "optional", "wait": "optional"},
+     "seed": "optional", "steps": "optional (8)", "words": "optional", "wait": "optional",
+     "denoise": "optional (0.8): how much of each view is redrawn; it starts from the view, so the framing holds"},
     long=True, dry=_repaint_dry)
 def _mesh_repaint(inp, who, ctx):
     pic = Path(str(inp["picture"]))
