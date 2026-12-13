@@ -1,0 +1,12 @@
+{
+ "_about": "The Hands set (section 9.1 of the plan): fist, point, grip (the medium width) and spread, each hand, from the back of the hand and from the palm's side; and the relaxed hand in the walk. Fixed: cameras framed on each hand's own joints, the same sizes and settle time every run.",
+ "name": "hands",
+ "size": [1080, 1080],
+ "fov_deg": 25,
+ "settle_frames": 4,
+ "shadow_max_distance_m": 3.0,
+ "poses": ["fist", "point", "grip_medium", "spread"],
+ "span_m": 0.26,
+ "views": [{"suffix": "back", "from": "back"}, {"suffix": "palm", "from": "palm"}],
+ "walk_relaxed": {"clip_like": ["Walk_Loop", "Walk"], "times": [0.25, 0.75]}
+}

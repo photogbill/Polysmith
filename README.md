@@ -83,3 +83,48 @@ judged in the game engine. Every step is an operation (`head.new`, `head.landmar
   chain in one call, then the stills the look is judged on. About ten minutes; its folder is under `logs\runs\`.
 
 The stages, what each measures and what is still open are in `docs\HEAD.md`.
+
+### Skin (Phase 8)
+
+Skin is a lane of its own beside the head: a base layer of real skin texture everywhere (a CC0 skin sheet carried onto
+the head's layout and toned to the person), the portrait over it with its light taken out and pinned to the head's
+own points, and the pictures a game's skin shader wants (scattering, light through thin parts, occlusion). Operations
+`skin.new`, `skin.source`, `skin.delight`, `skin.pin`, `skin.tone`, `skin.base`, `skin.measure`, `skin.gate`, or
+`recipe.skin` for build 8a in one call.
+
+- **`skin_steps.bat`** runs them on the test subject in `local\head_subject.json`, on a skin asset made from its newest
+  head (which it only reads): `skin_steps.bat` for every step to the gate, `skin_steps.bat all nogate` without the engine.
+
+What each does and what it measures are in `docs\SKIN.md`.
+
+## From nothing to a first model
+
+Three ways in, each complete by itself, each with its own page:
+
+- **[A picture and a ComfyUI](docs/START_PICTURE.md)**: any ComfyUI (portable, the Desktop app, another computer). Install,
+  connect, make a test model, then make a prop from your own picture and take it through the gate.
+- **[A model and no ComfyUI](docs/START_MODEL.md)**: a model from any tool is finished, judged in the game engine and handed
+  on. Only generation and the optional picture steps need a ComfyUI.
+- **[Your own workflow](docs/WORKFLOWS.md)**: plug your own ComfyUI workflow (a node pack you like, a low-memory model)
+  into a generative step, with a worked example.
+
+In short: unpack Polysmith into a folder on your work drive, run `install.bat`, `fetch.bat` and `doctor.bat`, then
+`polysmith.bat`. You need Python 3.10 to 3.12, Blender 4.2 or later and Godot 4.4 or later (the standard build).
+On a Mac, see [MAC.md](docs/MAC.md). What Polysmith ships and fetches from others, and under which licences:
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+## The window
+
+**`polysmith.bat`** opens Polysmith's window in your browser (this computer only). Each area has its own section:
+Home, Connect, Assets, People (head, hair, hands, body, motions), Things, the Hair lab, the Gate, Runs, Licences, Notes,
+Settings, every Operation with its own form, and this Guide. Every button calls the same operations an assistant calls
+through the connector, so both always see the same state. Every part of a model is coloured by how it was made
+(generated, template, library, baked, made by rule, hand-edited, script, brought in), in the 3D view and on the cards.
+In the Hair lab, marks are drawn and moved by hand over the views. The page: `docs\WINDOW.md`.
+
+- **Connect** finds every ComfyUI (the two default addresses and any you add), says what each can do (ready, nearly with
+  the exact fix, not here), checks Blender and the game engine on the same page, and makes one small test model.
+- **`rig_install.bat`** makes a second ComfyUI kept only for rigging (the ComfyUI-UniRig node pack), in one folder off the
+  system drive, carrying the fixes that pack's install needs. It says how much it downloads and asks first. Only for
+  rigging on a ComfyUI: a model rigged in any tool is taken as it is.
+- **Your own workflow**: Connect's *Your own workflows* page, or `comfy.workflow_add` from an assistant.

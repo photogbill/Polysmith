@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <title>Polysmith</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 3 28 10v12L16 29 4 22V10z' fill='%23ff8a3d'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="/static/style.css">
 <script type="importmap">
 { "imports": { "three": "/static/vendor/three/three.module.js",
@@ -12,14 +13,19 @@
 </head>
 <body>
 <nav id="side">
-  <div class="brand">Polysmith</div>
-  <a href="#home" data-s="home">Home</a>
-  <a href="#assets" data-s="assets">Assets</a>
-  <a href="#runs" data-s="runs">Runs</a>
-  <div class="later">Coming: People, Things, Hair lab, Gate, Licences, Notes, Settings</div>
+  <div class="brand">
+    <svg viewBox="0 0 32 32"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb26b"/><stop offset="1" stop-color="#ff6a1a"/></linearGradient></defs>
+      <path d="M16 2.5 28.5 9.6v12.8L16 29.5 3.5 22.4V9.6z" fill="url(#g)"/><path d="M16 2.5v27M3.5 9.6 28.5 22.4M28.5 9.6 3.5 22.4" stroke="#1a0d03" stroke-opacity=".35" stroke-width="1.2"/>
+      <path d="M16 9.5 22 13v6l-6 3.5-6-3.5v-6z" fill="#1a0d03" fill-opacity=".55"/></svg>
+    <div><b>Polysmith</b><small>game-ready 3D</small></div>
+  </div>
+  <div id="navlinks"></div>
+  <div class="foot">signed as <span class="who" id="who">…</span><br>everything here is on this computer</div>
 </nav>
 <main id="main"></main>
-<div id="toast"></div>
+<div id="jobs"></div>
+<div id="toasts"></div>
+<div id="lightbox"><button class="x">Close</button><img alt=""><div class="cap"></div></div>
 <script type="module" src="/static/app.js"></script>
 </body>
 </html>

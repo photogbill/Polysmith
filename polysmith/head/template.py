@@ -64,9 +64,8 @@ def folder(name: str) -> Path:
 
 
 def names() -> list[str]:
-    """The templates the head stages run on. MakeHuman's head loads (template_mh) but the stages still name ICT's parts
-    (its mouth and eye sockets, its two eye shells): it joins this list when they take a template's own parts."""
-    return ["ict"]
+    """The templates the head stages run on: ICT-FaceKit light, and MakeHuman's head (template_mh)."""
+    return ["ict", "makehuman"]
 
 
 LOADABLE = ["ict", "makehuman"]
@@ -196,7 +195,7 @@ def faces_of(t: dict, part_names: list[str]) -> np.ndarray:
     """The triangles whose three corners are all in the named parts."""
     keep = np.zeros(len(t["P"]), bool)
     for nm in part_names:
-        keep[t["parts"][nm]] = True
+        keep[t["parts"].get(nm, np.zeros(0, np.int64))] = True     # a part this template lacks is empty
     return np.nonzero(keep[t["F"]].all(1))[0]
 
 

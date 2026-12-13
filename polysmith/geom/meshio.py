@@ -446,6 +446,97 @@ class Glb:
         if name not in used:
             used.append(name)
 
+    def compact(self) -> int:
+        """Build F: the buffer rebuilt with only the views something still uses (an accessor, an image, a sparse
+        accessor's indices or values): replace_image and new accessors leave the old bytes behind. Returns the bytes
+        saved."""
+        # first the meshes no node shows, then the accessors nothing names any more (dropped morph targets)
+        meshes = self.j.get("meshes", [])
+        shown = {int(n["mesh"]) for n in self.j.get("nodes", []) if "mesh" in n}
+        if meshes and len(shown) < len(meshes):
+            mmap, mk = {}, []
+            for i, m in enumerate(meshes):
+                if i in shown:
+                    mmap[i] = len(mk)
+                    mk.append(m)
+            for n in self.j.get("nodes", []):
+                if "mesh" in n:
+                    n["mesh"] = mmap[int(n["mesh"])]
+            self.j["meshes"] = mk
+        acc = self.j.get("accessors", [])
+        live = set()
+        for m in self.j.get("meshes", []):
+            for prim in m.get("primitives", []):
+                live.update(int(v) for v in prim.get("attributes", {}).values())
+                if "indices" in prim:
+                    live.add(int(prim["indices"]))
+                for t in prim.get("targets", []):
+                    live.update(int(v) for v in t.values())
+        for sk in self.j.get("skins", []):
+            if "inverseBindMatrices" in sk:
+                live.add(int(sk["inverseBindMatrices"]))
+        for an in self.j.get("animations", []):
+            for smp in an.get("samplers", []):
+                live.update((int(smp["input"]), int(smp["output"])))
+        if acc and len(live) < len(acc):
+            amap, kept = {}, []
+            for i, a in enumerate(acc):
+                if i in live:
+                    amap[i] = len(kept)
+                    kept.append(a)
+            for m in self.j.get("meshes", []):
+                for prim in m.get("primitives", []):
+                    prim["attributes"] = {k: amap[int(v)] for k, v in prim.get("attributes", {}).items()}
+                    if "indices" in prim:
+                        prim["indices"] = amap[int(prim["indices"])]
+                    if "targets" in prim:
+                        prim["targets"] = [{k: amap[int(v)] for k, v in t.items()} for t in prim["targets"]]
+            for sk in self.j.get("skins", []):
+                if "inverseBindMatrices" in sk:
+                    sk["inverseBindMatrices"] = amap[int(sk["inverseBindMatrices"])]
+            for an in self.j.get("animations", []):
+                for smp in an.get("samplers", []):
+                    smp["input"], smp["output"] = amap[int(smp["input"])], amap[int(smp["output"])]
+            self.j["accessors"] = kept
+        views = self.j.get("bufferViews", [])
+        used = set()
+        for a in self.j.get("accessors", []):
+            if "bufferView" in a:
+                used.add(a["bufferView"])
+            sp = a.get("sparse")
+            if sp:
+                used.add(sp["indices"]["bufferView"])
+                used.add(sp["values"]["bufferView"])
+        for im in self.j.get("images", []):
+            if "bufferView" in im:
+                used.add(im["bufferView"])
+        before = len(self.bin)
+        new_bin, remap, new_views = bytearray(), {}, []
+        for i, bv in enumerate(views):
+            if i not in used or bv.get("buffer", 0) != 0:
+                continue
+            o = int(bv.get("byteOffset", 0))
+            data = self.bin[o:o + int(bv["byteLength"])]
+            new_bin += b"\x00" * ((4 - len(new_bin) % 4) % 4)
+            nv = dict(bv)
+            nv["byteOffset"] = len(new_bin)
+            new_bin += data
+            remap[i] = len(new_views)
+            new_views.append(nv)
+        for a in self.j.get("accessors", []):
+            if "bufferView" in a:
+                a["bufferView"] = remap[a["bufferView"]]
+            sp = a.get("sparse")
+            if sp:
+                sp["indices"]["bufferView"] = remap[sp["indices"]["bufferView"]]
+                sp["values"]["bufferView"] = remap[sp["values"]["bufferView"]]
+        for im in self.j.get("images", []):
+            if "bufferView" in im:
+                im["bufferView"] = remap[im["bufferView"]]
+        self.j["bufferViews"] = new_views
+        self.bin = new_bin
+        return before - len(new_bin)
+
     def save(self, path) -> Path:
         self._ensure_buffer()
         binb = _pad(self.bin, b"\x00")

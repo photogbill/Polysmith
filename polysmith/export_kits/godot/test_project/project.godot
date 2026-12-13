@@ -1,0 +1,12 @@
+; Polysmith's engine kit, proved alone (block E3 of build F): a project holding nothing but a script that loads the
+; kit from the folder above it and one .glb, and draws the same stills as the gate. finish_test.bat runs it.
+config_version=5
+
+[application]
+
+config/name="Polysmith kit test"
+config/features=PackedStringArray("4.4", "Forward Plus")
+
+[rendering]
+
+renderer/rendering_method="forward_plus"

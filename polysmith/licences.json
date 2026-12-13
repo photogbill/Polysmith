@@ -1,6 +1,6 @@
 {
  "_about": "Polysmith's licence ledger: one entry a tool, model, template or library. commercial_ok is true, false or 'unread'; 'unread' blocks export exactly as false does. read_at is where the licence was read, read_on when. text_file is the saved copy. phases: the build phases (section 12 of docs/BUILD_PLAN.md) that use it; 13 is the research tracks; [] means not used. Not legal advice: a record of what each source says about itself. patent_look: for a method written here from a published idea, the record of a patent search (date, words searched, what turned up), 'not done', or empty for a tool that is used as it is. It is a record of a search, not legal advice.",
- "updated": "2026-12-10",
+ "updated": "2026-12-13",
  "entries": [
   {
    "key": "polysmith",
@@ -106,7 +106,8 @@
     2,
     3,
     4,
-    5
+    5,
+    8
    ],
    "text_file": "docs/licences/godot__LICENSE.txt",
    "patent_look": ""
@@ -371,11 +372,12 @@
    "commercial_ok": true,
    "verdict": "use",
    "conditions": "",
-   "note": "every asset on the pack page is listed CC0, author makehuman_system",
+   "note": "every asset on the pack page is listed CC0, author makehuman_system; its skins (skins/<age>_<group>_<sex>/*_diffuse.png, each .mhmat stating its CC0 release of September 2020) are Phase 8's base layer (read 2026-12-11)",
    "phases": [
     2,
     3,
-    4
+    4,
+    8
    ],
    "text_file": "templates/makehuman/LICENSE.ASSETS.md",
    "patent_look": ""
@@ -1236,7 +1238,8 @@
    "phases": [
     3
    ],
-   "patent_look": "not done (paper from LIGHTSPEED, a company lab: a look is needed before hair.flow to hair.strands is built, Phase 3)"
+   "patent_look": "2026-12-10, by the owner: two general web searches (no patent database queried) turned up no patent or application for this method. A record of a search, not legal advice; no judgement made. A general web search is not a patent database, and a patent application is published about 18 months after it is filed, so applications from the last 18 months cannot be seen by anyone. Polysmith's hair.flow to hair.strands are written from the older published pieces (orientation fields and strand tracing, 2004 and 2013 onward; the structure tensor, 1987), with this paper as the outline; see polysmith_hair_field and polysmith_hair_strands for the searches on those pieces.",
+   "ledger_change": "patent look recorded 2026-12-11 (Phase 3)"
   },
   {
    "key": "strands2cards",
@@ -1527,7 +1530,8 @@
    "conditions": "",
    "note": "",
    "phases": [
-    2
+    2,
+    8
    ],
    "text_file": "docs/licences/digital_human__LICENSE.md",
    "patent_look": ""
@@ -1544,7 +1548,8 @@
    "conditions": "",
    "note": "",
    "phases": [
-    2
+    2,
+    8
    ],
    "text_file": "docs/licences/human_shaders__LICENSE",
    "patent_look": ""
@@ -1663,7 +1668,8 @@
    "conditions": "",
    "note": "",
    "phases": [
-    2
+    2,
+    8
    ],
    "patent_look": "",
    "text_file": "docs/licences/marigold__LICENSE.txt",
@@ -1681,7 +1687,8 @@
    "conditions": "the licence's use restrictions travel with the weights and with any derivative; a copy of the licence goes with a copy of the weights",
    "note": "the card links the licence text at huggingface.co/stabilityai/stable-diffusion-2 (LICENSE-MODEL), which answers 401 (needs a Hugging Face sign-in) as of 2026-12-10. The Marigold repository's own copy, github.com/prs-eth/Marigold LICENSE-MODEL.txt ('OpenRAIL++-M License, Copyright (c) 2023-2025 PRS, ETH Zurich'), is saved; in that copy Attachment A (Use Restrictions) reads only '[insert use restrictions]'. Recorded as found; no judgement made.",
    "phases": [
-    2
+    2,
+    8
    ],
    "patent_look": "",
    "ledger_change": "licence re-read on the model card 2026-12-10",
@@ -1699,7 +1706,8 @@
    "conditions": "as Marigold IID Appearance",
    "note": "the card links the licence text at huggingface.co/stabilityai/stable-diffusion-2 (LICENSE-MODEL), which answers 401 (needs a Hugging Face sign-in) as of 2026-12-10. The Marigold repository's own copy, github.com/prs-eth/Marigold LICENSE-MODEL.txt ('OpenRAIL++-M License, Copyright (c) 2023-2025 PRS, ETH Zurich'), is saved; in that copy Attachment A (Use Restrictions) reads only '[insert use restrictions]'. Recorded as found; no judgement made.",
    "phases": [
-    2
+    2,
+    8
    ],
    "patent_look": "",
    "ledger_change": "was unread; read 2026-12-10",
@@ -1819,7 +1827,7 @@
    "commercial_ok": true,
    "verdict": "use (the library, built here without the FBX SDK)",
    "conditions": "the BSD notice travels with copies of the library; the command-line build links the Autodesk FBX SDK, so build the library instead or read Autodesk's terms first",
-   "note": "third-party list saved as docs/licences/dem_bones__3RDPARTYLICENSES.md",
+   "note": "third-party list saved as docs/licences/dem_bones__3RDPARTYLICENSES.md; built 2026-12-11 as a library only through Polysmith's C interface (polysmith/body/native/dembones_c.cpp; build_dembones.bat), at commit 09b899b4158e. Its own start (LBG clustering) left a real walk's weights rigid (42 mm error); Polysmith passes its own start (body/dembones.py), 10.8 mm",
    "phases": [
     4
    ],
@@ -1850,15 +1858,15 @@
    "role": "helper bones, their weights and a driving rule from pose examples",
    "licence": "paper",
    "read_at": "ipsj.ixsq.nii.ac.jp (IPSJ-JNL5611009)",
-   "read_on": "2026-12-10 (from the research ledger)",
+   "read_on": "2026-12-11",
    "commercial_ok": false,
    "verdict": "reference; written here (body.correctives)",
    "conditions": "",
-   "note": "",
+   "note": "written here as polysmith_correctives (from the abstract; the paper's PDF host refused this session's reader). This row stays a reference: the method's own entry is polysmith_correctives",
    "phases": [
     4
    ],
-   "patent_look": "not done",
+   "patent_look": "2026-12-11, through a general web search engine (no patent database was queried directly). Words: 'Mukai \"helper bone\" example-based rigging patent Square Enix'; 'patent helper bones skin deformation example poses regression'. Turned up: the paper (IPSJ, I3D), a later paper on low-rank helper bone controllers, Mukai's KAKEN report (Tokyo Metropolitan University), Wang et al. 2007 (rotational regression, MIT), and patents on pose-space deformation and skinning (US 10,950,024; 11,670,032; 12,154,295; 11,669,726) that do not name helper bones in what was shown. No patent on helper bones from examples appeared. Claims not read; no judgement made.",
    "ledger_change": "new row from the research ledger's section 8a (second pass)"
   },
   {
@@ -2078,6 +2086,23 @@
    "ledger_change": "new in Phase 2"
   },
   {
+   "key": "polysmith_head_under_hair",
+   "name": "head.fit, build 2d: the hair's outer surface measured along each scalp vertex's normal, and the skull drawn in smoothly under it above a floor of plausible skull",
+   "role": "head.fit (stages H3, H4): the skull kept under the generated hair (D1 the measure, D2 the draw-in)",
+   "licence": "ours (GPL-3.0-or-later), written here from published ideas; no code taken",
+   "read_at": "Moller and Trumbore 1997, 'Fast, minimum storage ray-triangle intersection' (Journal of Graphics Tools); Sorkine et al. 2004, 'Laplacian surface editing' (the wrap's own smoothness term, read for polysmith_head_fit)",
+   "read_on": "2026-12-11",
+   "commercial_ok": true,
+   "verdict": "written here (polysmith/head/under_hair.py)",
+   "conditions": "",
+   "note": "the hair surface is the hair lane's split of the target (read only), else the fit's own colour mask",
+   "phases": [
+    2
+   ],
+   "patent_look": "2026-12-11, through a general web search engine; no patent database was queried directly. A record of a search, not legal advice; no judgement made. Still to do: a search of a patent database. Words: \"patent fit head template skull under hair mesh shrink inside hair surface\". Turned up: a phone AR head-mesh product page, a cranial-reconstruction poster (a bald template under scanned hair, Florida State University), and patents on physical wigs and hair-piece templates (US 7,483,763; US 11,026,459; US 10,750,809). No patent on fitting a mesh skull under a generated hair surface appeared.",
+   "ledger_change": "new in build 2d"
+  },
+  {
    "key": "polysmith_head_bake",
    "name": "head.bake: a picture projected onto a template's UVs by facing weight, filled from a target's texture by nearest surface point; fine relief from the target along the normal, as a normal map",
    "role": "head.bake (stage H5)",
@@ -2212,6 +2237,1198 @@
    ],
    "patent_look": "",
    "ledger_change": "new in Phase 5"
+  },
+  {
+   "key": "polysmith_hair_split",
+   "name": "hair.split: the hair is the likeness target's surface outside the wrapped template head, by distance and colour; the largest piece kept, its edge tucked under the scalp",
+   "role": "hair.split (R1)",
+   "licence": "ours (GPL-3.0-or-later), written here from published ideas; no code taken",
+   "read_at": "arxiv.org/abs/2608.13679 (the hair mesh: bust subtracted, largest connected piece); the colour rule is head.fit's own skin model (polysmith_head_fit)",
+   "read_on": "2026-12-11",
+   "commercial_ok": true,
+   "verdict": "written here (polysmith/hair/split.py)",
+   "conditions": "",
+   "note": "ordinary mesh labelling; build 3c: below the jaw each piece of hair is judged whole by its lightness against the skull hair's and its texture grain (lightness spread over 5 texels): ours",
+   "phases": [
+    3
+   ],
+   "patent_look": "",
+   "ledger_change": "new in Phase 3"
+  },
+  {
+   "key": "polysmith_hair_shell",
+   "name": "hair.shell: Taubin smoothing, quadric decimation to a triangle budget, the colour carried, the flow direction per vertex written as tangents for the engine's anisotropic sheen",
+   "role": "hair.shell (R2)",
+   "licence": "ours (GPL-3.0-or-later), written here from published ideas; no code taken",
+   "read_at": "Taubin 1995, 'A signal processing approach to fair surface design' (SIGGRAPH 95); Garland and Heckbert 1997, quadric error (as polysmith_head_lod); Kajiya and Kay 1989 (hair highlights run across the strand); Rossignac and Borrel 1993, 'Multi-resolution 3D approximations for rendering complex scenes' (vertex clustering on a grid, used where edge collapse stalls)",
+   "read_on": "2026-12-11",
+   "commercial_ok": true,
+   "verdict": "written here (polysmith/hair/shell.py)",
+   "conditions": "",
+   "note": "Taubin's paper came from IBM; the two-weight Laplacian filter has been textbook practice since 1995; build 3c (C3): the crown sheet's height is the hair's outer surface found by marching out along each scalp vertex's normal (was the distance to the nearest hair, which could lie under the scalp); 'patches' keeps the smooth generated crown: ours",
+   "phases": [
+    3
+   ],
+   "patent_look": "Taubin 1995 and Garland-Heckbert 1997: not searched (textbook methods). Vertex clustering: one web search 2026-12-11 found IBM's US 5,448,686 (Borrel and Rossignac, application 07/816,687 filed early 1992), the method of the 1993 paper; a patent filed in 1992 has expired. A web search is not a patent database.",
+   "ledger_change": "new in Phase 3"
+  },
+  {
+   "key": "polysmith_hair_flow",
+   "name": "hair.flow: the direction hair runs in each of six renders, by a structure tensor (gradient outer products smoothed by a Gaussian; the strand runs along the eigenvector of the smaller eigenvalue; coherence is the confidence)",
+   "role": "hair.flow (R3)",
+   "licence": "ours (GPL-3.0-or-later), written here from published ideas; no code taken",
+   "read_at": "Bigün and Granlund 1987, 'Optimal orientation detection of linear symmetry' (ICCV 1987, Linköping), as taught in Linköping's TSBB15 lecture 3 (cvl.isy.liu.se); Paris, Briceño and Sillion 2004, 'Capture of hair geometry from multiple images' (INRIA; people.csail.mit.edu/sparis/publi/2004/siggraph)",
+   "read_on": "2026-12-11",
+   "commercial_ok": true,
+   "verdict": "written here (polysmith/hair/flow.py)",
+   "conditions": "",
+   "note": "the second source ('strands made clear') is a picture edit on the picture.edit ability: FLUX.2 [klein] 4B (flux2_klein_4b), its text encoder (qwen3_4b) and VAE (flux2_vae), as O15 uses them",
+   "phases": [
+    3
+   ],
+   "patent_look": "not done: a 1987 university method, textbook since",
+   "ledger_change": "new in Phase 3"
+  },
+  {
+   "key": "polysmith_hair_field",
+   "name": "hair.field: per-pixel directions cast onto the hair surface along each camera ray, averaged per vertex without sign (as d d^T), unseen parts filled smoothly, signs given by rule (out of the scalp, with gravity, toward a tie), the volume filled on a point graph cut along the parting",
+   "role": "hair.field (R5)",
+   "licence": "ours (GPL-3.0-or-later), written here from published ideas; no code taken",
+   "read_at": "arxiv.org/abs/2608.13679 (the outline of the three passes); Paris et al. 2004 (orientation lifted from pictures); Luo, Li and Rusinkiewicz 2013, 'Structure-aware hair capture' (Princeton; ILM/USC; gfx.cs.princeton.edu/pubs/Luo_2013_SHC); Luo et al. 2012, 'Multi-view hair capture using orientation fields' (CVPR)",
+   "read_on": "2026-12-11",
+   "commercial_ok": true,
+   "verdict": "written here (polysmith/hair/field.py)",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    3
+   ],
+   "patent_look": "2026-12-11, through a general web search engine; no patent database was queried directly. A record of a search, not legal advice; no judgement made. A general web search is not a patent database, and a patent application is published about 18 months after it is filed, so applications from the last 18 months cannot be seen by anyone. Words: \"patent hair strand growing orientation field scalp tracing 3D hair model from images\"; \"US9792725 Method for image and video virtual hairstyle modeling assignee\". Turned up: US 9,792,725 B2, 'Method for image and video virtual hairstyle modeling' (application 14/536,571, published as US 2015/0054825 A1, inventors Weng Yanlin et al., Chinese priority CN 201310047151.8 of 2013-02-02); its claim 1, as shown on the USPTO page, is a method for *single view* image and video hairstyle modeling (a hairstyle region segmented with a paint tool, a single-view orientation field with its ambiguity solved, a static strand model, video tracking, export). Also US 9,367,940 B2, 'Method for single-view hair modeling and portrait editing'. Claims not read in full; no judgement made: the owner decides. Also seen, unread: a 2023 application 'Method and apparatus of hair processing for virtual object' (Chinese priority 2022). The papers in read_at (2004, 2012, 2013) and the method's 2026 paper turned up as published work.",
+   "ledger_change": "new in Phase 3"
+  },
+  {
+   "key": "polysmith_hair_strands",
+   "name": "hair.strands: strands seeded on the scalp and stepped along the field to the hair's edge, then seeded again wherever no strand passes and traced both ways",
+   "role": "hair.strands (R6)",
+   "licence": "ours (GPL-3.0-or-later), written here from published ideas; no code taken",
+   "read_at": "Paris et al. 2004 and Luo et al. 2013 (strands grown from the scalp along an orientation field, kept inside the hair volume); arxiv.org/abs/2608.13679 (the second seeding where no strand passes)",
+   "read_on": "2026-12-11",
+   "commercial_ok": true,
+   "verdict": "written here (polysmith/hair/strands.py); Blender hair curves by blender/hair_curves.py",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    3
+   ],
+   "patent_look": "2026-12-11: the search recorded on polysmith_hair_field (the patents found there claim single-view image methods that also grow strands)",
+   "ledger_change": "new in Phase 3"
+  },
+  {
+   "key": "polysmith_hair_cards",
+   "name": "hair.cards: strands clustered by shape, one strip along each cluster's middle strand as wide as the cluster and turned to face out, crossed strips where thick, a cap on the scalp; each cluster's strands drawn into its strip's texture; the textures clustered again so strips share them; one atlas",
+   "role": "hair.cards (R7)",
+   "licence": "ours (GPL-3.0-or-later), written here from published ideas; no code taken",
+   "read_at": "Koh and Huang 2001, 'A simple physics model to animate human hair modeled in 2D strips in real time' (National University of Singapore); Ward et al. 2007, 'A survey on hair modeling: styling, simulation, and rendering' (IEEE TVCG); DiffHairCard, arxiv.org/abs/2505.18805 (read as reference, no code); Strands2Cards (no licence: nothing copied); SideFX's Houdini hair-card page (sidefx.com/docs/houdini/fur/haircards.html)",
+   "read_on": "2026-12-11",
+   "commercial_ok": true,
+   "verdict": "written here (polysmith/hair/cards.py)",
+   "conditions": "",
+   "note": "the GPL card add-ons were not opened; build 3c (C7): each strand's wave measured along it (its sideways departure from its own smoothed path, the strongest frequency's amplitude, period and phase), clusters keep strands of like phase together, and a wavy clump's strip follows its medoid strand with more segments: ours",
+   "phases": [
+    3
+   ],
+   "patent_look": "2026-12-11, through a general web search engine; no patent database was queried directly. A record of a search, not legal advice; no judgement made. A general web search is not a patent database, and a patent application is published about 18 months after it is filed, so applications from the last 18 months cannot be seen by anyone. Words: \"patent hair cards generation from strands clustering polygon strips texture atlas real-time hair\". Turned up: DiffHairCard (arXiv 2505.18805), Strands2Cards (SIGGRAPH Asia 2025), CGHair (arXiv 2604.03716), HairCS (arXiv 2609.16465) and SideFX's documented card tool; no patent or application appeared.",
+   "ledger_change": "new in Phase 3"
+  },
+  {
+   "key": "polysmith_hair_bones",
+   "name": "hair.bones: a few bone chains down the hair (one per group of strands by where their roots are), shell and strips weighted to them along the chain, head, neck and shoulder colliders listed for the engine's spring bones",
+   "role": "hair.bones (R8)",
+   "licence": "ours (GPL-3.0-or-later), written here from published ideas; no code taken",
+   "read_at": "Godot's SpringBoneSimulator3D documentation (docs.godotengine.org, 4.4 and later); ordinary chain rigging",
+   "read_on": "2026-12-11",
+   "commercial_ok": true,
+   "verdict": "written here (polysmith/hair/bones.py)",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    3
+   ],
+   "patent_look": "",
+   "ledger_change": "new in Phase 3"
+  },
+  {
+   "key": "polysmith_hair_fallback",
+   "name": "hair.fallback: a ready hairstyle scaled and moved onto the scalp, pushed out of the skull, recoloured",
+   "role": "hair.fallback (R9)",
+   "licence": "ours (GPL-3.0-or-later), written here from published ideas; no code taken",
+   "read_at": "ordinary fitting: a similarity on the skull's bounds, each vertex pushed outside the skull by its nearest point",
+   "read_on": "2026-12-11",
+   "commercial_ok": true,
+   "verdict": "written here (polysmith/hair/fallback.py)",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    3
+   ],
+   "patent_look": "",
+   "ledger_change": "new in Phase 3"
+  },
+  {
+   "key": "polysmith_hair_likeness",
+   "name": "hair.gate's likeness (build 3b, L1): the hair's outline against its target's from six cameras (agreement within 2 pixels), mean colour per view, and how crumpled the shell is over the crown",
+   "role": "hair.gate (R10, build 3b)",
+   "licence": "ours (GPL-3.0-or-later), written here; no code taken",
+   "read_at": "written from first principles: silhouette agreement with a pixel tolerance and normal deviation are textbook measures; scipy.ndimage.binary_dilation (BSD-3-Clause, already in the ledger as scipy)",
+   "read_on": "2026-12-11",
+   "commercial_ok": true,
+   "verdict": "written here (polysmith/hair/likeness.py)",
+   "conditions": "",
+   "note": "also the crown sheet of hair.shell (L2) and the strip width limit and density feathering of hair.cards (L3): our own, under polysmith_hair_shell and polysmith_hair_cards",
+   "phases": [
+    3
+   ],
+   "patent_look": "not done: generic image comparison and mesh normal measures; no search made",
+   "ledger_change": "new in build 3b"
+  },
+  {
+   "key": "mh_rig_default",
+   "name": "MakeHuman default rig and weights (MPFB2's src/mpfb/data/rigs/standard/rig.default.json and weights.default.json, commit 3dd4b202ab5c)",
+   "role": "the template hand's finger bones and their tested weights (hands.graft)",
+   "licence": "CC0 1.0",
+   "read_at": "github.com/makehumancommunity/mpfb2 LICENSE.md (part C: 'Rigs, poses and expressions' and 'JSON data with mesh information' are assets released CC0); weights.default.json's own \"license\": \"CC0\"",
+   "read_on": "2026-12-11",
+   "commercial_ok": true,
+   "verdict": "use",
+   "conditions": "",
+   "note": "fetched pinned with size and SHA-256 by templates/makehuman_hand/SOURCE.json; the base mesh itself is mh_base_mesh",
+   "phases": [
+    4
+   ],
+   "text_file": "templates/makehuman_hand/LICENSE.ASSETS.md",
+   "patent_look": ""
+  },
+  {
+   "key": "eigen",
+   "name": "Eigen 3.4.0 (headers)",
+   "role": "linear algebra under the Dem Bones library (build_dembones.bat compiles it in; nothing of it ships in Polysmith's repository)",
+   "licence": "MPL-2.0",
+   "read_at": "Dem Bones' 3RDPARTYLICENSES.md (Eigen, MPL-2.0); eigen.tuxfamily.org",
+   "read_on": "2026-12-11",
+   "commercial_ok": true,
+   "verdict": "use",
+   "conditions": "MPL-2.0 is per file: Eigen's own files, if ever shipped, carry their licence and their source stays available",
+   "note": "fetched by build_dembones.bat from gitlab.com/libeigen/eigen (3.4.0), hash-checked",
+   "phases": [
+    4
+   ],
+   "patent_look": ""
+  },
+  {
+   "key": "polysmith_hand_graft",
+   "name": "hands.find / hands.graft / hands.skin: wrists from the skeleton (or the narrowest arm section), the body cut past the wrist, a template hand placed by a similarity on wrist, knuckles and thumb base and each finger bone turned onto the body's by the template's own skinning, its open edge shaped to the body's section angle by angle and bridged, its weights renamed and eased into the forearm's; the skin re-toned to the body's",
+   "role": "hands N1 to N3",
+   "licence": "ours (GPL-3.0-or-later); no code taken",
+   "read_at": "Umeyama 1991 (similarity from point pairs); standard mesh cutting and loop bridging",
+   "read_on": "2026-12-11",
+   "commercial_ok": true,
+   "verdict": "written here (polysmith/hands/graft.py)",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    4
+   ],
+   "patent_look": "not a method from a company's lab (standard cutting, bridging and a similarity fit); none needed under section 11"
+  },
+  {
+   "key": "polysmith_finger_poses",
+   "name": "hands.poses: finger poses by rule (curl per finger bone from straight, spread from the middle finger, the thumb across the palm), axes from the body's own skeleton",
+   "role": "hands N4, body.motions' finger layer",
+   "licence": "ours (GPL-3.0-or-later)",
+   "read_at": "",
+   "read_on": "2026-12-11",
+   "commercial_ok": true,
+   "verdict": "written here (polysmith/hands/poses.py)",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    4
+   ],
+   "patent_look": "not a method from a company's lab; none needed"
+  },
+  {
+   "key": "polysmith_body_weights",
+   "name": "body.weights: template parts held, a harmonic band between them and the rest, light Laplacian smoothing; match and fill for any other surface",
+   "role": "B4, B5",
+   "licence": "ours (GPL-3.0-or-later); no code taken",
+   "read_at": "Abdrashitov et al. 2023 (robust_skin_weights_transfer) for match and fill",
+   "read_on": "2026-12-11",
+   "commercial_ok": true,
+   "verdict": "written here (polysmith/body/weights.py)",
+   "conditions": "",
+   "note": "the head's own weights stay head.join's (polysmith/head/join.py); this is the general form for any surface",
+   "phases": [
+    4
+   ],
+   "patent_look": "match and fill: see robust_skin_weights_transfer; the band and smoothing are standard"
+  },
+  {
+   "key": "polysmith_pis_refine",
+   "name": "body.weights refine: pose-interpolation smoothness, written here from the PIS paper's abstract (Yin, Lei and Liu; arXiv 2612.10443, NeurIPS 2026): for pairs of random poses, the skin at the rotational midpoint pulled to the average of the two posed skins, per vertex, convex, held near the given weights",
+   "role": "B5 (optional, off by default)",
+   "licence": "ours (GPL-3.0-or-later); written from the abstract only (the full paper was not read)",
+   "read_at": "arxiv.org/abs/2612.10443 (abstract); neurips.cc/virtual/2026/poster/151265",
+   "read_on": "2026-12-11",
+   "commercial_ok": "unread",
+   "verdict": "built, off by default: its patent look found two granted patents on weight optimisation by sampling skeletal poses whose claims are unread",
+   "conditions": "",
+   "note": "refine: true marks the stage with this key, which blocks export until the claims are read and this entry is changed",
+   "phases": [
+    4
+   ],
+   "patent_look": "2026-12-11, through a general web search engine (no patent database was queried directly). Words: 'patent skinning weight refinement midpoint pose interpolation smoothness linear blend skinning'. Turned up: the PIS paper's NeurIPS 2026 page; US 10,061,871 'Linear blend skinning weight optimization utilizing skeletal pose sampling' and US 9,928,663 'Skeletal joint optimization for linear blend skinning deformations utilizing skeletal pose sampling' (assignee not read); SkinCells (arXiv 2506.14714). Claims not read; no judgement made."
+  },
+  {
+   "key": "polysmith_correctives",
+   "name": "body.correctives: twist bones (a share of the driver's twist) and helper bones fitted from examples (dual-quaternion skinning as the shapes wanted; helpers' rigid transformations by Procrustes and their weights by convex least squares in turn; each helper's motion a ridge regression on the joint's rotation vector), written here from Mukai's abstract",
+   "role": "B5b",
+   "licence": "ours (GPL-3.0-or-later); no code taken",
+   "read_at": "Mukai 2015, 'Example-based rigging of helper bones for linear blend skinning' (IPSJ Journal 56(11), and I3D 2015): abstract only (the paper's own host refused this session's reader); dual-quaternion skinning after Kavan et al. 2007",
+   "read_on": "2026-12-11",
+   "commercial_ok": true,
+   "verdict": "written here (polysmith/body/correctives.py)",
+   "conditions": "",
+   "note": "the paper entry stays mukai_helper_bones (reference)",
+   "phases": [
+    4
+   ],
+   "patent_look": "2026-12-11, through a general web search engine (no patent database was queried directly). Words: 'Mukai \"helper bone\" example-based rigging patent Square Enix'; 'patent helper bones skin deformation example poses regression'. Turned up: the paper (IPSJ, I3D), a later paper on low-rank helper bone controllers, Mukai's KAKEN report (Tokyo Metropolitan University), Wang et al. 2007 (rotational regression, MIT), and patents on pose-space deformation and skinning (US 10,950,024; 11,670,032; 12,154,295; 11,669,726) that do not name helper bones in what was shown. No patent on helper bones from examples appeared. Claims not read; no judgement made."
+  },
+  {
+   "key": "polysmith_cloth_chains",
+   "name": "body.bones: cloth chains down a garment region, weights along the chain, the sway resource for the engine's spring bones",
+   "role": "B6",
+   "licence": "ours (GPL-3.0-or-later)",
+   "read_at": "",
+   "read_on": "2026-12-11",
+   "commercial_ok": true,
+   "verdict": "written here (polysmith/ops_body.py)",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    4
+   ],
+   "patent_look": "standard practice; none needed"
+  },
+  {
+   "key": "polysmith_bake_sim",
+   "name": "body.bake_sim: a garment simulated in Blender over one motion, decomposed by Dem Bones from Polysmith's own start (vertices grouped by their paths, each group's rigid motion), the bones put under the hips with their tracks; other motions' cloth bones fitted with the weights held",
+   "role": "B6b",
+   "licence": "ours (GPL-3.0-or-later); calls Blender and Dem Bones",
+   "read_at": "",
+   "read_on": "2026-12-11",
+   "commercial_ok": true,
+   "verdict": "written here (polysmith/body/bake_sim.py, blender/body_cloth_sim.py)",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    4
+   ],
+   "patent_look": "Dem Bones' own: see dem_bones"
+  },
+  {
+   "key": "rigger_other",
+   "name": "a rigger not in this ledger",
+   "role": "body.rig route file with a rigger the ledger does not know",
+   "licence": "unread",
+   "read_at": "",
+   "read_on": "",
+   "commercial_ok": "unread",
+   "verdict": "unread",
+   "conditions": "",
+   "note": "blocks export until the rigger is given its own entry (as upscale_model_other does for upscale models)",
+   "phases": [
+    4
+   ],
+   "patent_look": ""
+  },
+  {
+   "key": "polysmith_body_takein",
+   "name": "the body at take-in (build 4b): its proportions measured as it arrives (build 2b's shares, the shoulder tops' share of stature, the neck judged by a true-size head's chin) and its hair's cover of the neck and shoulders; the neck and shoulders brought into range by moving joints at rest (the skin carried by its own weights, inverse bind matrices made again, translation tracks shifted); what is left over (the hair's colour after a join, an edge's stretch, weights reaching across the skeleton); roughness by region by rule",
+   "role": "4b T1-T5",
+   "licence": "ours (GPL-3.0-or-later); no code taken",
+   "read_at": "no paper: linear blend skinning and the glTF 2.0 specification's skins (inverse bind matrices, animation channels), read at their source for build 2; the proportions' shares are build 2b's (polysmith/body/proportions.py) and the acromion's height of an adult (about 0.82 of stature) is common anthropometry",
+   "read_on": "2026-12-11",
+   "commercial_ok": true,
+   "verdict": "written here (polysmith/body/takein.py, polysmith/ops_body.py body.proportions and body.roughness)",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    4
+   ],
+   "patent_look": "none made: moving a joint at rest and re-binding is the ordinary editing of a skeleton in every 3D package; the measures are arithmetic on the file"
+  },
+  {
+   "key": "opendelight",
+   "name": "OpenDelight (SIGGRAPH 2026, arXiv 2605.05636), code",
+   "role": "a network that takes the light off facial skin: K4's first model route for the face",
+   "licence": "GPL-3.0 (the repository's About and LICENSE link)",
+   "read_at": "github.com/yxuhan/OpenDelight (README, doc/ENV.md, doc/TEST.md, test.py; stored copies of 2026-09-30 to 2026-11-22, as the fetch service served them)",
+   "read_on": "2026-12-11",
+   "commercial_ok": true,
+   "verdict": "use (the code); it runs outside Polysmith's environment (it needs PyTorch), by a command the owner names",
+   "conditions": "GPL-3.0: Polysmith is GPL-3.0-or-later, so its code may be read and reused here; a copy passed on carries the GPL",
+   "note": "Inference (test.py) loads pretrained/opendelight/base_delight_network.pth and unet_enhancer.pth, aligns the face itself (ibug RetinaFace resnet50 and FAN 2dfan2_alt), mattes it (a run_matting.py step; doc/ENV.md names DAViD's foreground segmentation model) and masks skin with facer's farl/lapa/448 parser; aligned 512 x 512, results written aligned. Each of those has its own entry. The repository's own GPL does not name the trained model.",
+   "phases": [
+    8
+   ],
+   "patent_look": "not done: a university paper with GPL code; no company lab named on the pages read",
+   "ledger_change": "new in Phase 8 (K1)"
+  },
+  {
+   "key": "opendelight_model",
+   "name": "OpenDelight's trained model (base_delight_network.pth, unet_enhancer.pth)",
+   "role": "K4's model route for the face",
+   "licence": "none stated: kept on Google Drive (a file link in doc/TEST.md); neither doc/TEST.md nor the README states terms for it. doc/TEST.md says it was trained on the FaceOLAT dataset and the authors' private Light Stage scans; FaceOLAT is stated 'available for academic research purposes only' (github.com/prraoo/FaceOLAT README)",
+   "read_at": "github.com/yxuhan/OpenDelight doc/TEST.md · github.com/prraoo/FaceOLAT",
+   "read_on": "2026-12-11",
+   "commercial_ok": "unread",
+   "verdict": "unread: no licence is stated where the model is kept; blocks export until its authors state one (or the owner rules)",
+   "conditions": "",
+   "note": "The owner's rule is to go by each tool's stated licence and not the data behind it; here nothing is stated for the model itself, so it stays as UltraTex's weights do (unread). An asset marked test only may try it.",
+   "phases": [
+    8
+   ],
+   "patent_look": "",
+   "ledger_change": "new in Phase 8 (K1)"
+  },
+  {
+   "key": "mae_vit_base",
+   "name": "MAE pretrained ViT-Base (Meta), mae_pretrain_vit_base.pth",
+   "role": "named by OpenDelight's doc/ENV.md as a download (pretrained/mae)",
+   "licence": "CC-BY-NC 4.0 (the repository: 'This project is under the CC-BY-NC 4.0 license'); the checkpoint's page states nothing of its own",
+   "read_at": "github.com/facebookresearch/mae (stored copy 2026-11-19)",
+   "read_on": "2026-12-11",
+   "commercial_ok": false,
+   "verdict": "no (non-commercial); test.py names no MAE file at inference, so it appears to be for training",
+   "conditions": "",
+   "note": "if OpenDelight's runner needs it at inference, the model route cannot be used for a game",
+   "phases": [
+    8
+   ],
+   "patent_look": "",
+   "ledger_change": "new in Phase 8 (K1)"
+  },
+  {
+   "key": "david_models",
+   "name": "DAViD (Microsoft) models, foreground segmentation vitl16_384 (ONNX)",
+   "role": "OpenDelight's matting step",
+   "licence": "MIT ('DAViD models and runtime code are licensed under the MIT License'); the SynthHuman dataset CDLA-2.0",
+   "read_at": "github.com/microsoft/DAViD (stored copy 2026-10-10)",
+   "read_on": "2026-12-11",
+   "commercial_ok": true,
+   "verdict": "use",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    8
+   ],
+   "patent_look": "",
+   "ledger_change": "new in Phase 8 (K1)"
+  },
+  {
+   "key": "facer",
+   "name": "facer (FacePerceiver), code; its face parser farl/lapa/448",
+   "role": "OpenDelight's skin mask",
+   "licence": "code MIT; the pretrained parsers' terms not stated on the repository page (downloaded automatically)",
+   "read_at": "github.com/FacePerceiver/facer (stored copy 2026-09-19)",
+   "read_on": "2026-12-11",
+   "commercial_ok": "unread",
+   "verdict": "code use; the parser's weights unread",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    8
+   ],
+   "patent_look": "",
+   "ledger_change": "new in Phase 8 (K1)"
+  },
+  {
+   "key": "ibug_face_alignment",
+   "name": "ibug face_alignment (FAN 2dfan2_alt) and face_detection (RetinaFace resnet50)",
+   "role": "OpenDelight's face alignment",
+   "licence": "face_alignment: no licence stated on the repository page for the code or the weights; face_detection: not read (the fetch service's limit, twice)",
+   "read_at": "github.com/hhj1897/face_alignment · github.com/hhj1897/face_detection",
+   "read_on": "2026-12-11",
+   "commercial_ok": "unread",
+   "verdict": "unread",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    8
+   ],
+   "patent_look": "",
+   "ledger_change": "new in Phase 8 (K1)"
+  },
+  {
+   "key": "facial_microstructure_2025",
+   "name": "Facial Microscopic Structures Synthesis from a Single Unconstrained Image (SIGGRAPH 2025)",
+   "role": "K13: pores and fine wrinkles as a model with a few numbers, fitted to a patch of the picture's skin",
+   "licence": "paper; no code found",
+   "read_at": "the plan's K1 search of 2026-12-11",
+   "read_on": "2026-12-11",
+   "commercial_ok": false,
+   "verdict": "reference; written here in build 8c (K13)",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    8
+   ],
+   "patent_look": "to do before K13 is built (build 8c)",
+   "ledger_change": "new in Phase 8 (K1)"
+  },
+  {
+   "key": "facial_maps_sr_2611_21890",
+   "name": "Domain-Tuned Diffusion Super-Resolution for 4K Facial Asset Maps (arXiv 2611.21890)",
+   "role": "section 13's 4K track: 1K face maps to 4K",
+   "licence": "paper; no code found",
+   "read_at": "the plan's K1 search of 2026-12-11",
+   "read_on": "2026-12-11",
+   "commercial_ok": false,
+   "verdict": "reference (the recipe, once there are maps to tune on)",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    8
+   ],
+   "patent_look": "",
+   "ledger_change": "new in Phase 8 (K1)"
+  },
+  {
+   "key": "skin_pigment_papers",
+   "name": "S3-Face (CVPR 2025); skin colour as melanin and blood (Tsumura and others 2003; Jimenez and others 2010)",
+   "role": "K8: the colour split into melanin and blood",
+   "licence": "papers; S3-Face's code unread",
+   "read_at": "the plan's K1 search of 2026-12-11",
+   "read_on": "2026-12-11",
+   "commercial_ok": false,
+   "verdict": "reference; written here in build 8b (K8)",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    8
+   ],
+   "patent_look": "to do before K8 is built (Jimenez 2010 came out of a company lab)",
+   "ledger_change": "new in Phase 8 (K1)"
+  },
+  {
+   "key": "uv_completion_papers",
+   "name": "FreeUV (CVPR 2025); Relightify (2023)",
+   "role": "K9: a face sheet's unseen part filled by a picture model working in the sheet",
+   "licence": "papers; their code and the head models they rest on unread",
+   "read_at": "the plan's K1 search of 2026-12-11",
+   "read_on": "2026-12-11",
+   "commercial_ok": false,
+   "verdict": "reference: the idea, on Polysmith's own edit ability (build 8b)",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    8
+   ],
+   "patent_look": "to do before K9's second route is built",
+   "ledger_change": "new in Phase 8 (K1)"
+  },
+  {
+   "key": "skin_render_2611_14451",
+   "name": "A Lightweight Differentiable Method for Real-Time Skin Rendering (arXiv 2611.14451)",
+   "role": "K16: the scattering numbers a game's skin shader wants",
+   "licence": "paper",
+   "read_at": "the plan's K1 search of 2026-12-11",
+   "read_on": "2026-12-11",
+   "commercial_ok": false,
+   "verdict": "reference",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    8
+   ],
+   "patent_look": "",
+   "ledger_change": "new in Phase 8 (K1)"
+  },
+  {
+   "key": "uvapm",
+   "name": "UVAPM (MVIC-DAI)",
+   "role": "a face's colour sheet from one picture",
+   "licence": "MIT stated; rests on several other models, each unread",
+   "read_at": "github.com/MVIC-DAI/UVAPM (the plan's K1 search)",
+   "read_on": "2026-12-11",
+   "commercial_ok": "unread",
+   "verdict": "reference only",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    8
+   ],
+   "patent_look": "",
+   "ledger_change": "new in Phase 8 (K1)"
+  },
+  {
+   "key": "wrinkle_maps_by_shape",
+   "name": "Wrinkle maps blended by shape (Jimenez and others 2011, and after); US 12,367,635 (Electronic Arts), 'Skin microstructure texture filtering for runtime facial animations'",
+   "role": "K14's method (wrinkles that move); K13's region pores",
+   "licence": "papers; a granted patent",
+   "read_at": "patents.google.com/patent/US12367635 · patents.justia.com/patent/12367635 (search 2026-12-11)",
+   "read_on": "2026-12-11",
+   "commercial_ok": true,
+   "verdict": "written here in build 8c (K13, K14); the owner decided 2026-12-11 that K13 and K14 are built as planned",
+   "conditions": "",
+   "note": "The patent's abstract, as listed: tiled microstructure filtered at runtime by precomputed one-dimensional filters at several axis angles and strengths, chosen per pixel as the skin stretches or compresses. Claims unread. Recorded, not judged.",
+   "phases": [
+    8
+   ],
+   "patent_look": "2026-12-11, a general web search for the patent's number and title; turned up its Google Patents and Justia pages (Electronic Arts Inc.), the USC ICT paper it builds on (Nagano and others, 'Skin microstructure deformation with displacement map convolution', SIGGRAPH 2015), and nearby patents US 12,651,397 ('Graph simulation for facial micro features via pre-computed displacement texture maps') and US 11,461,968 ('Method of inferring microdetail on skin animation'). Claims not read; no judgement made. A record of a search, not legal advice.",
+   "ledger_change": "new in Phase 8 (K1)"
+  },
+  {
+   "key": "cc0_pore_tile",
+   "name": "A CC0 tiling pore material",
+   "role": "K13's pore tile",
+   "licence": "none found yet: a search of 2026-12-11 turned up CC0 normal maps that are not skin, and skin pore tiles under other terms (a 'free for personal and commercial use' site with its own licence; a paid one)",
+   "read_at": "web search, 2026-12-11",
+   "read_on": "2026-12-11",
+   "commercial_ok": "unread",
+   "verdict": "unread: none chosen; K13 falls back to the rule's own pores (head.skin_detail) until one is",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    8
+   ],
+   "patent_look": "",
+   "ledger_change": "new in Phase 8 (K1)"
+  },
+  {
+   "key": "polysmith_skin_delight",
+   "name": "skin.delight: highlights filled from the skin beside them; cast shadows (dark against their surround, ending in a sharp step) lifted by the lit skin across their edge, per channel",
+   "role": "skin.delight, route rule (K4)",
+   "licence": "ours (GPL-3.0-or-later), written here; a mask-normalised average and a region's gain from its lit neighbours (textbook image processing); the broad light is head.delight's rule unchanged",
+   "read_at": "polysmith/skin/delight.py",
+   "read_on": "2026-12-11",
+   "commercial_ok": true,
+   "verdict": "written here (polysmith/skin/delight.py)",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    8
+   ],
+   "patent_look": "2026-12-11, through a general web search engine; no patent database queried. Words: \"patent remove specular highlight face image skin fill from neighbouring skin texture\". Turned up papers only (a Microsoft Research paper, 'Specular Highlight Removal in Facial Images', CVPR 2017, which uses a melanin and haemoglobin model: not the method here; PHR-DIFF, AAAI; a multi-view method; M2-Net); no patent among the results. A record of a search, not legal advice. Still to do: a patent database.",
+   "ledger_change": "new in Phase 8"
+  },
+  {
+   "key": "polysmith_skin_pin",
+   "name": "skin.pin: the portrait warped by a thin-plate spline from its landmarks' offsets against the head's points",
+   "role": "skin.pin (K3)",
+   "licence": "ours (GPL-3.0-or-later), written here; the thin-plate spline is scipy's (Duchon 1977; Bookstein 1989)",
+   "read_at": "polysmith/skin/pin.py",
+   "read_on": "2026-12-11",
+   "commercial_ok": true,
+   "verdict": "written here (polysmith/skin/pin.py)",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    8
+   ],
+   "patent_look": "not done: a textbook warp, not from a company lab",
+   "ledger_change": "new in Phase 8"
+  },
+  {
+   "key": "polysmith_skin_base",
+   "name": "skin.base: a CC0 skin sheet carried onto a template's layout by nearest surface point after a landmark fit, toned, the portrait laid over it by facing weight with a wide soft edge; scatter, thin and occlusion pictures by rule; the Skin set's measures",
+   "role": "skin.base, skin.tone, skin.measure, skin.gate (K5, K6, K7)",
+   "licence": "ours (GPL-3.0-or-later), written here; the projection and facing weights follow head.bake (RPG_Forge's face_paint, same owner)",
+   "read_at": "polysmith/skin/base.py, tone.py, shading.py, measure.py",
+   "read_on": "2026-12-11",
+   "commercial_ok": true,
+   "verdict": "written here (polysmith/skin/)",
+   "conditions": "",
+   "note": "the CC0 sheets are MakeHuman's system skins (makehuman_assets)",
+   "phases": [
+    8
+   ],
+   "patent_look": "not done: textbook steps (a nearest-point transfer, a weighted blend, a Laplacian cavity), not from a company lab",
+   "ledger_change": "new in Phase 8"
+  },
+  {
+   "key": "polysmith_hair_hold",
+   "name": "hair.gate's hold numbers (build 3c, C1): the shell's area over the skull wound toward the head, spring joints starting inside a collider, and the crown's drop under a short spring step of our own (verlet, the spring-bone form)",
+   "role": "hair.gate (R10, build 3c)",
+   "licence": "ours (GPL-3.0-or-later), written here; no code taken",
+   "read_at": "the verlet spring-bone step as documented for Godot's SpringBoneSimulator3D (docs.godotengine.org, class reference) and the VRM spring-bone specification (github.com/vrm-c/vrm-specification, VRMC_springBone: next tail = tail + (tail - prev) * (1 - drag) + stiffness * dt * rest direction + gravity * dt, then length kept and colliders pushed out); linear blend skinning (textbook)",
+   "read_on": "2026-12-11",
+   "commercial_ok": true,
+   "verdict": "written here (polysmith/hair/hold.py)",
+   "conditions": "",
+   "note": "a stand-in for the engine's own step, not the engine",
+   "phases": [
+    3
+   ],
+   "patent_look": "not done: a textbook verlet step and winding test; no search made",
+   "ledger_change": "new in build 3c"
+  },
+  {
+   "key": "polysmith_hair_portrait",
+   "name": "the portrait's hair (build 3c, C5 and C6): its mask from the head's own MediaPipe landmarks and colour (background by the border colour, skin by hue and chroma from the cheeks, hair seeded above the brows and grown over like colour, skin-hued hair told by its grain), its CIELAB statistics, a scaled orthographic camera fitted to the landmark pairs (Procrustes), the result's outline and colour as that camera sees it, and the colour transfer of mean and spread in CIELAB",
+   "role": "hair.gate (L1's portrait measures), hair.look, hair.split (portrait.scalp_seen: template vertices facing the fitted camera and inside the shrunk hair mask are a second witness to the scalp, 2026-12-12)",
+   "licence": "ours (GPL-3.0-or-later), written here from published ideas; no code taken",
+   "read_at": "Reinhard, Ashikhmin, Gooch and Shirley 2001, 'Color Transfer between Images' (IEEE CG&A 21(5), users.cs.northwestern.edu/~bgooch/PDFs/ColorTransfer.pdf): each channel's mean and standard deviation moved, in a decorrelated space (lαβ there; CIELAB here, a common variant); CIE formulas for sRGB to CIELAB (D65); orthogonal Procrustes (textbook); MediaPipe face mesh landmarks already in the ledger as mediapipe",
+   "read_on": "2026-12-11",
+   "commercial_ok": true,
+   "verdict": "written here (polysmith/hair/portrait.py)",
+   "conditions": "",
+   "note": "MediaPipe's hair segmentation model was not taken: the landmarks already in the asset and colour were enough to start, and it would be a new model to fetch and read",
+   "phases": [
+    3
+   ],
+   "patent_look": "2026-12-11, through a general web search engine; no patent database was queried directly. A record of a search, not legal advice; no judgement made. A general web search is not a patent database, and a patent application is published about 18 months after it is filed, so applications from the last 18 months cannot be seen by anyone. Words: \"patent hair color transfer mean standard deviation lab color space 3D hair model texture recolor\". Turned up: US 9,142,054 B2 and US 8,884,980 B2 (TAAZ Inc., 'System and method for changing hair color in digital images': a hair region's colour distribution moved to a target distribution; Google Patents shows US 9,142,054 as 'Expired - Fee Related'), US 12,469,176 B2 ('Method and system for visualizing dyed hair image': colour transfer on a hair area by brightness and undertone), US 11,615,559 and US 11,158,091 ('human imperceptible computerized color transfer'). Their claims were not read in full. The owner decides whether these matter for recolouring a 3D hair model's textures from a portrait's statistics; nothing here judges it.",
+   "ledger_change": "new in build 3c"
+  },
+  {
+   "key": "polysmith_hair_look",
+   "name": "hair.look and hair.tiles (build 3c, C4 and C5): the strips' shared tiles with real hair in them (Blender hair curves grown along each tile's own strands, children clumped to their guide with frizz and a slight wave, rendered by Cycles with the Principled Hair BSDF; or the tiles repainted by picture.edit, an edit that moves the cut-out more than 2 px refused), laid on as light over each tile's own colour; and the colour moved to the portrait's",
+   "role": "hair.tiles, hair.look",
+   "licence": "ours (GPL-3.0-or-later), written here; Blender (GPL, in the ledger as blender) runs blender/hair_tiles.py; the picture.edit route uses the models already in the ledger (flux2_klein_4b, qwen3_4b, flux2_vae)",
+   "read_at": "Blender's manual: Curves objects and the hair_curves Python API, the Principled Hair BSDF (docs.blender.org); the clump, frizz and length variation of children are the usual grooming terms (Blender's procedural hair node groups, read as reference, not opened as code)",
+   "read_on": "2026-12-11",
+   "commercial_ok": true,
+   "verdict": "written here (polysmith/hair/look.py, blender/hair_tiles.py, ops_hair.py)",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    3
+   ],
+   "patent_look": "not done separately: hair cards' textures are under polysmith_hair_cards' search, the recolouring under polysmith_hair_portrait's",
+   "ledger_change": "new in build 3c"
+  },
+  {
+   "key": "polysmith_hair_ringlets",
+   "name": "hair.ringlets (build 3c, C7): tight curls as ringlets of our own, each a helicoid ribbon wound round a hanging axis taken from the hair's own guide strand, roots by farthest-point sampling over the scalp, radius and pitch drawn per ringlet, one procedural tile of strands; build F: denser on the crown (10 mm), short there, the shell under them dark and matt",
+   "role": "hair.ringlets",
+   "licence": "ours (GPL-3.0-or-later), written here; no code taken",
+   "read_at": "the helix and the helicoid (textbook differential geometry); farthest-point sampling (textbook); written from first principles, no ringlet method or code consulted",
+   "read_on": "2026-12-12",
+   "commercial_ok": true,
+   "verdict": "written here (polysmith/hair/ringlets.py)",
+   "conditions": "",
+   "note": "made because the library (MakeHuman's CC0 hair) has no ringlet style",
+   "phases": [
+    3
+   ],
+   "patent_look": "looked 2026-12-12 (build F, F4): hair-card and procedural-curl patents found claim strand simulation or card generation from guide curves in general; none found claims a helicoid ribbon wound round a hanging axis with roots by farthest point; a person should read the claims of any curl-card patent before a commercial release",
+   "ledger_change": "new in build 3c"
+  },
+  {
+   "key": "polysmith_head_eyes_match",
+   "name": "head eyes matched at rest (build F, A1): each eye's opening, white above and below the iris and gaze measured from the file by an id-buffer render with the iris drawn as the export paints it; the inner ball turned until the drawn iris looks along the shell, both eyes converged on a point 1.5 m ahead, the lids set from the portrait's own cover and matched side to side",
+   "role": "head.eyes, head.shapes, head.gate",
+   "licence": "ours (GPL-3.0-or-later), written here; no code taken",
+   "read_at": "ray-sphere and id-buffer rendering (textbook); written from first principles",
+   "read_on": "2026-12-12",
+   "commercial_ok": true,
+   "verdict": "written here",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    2
+   ],
+   "patent_look": "looked 2026-12-12: eye-region rigging and gaze patents found concern animation behaviour (e.g. US 2010/0182325 A1, a blink and saccade behaviour generator), not measuring and matching a fitted eye's rest; nothing found on this method",
+   "ledger_change": "new in build F"
+  },
+  {
+   "key": "polysmith_head_leftovers",
+   "name": "head leftovers (build F, A2, A3): ears, jaw and neck judged against the fitted template by local similarity, their colour against the cheek, the relief's torn steps; the ears carried with the head as one piece, side hair kept off their colour, the brow's relief whole or none",
+   "role": "head.fit, head.bake, head.gate",
+   "licence": "ours (GPL-3.0-or-later), written here; no code taken",
+   "read_at": "local similarity (Umeyama/Procrustes, textbook); CIELAB distance (textbook)",
+   "read_on": "2026-12-12",
+   "commercial_ok": true,
+   "verdict": "written here",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    2
+   ],
+   "patent_look": "looked 2026-12-12: no patent found on carrying template ears as one piece or on side-hair rejection in a head bake; the method is ordinary fitting and texture carry",
+   "ledger_change": "new in build F"
+  },
+  {
+   "key": "polysmith_perform_lipsync",
+   "name": "lip sync (build F, D1, D2): words to phonemes by rules (a pronouncing dictionary only when its own entry reads clean), phonemes to 15 visemes, vowels held for the note, consonants short, jaw by loudness, neighbours blended, a breath before a phrase",
+   "role": "perform.sing, perform.speak",
+   "licence": "ours (GPL-3.0-or-later), written here; no code taken",
+   "read_at": "viseme tables (MPEG-4 / Oculus-style 15 visemes, public descriptions); coarticulation by blending neighbours (textbook)",
+   "read_on": "2026-12-12",
+   "commercial_ok": true,
+   "verdict": "written here",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    6
+   ],
+   "patent_look": "looked 2026-12-12: US 10,839,825 (jaw and lip action units, JALI-like) and US 12,561,881 (modulating animation curves for singing) claim specific curve-shaping and action-unit methods; US 11,600,290 and US 12,039,997 (talking-avatar viseme scheduling) claim scheduling from text with learned timing; ours holds rule-timed visemes from given word timings with simple neighbour blending, none of the claimed elements as read; US 6,539,354 has expired. A person should read the claims before a commercial release of the singing path",
+   "ledger_change": "new in build F"
+  },
+  {
+   "key": "polysmith_eyes_alive",
+   "name": "living eyes (build F, D6): blinks at a living rate with a minimum gap, small gaze jumps with lids following, the same rule in Python and in the kit",
+   "role": "perform.eyes, export_kits/godot/polysmith_eyes_alive.gd",
+   "licence": "ours (GPL-3.0-or-later), written here; no code taken",
+   "read_at": "published blink and saccade statistics (Lee, Badler and Badler, 'Eyes Alive', 2002; blink studies); written from the numbers, no code",
+   "read_on": "2026-12-12",
+   "commercial_ok": true,
+   "verdict": "written here",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    6
+   ],
+   "patent_look": "looked 2026-12-12: US 2010/0182325 A1 (an application, behaviour generator for blinks and saccades) found; ours is a simple random schedule from published rates; no granted claim found that reads on it",
+   "ledger_change": "new in build F"
+  },
+  {
+   "key": "polysmith_perform_capture",
+   "name": "performance from film (build F, D3 to D5): a face track to the 52 shapes, hands and body smoothed by one-euro and Savitzky-Golay filters, feet held by a two-bone IK lock",
+   "role": "perform.face, perform.fingers, perform.body",
+   "licence": "ours (GPL-3.0-or-later), written here; no code taken",
+   "read_at": "one-euro filter (Casiez et al. 2012), Savitzky-Golay (textbook), two-bone IK (textbook), foot-skate cleanup (Kovar et al. 2002)",
+   "read_on": "2026-12-12",
+   "commercial_ok": true,
+   "verdict": "written here",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    6
+   ],
+   "patent_look": "looked 2026-12-12: no patent found on the foot lock as written (Kovar et al. published it as research); MediaPipe's own licence (Apache-2.0) is its own entry",
+   "ledger_change": "new in build F"
+  },
+  {
+   "key": "polysmith_skin_layers",
+   "name": "skin layers (build F, B: 8b to 8e): the skin split into pigment by optical density along melanin and blood, regions, features and make-up apart, states by region masks, tiers, a profile, the body retoned to the head",
+   "role": "skin.layers, skin.states, skin.pack, skin.profile, skin.body",
+   "licence": "ours (GPL-3.0-or-later), written here; no code taken",
+   "read_at": "Tsumura et al. 2003 (independent component analysis of skin colour; read as a paper); optical density (textbook)",
+   "read_on": "2026-12-12",
+   "commercial_ok": true,
+   "verdict": "written here",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    8
+   ],
+   "patent_look": "looked 2026-12-12: US 9,355,466 (melanin and hemoglobin separation for a beauty application) claims an image-analysis system for evaluating skin; ours moves a texture in fixed directions, not that system; a person should read the claims before a commercial release",
+   "ledger_change": "new in build F"
+  },
+  {
+   "key": "polysmith_skin_relief",
+   "name": "skin relief (build F, B: K13 to K15): a tiling pore picture at the measured spacing with its mask by region, six wrinkle sets from how each shape squeezes the skin, thickness through the head, roughness by region",
+   "role": "skin.relief",
+   "licence": "ours (GPL-3.0-or-later), written here; no code taken",
+   "read_at": "pore and wrinkle maps by procedural noise and squeeze (textbook); written here",
+   "read_on": "2026-12-12",
+   "commercial_ok": true,
+   "verdict": "written here",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    8
+   ],
+   "patent_look": "looked 2026-12-12: nothing found on squeeze-driven wrinkle sets in a game shader beyond general wrinkle-map patents of film studios, which claim artist-painted maps blended by expression; ours draws them from the shape's own squeeze",
+   "ledger_change": "new in build F"
+  },
+  {
+   "key": "polysmith_skin_states",
+   "name": "skin states (build F, B: K16): flush, pallor, sweat, tears, grime, bruise and sun, each one number over its own region",
+   "role": "skin.states, export_kits/godot/shaders/polysmith_skin.gdshader",
+   "licence": "ours (GPL-3.0-or-later), written here; no code taken",
+   "read_at": "written here",
+   "read_on": "2026-12-12",
+   "commercial_ok": true,
+   "verdict": "written here",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    8
+   ],
+   "patent_look": "looked 2026-12-12: nothing found",
+   "ledger_change": "new in build F"
+  },
+  {
+   "key": "polysmith_body_surface",
+   "name": "body surface (build F, C): facets measured, normals made again with a crease angle, Taubin smoothing when the shape is coarse, shoulder slope measured; a Blender remesh route with a baked normal map",
+   "role": "body.surface, body.surface_measure, blender/body_surface.py",
+   "licence": "ours (GPL-3.0-or-later), written here; no code taken",
+   "read_at": "Taubin 1995 (smoothing without shrinking, read as a paper); crease-angle normals (textbook)",
+   "read_on": "2026-12-12",
+   "commercial_ok": true,
+   "verdict": "written here",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    4
+   ],
+   "patent_look": "looked 2026-12-12: nothing found",
+   "ledger_change": "new in build F"
+  },
+  {
+   "key": "polysmith_hair_cranium",
+   "name": "hair under a full head of hair (build F, F1): the cranium above a standard hairline is scalp when the portrait shows a full head of hair, the generated model's own surface there is hair whatever it was painted, its texels given the hair's nearest colour; bare judged against the portrait too",
+   "role": "hair.split, hair.gate",
+   "licence": "ours (GPL-3.0-or-later), written here; no code taken",
+   "read_at": "written here",
+   "read_on": "2026-12-12",
+   "commercial_ok": true,
+   "verdict": "written here",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    3
+   ],
+   "patent_look": "looked 2026-12-12: nothing found",
+   "ledger_change": "new in build F"
+  },
+  {
+   "key": "polysmith_engine_kit",
+   "name": "the engine kit (build F, E): skin, iris, cornea and hair shaders and the person, player, sway, living-eyes and glb-reader scripts for Godot 4",
+   "role": "export_kits/godot",
+   "licence": "ours (GPL-3.0-or-later), written here; no code taken",
+   "read_at": "Godot's own shading language and nodes (MIT); the two MIT skin and eye shader sets in the ledger were the starting point to read, no code copied",
+   "read_on": "2026-12-12",
+   "commercial_ok": true,
+   "verdict": "written here",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    9
+   ],
+   "patent_look": "looked 2026-12-12: nothing found",
+   "ledger_change": "new in build F"
+  },
+  {
+   "key": "cmudict",
+   "name": "the CMU Pronouncing Dictionary (words to phonemes), used only if present at local\\perform\\dictionary.txt",
+   "role": "perform.sing, perform.speak (optional)",
+   "licence": "not read here",
+   "read_at": "not read: its licence page was not opened in this build",
+   "read_on": "",
+   "commercial_ok": "unread",
+   "verdict": "unread: the rules are used until a person reads it",
+   "conditions": "",
+   "note": "not shipped; never downloaded by Polysmith. While unread, phonemes.py uses its own rules (it checks this entry)",
+   "phases": [
+    6
+   ],
+   "patent_look": "not needed (a word list)",
+   "ledger_change": "new in build F"
+  },
+  {
+   "key": "polysmith_hair_hairline",
+   "name": "the hairline (build F, F2): short fine strips along the cap's edge, out of the cap and a little down the head, snapped to the skin over the cap's feathered edge, left out where strips already lie thick; the strips made again fewer while an estimate of the Hair set's overdraw is over its limit",
+   "role": "hair.cards, hair.ringlets",
+   "licence": "ours (GPL-3.0-or-later), written here; no code taken",
+   "read_at": "written here; dedicated hairline card groups are common practice (Unreal's hair card generator documents them)",
+   "read_on": "2026-12-12",
+   "commercial_ok": true,
+   "verdict": "written here",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    3
+   ],
+   "patent_look": "looked 2026-12-12: general web search for hair-card hairline patents turned up tools and papers (Unreal, Houdini, DiffHairCard), no patent claiming hairline strips from a cap's edge; a general web search is not a patent database",
+   "ledger_change": "new in build F"
+  },
+  {
+   "key": "polysmith_body_yoke",
+   "name": "the yoke's funnel (build F, C3): the neck's cross-section measured where it first reaches the shoulders' width (depth over width), and a funnel drawn front to back toward each slice's middle",
+   "role": "body.surface_measure, body.yoke",
+   "licence": "ours (GPL-3.0-or-later), written here; no code taken",
+   "read_at": "written here",
+   "read_on": "2026-12-12",
+   "commercial_ok": true,
+   "verdict": "written here",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    4
+   ],
+   "patent_look": "looked 2026-12-12: nothing found for a funnel measure or correction at a joined head's collar",
+   "ledger_change": "new in build F"
+  },
+  {
+   "key": "polysmith_person_gate",
+   "name": "the Person set and the cast sheet (build F, G2, H4): the delivered figure measured (budget, surface, yoke) and drawn in the engine through the kit; several people side by side",
+   "role": "person.gate, person.cast, gate/gate_person.gd",
+   "licence": "ours (GPL-3.0-or-later), written here; no code taken",
+   "read_at": "written here",
+   "read_on": "2026-12-12",
+   "commercial_ok": true,
+   "verdict": "written here",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    4,
+    9
+   ],
+   "patent_look": "not needed (a test harness)",
+   "ledger_change": "new in build F"
+  },
+  {
+   "key": "polysmith_person_crowd",
+   "name": "crowds (build F, H2): crowd people from delivered people by a pigment-space retone of the whole skin to made tones, height and build scaled, the coarsest levels drawn, a few face shapes kept, pictures reduced",
+   "role": "recipe.person_crowd",
+   "licence": "ours (GPL-3.0-or-later), written here; no code taken",
+   "read_at": "Tsumura et al. 2003 (pigment split, read as a paper); written here",
+   "read_on": "2026-12-12",
+   "commercial_ok": true,
+   "verdict": "written here",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    4,
+    8
+   ],
+   "patent_look": "looked 2026-12-12: papers on skin-tone recolouring found (e.g. the 2026 'True to Tone?' study, Tsumura's melanin-texture control), no patent claiming crowd variants by pigment retone; US 9,355,466 (melanin and hemoglobin separation) is already in polysmith_skin_layers' look",
+   "ledger_change": "new in build F"
+  },
+  {
+   "key": "polysmith_costume",
+   "name": "costumes (build F, H3): an outfit as its own asset worn by any body: weights by match and fill from the body, the body's faces under the cloth hidden from the drawn mesh",
+   "role": "costume.new, costume.wear",
+   "licence": "ours (GPL-3.0-or-later), written here; no code taken",
+   "read_at": "match and fill is polysmith_weights' (Abdrashitov et al., robust skin weights transfer); written here",
+   "read_on": "2026-12-12",
+   "commercial_ok": true,
+   "verdict": "written here",
+   "conditions": "",
+   "note": "flagged: read US 10,762,682 B2's claims before a commercial release",
+   "phases": [
+    4
+   ],
+   "patent_look": "looked 2026-12-12: US 10,762,682 B2 (Electronic Arts, 'Skinning weights and underlying object suppression of three-dimensional images', active) claims transferring skinning weights to an outer object and suppressing the object under it, which is close to costume.wear's two steps; Roblox's layered clothing (US 11,615,601 B2) and its hidden-surface removal for layered clothing (KR20240051993A) also found. A person must read these claims before costume.wear is used commercially; until then it is for this computer's own work",
+   "ledger_change": "new in build F"
+  },
+  {
+   "key": "polysmith_head_fit_portrait",
+   "name": "head.fit's portrait-first route: a pinhole camera (turns, place, scale, distance) and the template's identity shapes fitted to the portrait's 2D landmarks with a mirror prior; the generated model moved across the view by a thin-plate spline to the portrait's proportions, keeping its depth",
+   "role": "head.fit (build R, R1.1)",
+   "licence": "ours (GPL-3.0-or-later), written here from published ideas; no code taken",
+   "read_at": "Blanz and Vetter 1999, 'A morphable model for the synthesis of 3D faces' (SIGGRAPH; fitting a morphable model to one picture through a camera); Bookstein 1989, 'Principal warps: thin-plate splines and the decomposition of deformations' (IEEE PAMI); scipy's least_squares and RBFInterpolator (BSD-3-Clause, already Polysmith's)",
+   "read_on": "2026-12-12",
+   "commercial_ok": true,
+   "verdict": "written here (polysmith/head/fit_portrait.py)",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    2
+   ],
+   "ledger_change": "new in build R"
+  },
+  {
+   "key": "polysmith_head_look",
+   "name": "the head set's stills judged as pictures: clipped white and black on the skin, the face's outline overlap and proportions, CIELAB colour against the portrait, the band round each eye, the iris found in the pixels, hard colour steps on the skin",
+   "role": "head.gate and head.judge (build R, R1's part of R0.2, R0.4, R0.5, R0.6)",
+   "licence": "ours (GPL-3.0-or-later), written here; no code taken",
+   "read_at": "CIE 15:2004 Colorimetry (sRGB to CIELAB under D65); Umeyama 1991 (the 2D similarity); MediaPipe Face Landmarker (Apache-2.0, already in the ledger as mediapipe) for the points",
+   "read_on": "2026-12-12",
+   "commercial_ok": true,
+   "verdict": "written here (polysmith/head/look_head.py)",
+   "conditions": "",
+   "note": "to be folded into the shared polysmith/look/ helpers (R0) when they exist",
+   "phases": [
+    2
+   ],
+   "ledger_change": "new in build R"
+  },
+  {
+   "key": "polysmith_head_bake_settle",
+   "name": "head.bake's last colour step: a broad base skin by normalised convolution, the bare scalp and side fills feathered onto it, the lids' edges coloured from the skin beside them, the nostrils' inside dark",
+   "role": "head.bake (build R, R1.3, R1.4, R1.5)",
+   "licence": "ours (GPL-3.0-or-later), written here from published ideas; no code taken",
+   "read_at": "Knutsson and Westin 1993, 'Normalized and differential convolution' (CVPR); Burt and Adelson 1983, 'A multiresolution spline with application to image mosaics' (ACM TOG; the blend by bands of detail); Bookstein 1989 (the portrait's pin)",
+   "read_on": "2026-12-12",
+   "commercial_ok": true,
+   "verdict": "written here (polysmith/head/bake_settle.py)",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    2
+   ],
+   "ledger_change": "new in build R"
+  },
+  {
+   "key": "polysmith_body_mend",
+   "name": "body.mend (build R, R3.2, R3.3, R3.4, R3.7): worn pieces at the belt made rigid and marked; the body's own hair left after a join laid flat as a membrane (uniform Laplacian relaxation with its edge held) and coloured from the nearest clothing; short open loops filled from their middle; the collar piece's rim met to the body's cut (both lines brought onto one, then stitched by marching between the two loops) and dressed in the clothing's picture",
+   "role": "body.mend, polysmith/body/mend.py, polysmith/body/look_body.py (R0.8 measures)",
+   "licence": "ours (GPL-3.0-or-later), written here; no code taken",
+   "read_at": "textbook methods: Laplacian membrane and hole filling, loop bridging (Botsch, Kobbelt, Pauly, Alliez, Levy, Polygon Mesh Processing, 2010, chapters 4 and 7)",
+   "read_on": "2026-12-12",
+   "commercial_ok": true,
+   "verdict": "written here",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    4
+   ],
+   "patent_look": "a quick look 2026-12-12 only: membrane hole filling and loop bridging are decades-old textbook methods; no patent claiming them in this form was found in that look, and none was searched in depth",
+   "ledger_change": "new in build R"
+  },
+  {
+   "key": "polysmith_hands_paint",
+   "name": "hands.paint (build R, R3.5): a hand picture's unpainted texels (near white and grey, empty, or far lighter than the hand's own skin) filled from the nearest painted texel and softened, then each hand's median moved onto the head's measured tone in CIELAB",
+   "role": "hands.paint",
+   "licence": "ours (GPL-3.0-or-later), written here; no code taken",
+   "read_at": "nearest-texel fill by a distance transform (scipy.ndimage.distance_transform_edt, BSD-3-Clause); CIELAB per CIE 15",
+   "read_on": "2026-12-12",
+   "commercial_ok": true,
+   "verdict": "written here",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    4
+   ],
+   "patent_look": "a quick look 2026-12-12 only: texel fill and a median colour shift are ordinary image editing; nothing found in that look",
+   "ledger_change": "new in build R"
+  },
+  {
+   "key": "polysmith_hair_reads",
+   "name": "hair.gate's reads (build R, R0.7): the hair's outline drawn by the shell, flat panels standing off the skull, a comb at the hairline, a step, open edge or colour seam over the crown, a head with no skin, and R0.2 on the Hair set's stills (block R0's shared measure when present)",
+   "role": "hair.gate (R10, build R)",
+   "licence": "ours (GPL-3.0-or-later), written here; no code taken",
+   "read_at": "textbook region growing by normal; Rosenfeld and Pfaltz 1966 (connected components, JACM); CIE 15:2004 (CIELAB)",
+   "read_on": "2026-12-12",
+   "commercial_ok": true,
+   "verdict": "written here (polysmith/hair/reads.py)",
+   "conditions": "",
+   "note": "measures only: they change no model",
+   "phases": [
+    3
+   ],
+   "patent_look": "not done: measures of a model and its pictures; no search made",
+   "ledger_change": "new in build R"
+  },
+  {
+   "key": "polysmith_look_picture",
+   "name": "R0.2, a still must be a picture: black and clipped-white shares inside the subject's outline (found from the border's flat colour), and an 18% grey card that must read middle grey",
+   "role": "polysmith/look/picture.py: every gate set's stills (look.judge, skin.gate, person.gate, perform.gate, the finish test's sheets)",
+   "licence": "ours (GPL-3.0-or-later), written here; no code taken",
+   "read_at": "textbook measures: sRGB transfer (IEC 61966-2-1) for 18% grey = 118 of 255; the ColorChecker's 'light skin' patch as a published reference colour (194, 150, 130 in sRGB), a number, not a work",
+   "read_on": "2026-12-12",
+   "commercial_ok": true,
+   "verdict": "written here",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    1
+   ],
+   "patent_look": "none needed: a share of pixels and a grey card are textbook practice, not from a company's lab"
+  },
+  {
+   "key": "polysmith_look_texels",
+   "name": "R0.6's shared measure: hard colour edges over 20 mm on skin (CIE76 step within three texels, thinned, chains joined) and unpainted texels inside a part's footprint, each texel's size from the part's own 3D and UV areas",
+   "role": "polysmith/look/texels.py: any mesh part's sheet (look.judge, skin.gate, person.gate; the lanes' sets)",
+   "licence": "ours (GPL-3.0-or-later), written here; no code taken",
+   "read_at": "textbook: CIELAB (CIE 15) and CIE76; non-maximum thinning and eight-neighbour labelling; glTF 2.0's binary layout read with numpy",
+   "read_on": "2026-12-12",
+   "commercial_ok": true,
+   "verdict": "written here",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    1
+   ],
+   "patent_look": "none needed: textbook image measures"
+  },
+  {
+   "key": "polysmith_look_scene",
+   "name": "R0.3, one way of drawing: the kit's shared scene (light presets in one file, the model dressed by the kit's person script, the face framed from its eyes, the grey card) used by the kit's test project and the gate's Skin, Person and Performance sets",
+   "role": "polysmith/export_kits/godot/polysmith_look_scene.gd, polysmith_look_presets.json, gate/gate_look.gd, look.card, look.parity",
+   "licence": "ours (GPL-3.0-or-later), written here; runs in Godot (MIT)",
+   "read_at": "Godot 4's own scene API",
+   "read_on": "2026-12-12",
+   "commercial_ok": true,
+   "verdict": "written here",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    1,
+    8
+   ],
+   "patent_look": "none needed"
+  },
+  {
+   "key": "polysmith_look_perform",
+   "name": "the Performance set's mouth from its stills: the opening's centre against the face's middle and its wedge (the jaw leaving the middle); the teeth's run across the opening said, not judged",
+   "role": "polysmith/perform/look_perform.py: perform.gate",
+   "licence": "ours (GPL-3.0-or-later), written here; no code taken",
+   "read_at": "textbook: CIELAB thresholds, labelling, a least-squares line on each edge",
+   "read_on": "2026-12-12",
+   "commercial_ok": true,
+   "verdict": "written here",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    6
+   ],
+   "patent_look": "none needed"
+  },
+  {
+   "key": "polysmith_skin_r2",
+   "name": "skin, build R block R2: eye make-up read from the portrait laid on the sheet (a per-channel ratio in linear light against the portrait's own skin round it, held above a darkest share), the lips' own colour, the body's skin moved on melanin, blood and shade with a soft floor in optical density, and the Skin set's reads (light through the ear as ridges of redness, one tone face to hand, near white)",
+   "role": "skin.layers (make-up), skin.body, skin.gate (polysmith/skin/look_skin.py)",
+   "licence": "ours (GPL-3.0-or-later), written here; no code taken",
+   "read_at": "optical density (textbook, Beer-Lambert); CIE 15:2004 (CIELAB, CIE76); a box filter by summed-area table (Crow 1984, read as the textbook method)",
+   "read_on": "2026-12-13",
+   "commercial_ok": true,
+   "verdict": "written here",
+   "conditions": "",
+   "note": "the make-up and retone change a skin's colour pictures; the reads change no model",
+   "phases": [
+    8
+   ],
+   "patent_look": "not done for the reads (measures of pictures); the make-up transfer is an ordinary ratio of colours, no search made; a person should look before a commercial release",
+   "ledger_change": "new in build R"
+  },
+  {
+   "key": "polysmith_skin_weight",
+   "name": "skin, build R block R2.5: a person's pictures weighed as the graphics card holds them (block-compressed formats' published sizes: BC7, BC5, BC4, ASTC 4x4, with mips)",
+   "role": "skin.pack, skin.weigh",
+   "licence": "ours (GPL-3.0-or-later), written here; no code taken",
+   "read_at": "Microsoft's Direct3D 11 block compression documentation (BC4, BC5, BC7 block sizes); Khronos ASTC specification (4x4 block, 128 bits); Godot 4 import documentation (VRAM compressed textures)",
+   "read_on": "2026-12-13",
+   "commercial_ok": true,
+   "verdict": "written here",
+   "conditions": "",
+   "note": "arithmetic on picture sizes; nothing is encoded (no KTX2 or Basis encoder is used)",
+   "phases": [
+    8
+   ],
+   "patent_look": "not done: arithmetic on published block sizes",
+   "ledger_change": "new in build R"
+  },
+  {
+   "key": "polysmith_head_views",
+   "name": "head.views and the portrait route's several views: the portrait's person seen from both three-quarters and in profile, made by the picture.edit ability, and the identity shapes fitted to all the views at once, each with its own camera",
+   "role": "head.views, head.fit (build R, R1.2)",
+   "licence": "ours (GPL-3.0-or-later), written here from published ideas; no code taken",
+   "read_at": "Blanz and Vetter 1999 (a morphable model fitted to several pictures); the edit itself is flux2_klein_4b with qwen3_4b and flux2_vae, already in the ledger",
+   "read_on": "2026-12-13",
+   "commercial_ok": true,
+   "verdict": "written here (polysmith/ops_head.py head.views, polysmith/head/fit_portrait.py solve_views); the pictures inherit flux2_klein_4b's terms",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    2
+   ],
+   "ledger_change": "new in build R"
   }
  ]
 }

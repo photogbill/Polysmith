@@ -9,6 +9,10 @@ measurements first, before anyone looks:
   likeness    the landmark error against the portrait: the face's points found again in the engine's own front still,
               laid onto the portrait's by a similarity, the mean distance as a share of the distance between the eyes.
               The first run sets the mark (its value with 15% to spare, never below 0.05); later runs must be under it.
+  proportions build 2b: the joined figure's proportions from the very file the engine loads (polysmith/body/
+              proportions.py), judged against the asset's profile (realistic, heroic, as_made), and a ruler still
+  weight      build G4: the head's surfaces, pictures, texture memory and file size against its tier's budget (said)
+  portrait    build G2: the portrait beside each front-facing still, in the same framing (compare\)
 
 A run whose measurements pass waits for a look (gate.result: pass, or fail with named defects and where).
 """
@@ -65,12 +69,171 @@ def likeness(still: Path, portrait_pts: np.ndarray) -> dict:
             "points": int(use.sum())}
 
 
+# G4: a starting budget per tier for the head alone (surfaces = primitives, texture memory uncompressed with mipmaps)
+# principal raised 64 -> 256 MB by the owner's ruling during build F (the full skin pack is about 203 MB uncompressed)
+WEIGHT_BUDGET = {"film": {"surfaces": 10, "texture_mb": 256}, "principal": {"surfaces": 6, "texture_mb": 256},
+                 "named": {"surfaces": 6, "texture_mb": 32}, "crowd": {"surfaces": 4, "texture_mb": 16}}
+
+
+def weight(glb: Path, tier: str) -> dict:
+    """The head's weight as the engine takes it in: surfaces, pictures, texture memory uncompressed, the file's size."""
+    from ..geom.meshio import Glb
+    g = Glb.load(glb)
+    j = g.j
+    surfaces = sum(len(m.get("primitives", [])) for m in j.get("meshes", []))
+    mem = 0
+    for i in range(len(j.get("images", []))):
+        try:
+            from io import BytesIO
+            from PIL import Image
+            im = Image.open(BytesIO(g.image_bytes(i)))
+            mem += im.size[0] * im.size[1] * 4 * 4 / 3
+        except Exception:  # noqa: BLE001
+            pass
+    b = WEIGHT_BUDGET.get(tier, WEIGHT_BUDGET["principal"])
+    out = {"tier": tier, "surfaces": surfaces, "pictures": len(j.get("images", [])),
+           "texture_mb_uncompressed": round(mem / 2 ** 20, 1), "file_mb": round(glb.stat().st_size / 2 ** 20, 1),
+           "budget": b}
+    over = []
+    if surfaces > b["surfaces"]:
+        over.append(f"{surfaces} surfaces (budget {b['surfaces']})")
+    if out["texture_mb_uncompressed"] > b["texture_mb"]:
+        over.append(f"{out['texture_mb_uncompressed']} MB of texture uncompressed (budget {b['texture_mb']})")
+    out["over"] = over
+    return out
+
+
+def ruler(fig_m: dict, prof: dict, size: tuple) -> dict:
+    """The ruler still's framing (orthographic, straight from the front): from under the shoulder tops to over the
+    crown, so its lines can be drawn on the engine's picture exactly."""
+    v = fig_m["values"]
+    top = float(v["crown_m"]) + 0.04
+    bot = float(v["shoulder_tops_m"] or v["chin_m"] - 0.1) - 0.10
+    return {"centre_y": (top + bot) / 2, "size_m": top - bot}
+
+
+def draw_ruler(img_path: Path, fig_m: dict, prof: dict, frame: dict) -> None:
+    """Lines at crown, eyes, chin and shoulder tops, and the profile's bands beside them, on the ruler still."""
+    from PIL import Image, ImageDraw
+    im = Image.open(img_path).convert("RGB")
+    W, H = im.size
+    d = ImageDraw.Draw(im, "RGBA")
+    v = fig_m["values"]
+    st, fl = float(v["stature_m"]), float(v["floor_m"])
+    py = lambda y: H / 2 - (y - frame["centre_y"]) / frame["size_m"] * H
+    sh = v["shoulder_tops_m"]
+    bands = [("eye line", fl + prof["eye_line"][0] * st, fl + prof["eye_line"][1] * st, (80, 160, 255, 70))]
+    if sh is not None:
+        bands.append(("chin", sh + prof["chin_over_shoulders"][0] * st, sh + prof["chin_over_shoulders"][1] * st,
+                      (255, 200, 60, 70)))
+    if v.get("own_crown_m") is not None:
+        oc = float(v["own_crown_m"])
+        bands.append(("crown", oc + prof["crown_vs_own"][0] * (oc - fl), oc + prof["crown_vs_own"][1] * (oc - fl),
+                      (120, 255, 120, 70)))
+    x0 = int(W * 0.80)
+    for name, a, b, col in bands:
+        d.rectangle([x0, py(b), W - 10, py(a)], fill=col)
+        d.text((x0 + 6, py(b) + 2), f"{name} range", fill=(255, 255, 255, 255))
+    for name, y, col in (("crown", v["crown_m"], (120, 255, 120)), ("eyes", v["eye_line_m"], (80, 160, 255)),
+                         ("chin", v["chin_m"], (255, 200, 60)), ("shoulder tops", sh, (255, 90, 90))):
+        if y is None:
+            continue
+        yy = py(float(y))
+        d.line([(10, yy), (x0 - 10, yy)], fill=col + (255,), width=3)
+        d.text((14, yy - 16), f"{name} {float(y):.3f} m", fill=col + (255,))
+    im.save(img_path)
+
+
+def compare_portrait(out: Path, stills: list, S: dict, portrait: Path, pp: np.ndarray) -> list:
+    """G2: the portrait beside each still taken straight from the front, framed as the engine framed it (its span of
+    face heights round the same point of the face), side by side in compare\."""
+    from PIL import Image
+    if portrait is None or pp is None or not Path(portrait).is_file():
+        return []
+    pic = Image.open(portrait).convert("RGB")
+    face_px = float(np.linalg.norm(pp[10] - pp[152]))
+    centres = {"face": (pp[10] + pp[152]) / 2, "eyes": (pp[468] + pp[473]) / 2 if len(pp) > 473 else (pp[33] + pp[263]) / 2,
+               "mouth": (pp[13] + pp[14]) / 2}
+    specs = {v["name"]: v for v in S.get("views", []) + S.get("shapes", [])}
+    made = []
+    paths.ensure(out / "compare")
+    for st in stills:
+        spec = specs.get(st.get("name"))
+        if not spec or float(spec.get("azimuth_deg", 0)) != 0 or not Path(st["file"]).is_file():
+            continue
+        eng = Image.open(st["file"]).convert("RGB")
+        hgt = float(spec.get("span", 1.0)) * face_px
+        wid = hgt * eng.size[0] / eng.size[1]
+        c = centres.get(spec.get("on", "face"), centres["face"])
+        box = (int(c[0] - wid / 2), int(c[1] - hgt / 2), int(c[0] + wid / 2), int(c[1] + hgt / 2))
+        crop = pic.crop(box).resize(eng.size)
+        sheet = Image.new("RGB", (eng.size[0] * 2, eng.size[1]))
+        sheet.paste(crop, (0, 0))
+        sheet.paste(eng, (eng.size[0], 0))
+        p = out / "compare" / f"{st['name']}.png"
+        sheet.save(p)
+        made.append(str(p))
+    return made
+
+
+def leftover_numbers(rec: dict, head_glb: Path, state: dict, t: dict, tpl_vid: np.ndarray, say=None) -> dict:
+    """Build F, A2 and A3 on the head the engine is given: its shape against the template's own at the ears and jaw,
+    its colour sheet on the ears and neck, and the rings round the brows in its colour and its relief."""
+    from . import bake as hb, leftovers as lo
+    from PIL import Image
+    out = {"fails": [], "says": []}
+    try:
+        tpl = lmk.template_points(t, None, None)
+        reg = lo.regions(t, tpl["points"], tpl_vid)
+        P = np.asarray(state["P"], float)
+        cL, cR = P[t["parts"]["eyeball_L"]].mean(0), P[t["parts"]["eyeball_R"]].mean(0)
+        mmu = 63.0 / max(float(np.linalg.norm(cL - cR)), 1e-9)
+        fit_st = next((s for s in reversed(store.live_stages(rec)) if s["op"] == "head.fit"), None)
+        if fit_st is not None and (store.stage_dir(rec, fit_st) / "aligned_template.npy").is_file():
+            Pa = np.load(store.stage_dir(rec, fit_st) / "aligned_template.npy").astype(np.float64)
+            if Pa.shape == P.shape:
+                g = lo.geometry(t, P, Pa, reg, mmu, tpl_vid[tpl_vid >= 0])
+                g.pop("_d_mm", None)
+                out["geometry"] = g
+                out["fails"] += g["fails"]
+        d = head_glb.parent
+        if (d / "head_base.png").is_file():
+            sheet = np.asarray(Image.open(d / "head_base.png").convert("RGB"))
+            tx = hb.texel_map(t, sheet.shape[1], sheet.shape[0])
+            tone = state.get("skin_tone")
+            tone_lab = lo._lab(np.asarray(tone, float)) if tone is not None else \
+                lo._lab(np.median(sheet[tx["ys"], tx["xs"]], 0))
+            c = lo.colour(t, sheet, reg, tone_lab, tx=tx)
+            out["colour"] = c
+            out["fails"] += c["fails"]
+            tr = lo.torn(t, sheet, P, tpl_vid, mmu, tx=tx)
+            out["torn_colour"] = tr
+            out["fails"] += tr["fails"]
+            if (d / "head_normal.png").is_file():
+                nm = np.asarray(Image.open(d / "head_normal.png").convert("RGB"))
+                if nm.shape[:2] == sheet.shape[:2]:
+                    tn = lo.torn_relief(t, nm, P, tpl_vid, mmu, tx=tx)
+                    out["torn_relief"] = tn
+                    out["fails"] += tn["fails"]
+    except Exception as e:  # noqa: BLE001 - the stills still come; the measure's failure is said
+        out["says"].append(f"the leftovers could not be measured: {type(e).__name__}: {e}")
+    return out
+
+
 def run(rec: dict, head_glb: Path, body_glb: Path | None, state: dict, t: dict, tpl_vid, portrait_pts, shape_checks: dict,
-        join_res: dict | None, light: str, body_light: str, who: str, say=None) -> dict:
+        join_res: dict | None, light: str, body_light: str, who: str, say=None, portrait: Path | None = None) -> dict:
     say = say or (lambda m: None)
     aid = rec["id"]
     S = json.loads((GATE / "head_sets" / "head.json").read_text(encoding="utf-8"))
-    lp = gate.light_presets()
+    # build R, R1: the head set draws under the engine kit's own light presets when asked by name (the kit's file,
+    # polysmith_look_presets.json, R0.3's one file of presets); the gate's own presets and a game's stay as they were
+    kit_lp = {}
+    kp = paths.ROOT / "polysmith" / "export_kits" / "godot" / "polysmith_look_presets.json"
+    if kp.is_file():
+        kit_lp = {k: v for k, v in (json.loads(kp.read_text(encoding="utf-8")).get("presets") or {}).items()}
+    files = gate.light_presets()
+    lp = {**{k: v for k, v in kit_lp.items()}, **{k: json.loads(v.read_text(encoding="utf-8")) for k, v in files.items()
+                                                    if k not in kit_lp}}
     for nm in (light, body_light):
         if nm not in lp:
             raise gate.GateError(f"no light preset {nm!r}; the presets are {', '.join(sorted(lp))} (a game's own go in "
@@ -83,11 +246,24 @@ def run(rec: dict, head_glb: Path, body_glb: Path | None, state: dict, t: dict, 
         s = float(join_res["head_scale"])
         T = np.asarray(join_res["translation_m"], float)
         bpts = {"face": (np.asarray(pts["face"]) * s + T).tolist(), "face_height_m": pts["face_height_m"] * s}
+    # build 2b, P1: the joined figure's proportions, from the very file the engine will load, before the engine runs
+    from ..body import proportions as pr
+    prof_name = str((join_res or {}).get("proportions") or rec.get("proportions") or "realistic")
+    props, frame = None, None
+    if body_glb is not None:
+        try:
+            refs = {"collar_y": ((join_res or {}).get("shoulders") or {}).get("y_in"),
+                    "own_crown_y": (join_res or {}).get("own_crown_m")}
+            props = pr.measure(pr.figure_from_glb(body_glb, refs), prof_name)
+            frame = ruler(props, pr.profile(prof_name), tuple(S["size"]))
+            bpts = {**(bpts or {}), "ruler": {"centre": [0.0, frame["centre_y"], 0.0], "size_m": frame["size_m"]}}
+        except Exception as e:  # noqa: BLE001 - the stills still come; the measure's failure is said
+            props = {"error": f"{type(e).__name__}: {e}", "fails": [], "says": []}
     rid = f"{datetime.now():%Y%m%d-%H%M%S}_head"
     out = paths.ensure(store.folder(aid) / "gate" / rid)
     inp = {"head": head_glb.resolve().as_posix(), "body": body_glb.resolve().as_posix() if body_glb else "",
-           "out": out.resolve().as_posix(), "set": S, "light": json.loads(lp[light].read_text(encoding="utf-8")),
-           "body_light": json.loads(lp[body_light].read_text(encoding="utf-8")), "points": pts,
+           "out": out.resolve().as_posix(), "set": S, "light": lp[light],
+           "body_light": lp[body_light], "points": pts,
            "body_points": bpts or {}}
     (out / "input.json").write_text(json.dumps(inp, indent=1), encoding="utf-8")
     exe = gate.godot_program()
@@ -123,6 +299,18 @@ def run(rec: dict, head_glb: Path, body_glb: Path | None, state: dict, t: dict, 
     if shape_checks and not shape_checks.get("all_clean", True):
         bad = [k for k, v in shape_checks.items() if isinstance(v, dict) and not v.get("clean", True)]
         fails.append("shape checks not clean: " + ", ".join(bad))
+    # build F, block A: the eyes at rest on the very file the engine loads (A1), the target left on the head (A2) and
+    # torn edges round the brows (A3), each failing by name
+    try:
+        from . import eyes_match as em
+        eyes_rest = em.measure_glb(head_glb)
+        fails += eyes_rest["fails"]
+    except Exception as e:  # noqa: BLE001
+        eyes_rest = {"error": f"{type(e).__name__}: {e}"}
+        says.append(f"the eyes at rest could not be measured on the file: {e}")
+    leftovers = leftover_numbers(rec, head_glb, state, t, np.asarray(tpl_vid), say)
+    fails += leftovers.get("fails", [])
+    says += leftovers.get("says", [])
     lk = {"found": False}
     front = out / "front.png"
     if portrait_pts is not None and front.is_file():
@@ -140,13 +328,50 @@ def run(rec: dict, head_glb: Path, body_glb: Path | None, state: dict, t: dict, 
             fails.append(f"landmark error {lk['error_mean']} is over the mark {mark}")
     else:
         says.append("the face's points were not found again in the engine's front still: the likeness is not measured")
+    # build R, R1 (its share of R0.2, R0.4, R0.5, R0.6): the stills judged as pictures beside the portrait
+    look_pic = None
+    try:
+        from . import look_head
+        look_pic = look_head.judge_run(out, portrait, portrait_pts, say=say)
+        fails += look_pic["fails"]
+        says += look_pic["says"]
+    except Exception as e:  # noqa: BLE001
+        look_pic = {"error": f"{type(e).__name__}: {e}"}
+        fails.append(f"the stills could not be judged as pictures: {e}")
+    if props is not None:
+        if props.get("error"):
+            fails.append("the proportions could not be measured: " + props["error"])
+        else:
+            fails += [f"proportions ({prof_name}): {f}" for f in props["fails"]]
+            says += props["says"]
+            rp_ = out / "on_body_ruler.png"
+            if rp_.is_file() and frame:
+                try:
+                    draw_ruler(rp_, props, pr.profile(prof_name), frame)
+                except Exception as e:  # noqa: BLE001
+                    says.append(f"the ruler's lines could not be drawn: {e}")
+    tier = str(rec.get("tier") or "principal")
+    wt = None
+    try:
+        wt = weight(head_glb, tier)
+        if wt["over"]:
+            says.append(f"weight over the {tier} budget: " + "; ".join(wt["over"]))
+    except Exception as e:  # noqa: BLE001
+        says.append(f"the weight could not be read: {e}")
+    try:
+        compare = compare_portrait(out, res.get("stills") or [], S, portrait, portrait_pts)
+    except Exception as e:  # noqa: BLE001
+        compare = []
+        says.append(f"the portrait could not be set beside the stills: {e}")
     cur = store.current_stage(rec)
     state_s = "failed" if fails else "waiting for a look"
     judged = {"run": rid, "set": "head", "light": light, "body_light": body_light if body_glb else None,
               "stage": store.stage_dir(rec, cur).name, "model_sha256": (cur.get("output") or {}).get("sha256"),
               "state": state_s, "measurement_fails": fails, "says": says, "measure": meas,
-              "measure_body": res.get("measure_body"), "likeness": lk, "landmark_mark": mark,
-              "shape_checks": shape_checks, "stills": [s["file"] for s in res.get("stills") or []],
+              "measure_body": res.get("measure_body"), "likeness": lk, "look_pictures": look_pic, "landmark_mark": mark,
+              "shape_checks": shape_checks, "eyes_at_rest": eyes_rest, "leftovers": leftovers,
+              "stills": [s["file"] for s in res.get("stills") or []],
+              "proportions": props, "proportions_profile": prof_name, "weight": wt, "compare_stills": compare,
               "parts_stills": res.get("parts_stills") or [], "materials_loaded": res.get("materials") or [],
               "notes": res.get("notes") or [], "engine": res.get("godot"), "adapter": res.get("adapter"),
               "seconds": secs, "by": who, "at": store.now()}

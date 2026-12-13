@@ -1,0 +1,36 @@
+{
+ "_about": "The Skin set (Phase 8, K7): skin shaded as skin (subsurface scattering in the engine's skin mode with a strength picture, light through thin parts, the roughness picture, occlusion), judged close. Cheek, forehead, nose and ear close, the ear lit from behind, the front of the neck, a light swept round a cheek; on the body: the neck's join from the front and the side, and a hand beside the face under the same light. The portrait goes beside each still in compare\\. Build R, R2: drawn under the kit's own preset, kit (the shared scene's file), as the Head set is, so skin colour is judged under one named light; transmittance_depth_m is real metres, scaled to the head's own file. Fixed: cameras framed on the head's own points (span is face heights across the picture's height, as the head's own file may be at any scale; on the joined figure span_m is metres), sizes and settle time. 1920 x 1080: pores must read at 1080p. Azimuth 0 is in front of the face (+Z); positive turns toward its left (+X). Measured before anyone looks (polysmith/skin/measure.py): bands, shine left, real texture, tone across face, neck and hands, the likeness against the mark.",
+ "name": "skin",
+ "size": [1920, 1080],
+ "fov_deg": 25,
+ "settle_frames": 6,
+ "shadow_max_distance_m": 2.0,
+ "skin_material": "Skin",
+ "scatter": {"strength": 1.0, "transmittance_color": [1.0, 0.36, 0.24], "transmittance_depth_m": 0.015,
+             "transmittance_boost": 0.0, "ao_light_affect": 0.25},
+ "light": "kit",
+ "closeups": [
+  {"name": "front", "on": "face", "span": 1.45, "azimuth_deg": 0, "elevation_deg": 0, "what": "front, for the likeness"},
+  {"name": "cheek_close", "on": "cheek_L", "span": 0.58, "azimuth_deg": 30, "elevation_deg": 5, "what": "its left cheek, close"},
+  {"name": "forehead_close", "on": "forehead", "span": 0.58, "azimuth_deg": 0, "elevation_deg": 10, "what": "the forehead, close"},
+  {"name": "nose_close", "on": "nose", "span": 0.45, "azimuth_deg": 15, "elevation_deg": 0, "what": "the nose, close"},
+  {"name": "ear_close", "on": "ear_L", "span": 0.58, "azimuth_deg": 90, "elevation_deg": 0, "what": "its left ear, close"},
+  {"name": "ear_backlit", "on": "ear_L", "span": 0.65, "azimuth_deg": 70, "elevation_deg": 0,
+   "what": "its left ear lit from behind: light through the thin parts",
+   "light": {"name": "backlit", "background": [0.05, 0.05, 0.06], "ambient": {"color": [1, 1, 1], "energy": 0.05},
+             "exposure": 1.0, "lights": [{"name": "back", "azimuth_deg": 165, "elevation_deg": 12, "energy": 3.0,
+                                          "color": [1.0, 0.97, 0.92], "shadow": true}]}},
+  {"name": "neck_close", "on": "neck_front", "span": 0.78, "azimuth_deg": 20, "elevation_deg": 0, "what": "the front of the neck"}
+ ],
+ "sweep": {"name": "light_sweep", "on": "cheek_L", "span": 1.04, "azimuth_deg": 20, "elevation_deg": 0,
+           "light_azimuths_deg": [0, 45, 90, 135, 180, 225, 270, 315], "light_elevation_deg": 20},
+ "body_views": [
+  {"name": "neck_join", "on": "neck", "span_m": 0.30, "azimuth_deg": 20, "elevation_deg": 0, "what": "the neck's join, front"},
+  {"name": "neck_join_side", "on": "neck", "span_m": 0.30, "azimuth_deg": 90, "elevation_deg": 0, "what": "the neck's join, side"},
+  {"name": "hand_beside_face", "what": "a hand beside the face, same light, same scale",
+   "pair": [{"on": "face", "span_m": 0.30, "azimuth_deg": 0, "elevation_deg": 0},
+            {"on": "hand_L_back", "span_m": 0.24, "azimuth_deg": 0, "elevation_deg": 60}]}
+ ],
+ "limits": {"bands_per_100": 0.5, "shine_left": 0.05, "real_texture_share": 0.95, "fine_texture_vs_base_min": 0.7,
+            "face_neck_delta_e": 8.0, "hand_face_delta_e": 10.0}
+}

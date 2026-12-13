@@ -376,12 +376,28 @@ def _mark_clear(inp, who, ctx):
 
 
 # ------------------------------------------------------------------------------------------------ gate
+# the sets each phase's own operation draws (its stills need that phase's own scene and measures): gate.run hands
+# them over, so one call reaches every set
+PHASE_SETS = {"head": ("head.gate", "ops_head"), "hands": ("hands.gate", "ops_body"), "body": ("body.gate", "ops_body"),
+              "hair": ("hair.gate", "ops_hair"), "skin": ("skin.gate", "ops_skin")}
+
+
 @op("gate.run", "change", "The game engine judges the model: the set's stills under a named light, and the engine's own "
-    "measurements, judged first. Measurements that pass wait for a look (gate.result).",
-    {"asset": "required", "set": "optional: thing (default; the Head, Hands, Body and Hair sets come later)",
+    "measurements, judged first. Measurements that pass wait for a look (gate.result). The Head, Hands, Body, Hair and "
+    "Skin sets are handed to head.gate, hands.gate, body.gate, hair.gate and skin.gate (the rest of the input goes with "
+    "them).",
+    {"asset": "required", "set": "optional: thing (default), head, hands, body, hair or skin",
      "light": "optional: a light preset (default neutral_studio)", "stage": "optional"}, long=True)
 def _gate_run(inp, who, ctx):
     from . import gate
+    set_name = str(inp.get("set") or "thing")
+    if set_name in PHASE_SETS:
+        name, module = PHASE_SETS[set_name]
+        import importlib
+        importlib.import_module(f"{__package__}.{module}")          # registers its operations
+        if name not in OPS:
+            raise store.StoreError(f"the {set_name} set is drawn by {name}, which this Polysmith does not have")
+        return OPS[name].fn({k: v for k, v in inp.items() if k != "set"}, who, ctx)
     r = gate.run(_asset(inp), str(inp.get("set") or "thing"), str(inp.get("light") or "neutral_studio"), inp.get("stage"),
                  who, ctx.get("say"))
     r["stills"] = [_rel(s) for s in r["stills"]]

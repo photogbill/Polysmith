@@ -1,0 +1,151 @@
+{
+ "_about": "The Body set (section 9.1 of the plan): A-pose, deep squat, arms up, twist, sit, elbows and knees bent hard, each from the front and from three-quarters; six frames of the walk and six of the run, played by the engine's own AnimationPlayer; one still under a moving light. Poses are made by rule from the body's own skeleton (polysmith/body/checks.py), the same poses the measurements were taken in. Fixed: cameras framed on the body's own height and joints, the same sizes and settle time every run. Build F (C4): 1080p close-ups of the chest and shoulders from the front and three-quarter and the forearm from the side; the chest's also under the moving light (keys `size` and `moving_light` on a close-up; a script that does not know them draws the close-up at the set's size and light).",
+ "name": "body",
+ "size": [
+  1280,
+  1280
+ ],
+ "fov_deg": 25,
+ "settle_frames": 4,
+ "shadow_max_distance_m": 10.0,
+ "poses": [
+  "a_pose",
+  "deep_squat",
+  "arms_up",
+  "twist",
+  "sit",
+  "elbows_knees"
+ ],
+ "views": [
+  {
+   "suffix": "front",
+   "azimuth_deg": 0,
+   "elevation_deg": 5
+  },
+  {
+   "suffix": "three_quarter",
+   "azimuth_deg": 35,
+   "elevation_deg": 10
+  }
+ ],
+ "close": [
+  {
+   "name": "elbow_close",
+   "pose": "elbows_knees",
+   "joint": "LeftForeArm",
+   "span_share": 0.25,
+   "azimuth_deg": 60
+  },
+  {
+   "name": "knee_close",
+   "pose": "deep_squat",
+   "joint": "LeftLeg",
+   "span_share": 0.3,
+   "azimuth_deg": 70
+  },
+  {
+   "name": "shoulder_close",
+   "pose": "arms_up",
+   "joint": "LeftArm",
+   "span_share": 0.3,
+   "azimuth_deg": 30
+  },
+  {
+   "name": "forearm_twist_close",
+   "pose": "twist",
+   "joint": "LeftForeArm",
+   "span_share": 0.3,
+   "azimuth_deg": 0
+  },
+  {
+   "name": "chest_close_front",
+   "pose": "a_pose",
+   "joint": "Spine2",
+   "span_share": 0.22,
+   "azimuth_deg": 0,
+   "size": [
+    1920,
+    1080
+   ],
+   "moving_light": true,
+   "build": "F, C4"
+  },
+  {
+   "name": "chest_close_three_quarter",
+   "pose": "a_pose",
+   "joint": "Spine2",
+   "span_share": 0.22,
+   "azimuth_deg": 35,
+   "size": [
+    1920,
+    1080
+   ],
+   "moving_light": true,
+   "build": "F, C4"
+  },
+  {
+   "name": "shoulders_close_front",
+   "pose": "a_pose",
+   "joint": "Neck",
+   "span_share": 0.2,
+   "azimuth_deg": 0,
+   "size": [
+    1920,
+    1080
+   ],
+   "build": "F, C4"
+  },
+  {
+   "name": "shoulders_close_three_quarter",
+   "pose": "a_pose",
+   "joint": "Neck",
+   "span_share": 0.2,
+   "azimuth_deg": 35,
+   "size": [
+    1920,
+    1080
+   ],
+   "build": "F, C4"
+  },
+  {
+   "name": "forearm_close_side",
+   "pose": "a_pose",
+   "joint": "LeftForeArm",
+   "span_share": 0.2,
+   "azimuth_deg": 90,
+   "size": [
+    1920,
+    1080
+   ],
+   "build": "F, C4"
+  }
+ ],
+ "motions": [
+  {
+   "clip_like": [
+    "Walk_Loop",
+    "Walk"
+   ],
+   "frames": 6,
+   "name": "walk"
+  },
+  {
+   "clip_like": [
+    "Jog_Fwd_Loop",
+    "Run",
+    "Jog",
+    "Sprint_Loop"
+   ],
+   "frames": 6,
+   "name": "run"
+  }
+ ],
+ "moving_light": {
+  "pose": "a_pose",
+  "light_azimuths_deg": [
+   40,
+   160,
+   280
+  ]
+ }
+}

@@ -219,6 +219,77 @@ model, and the assistant.
 - Bone chains and collider lists for the engine's spring bones.
 - The rule that sends braids to "solid" and tight curls to the library.
 
+### 6.4 Phase 3: patent looks and the older pieces (2026-12-11)
+
+*Records of searches, not legal advice; no judgement made.* A general web search is not a patent database, and a patent
+application is published about 18 months after it is filed, so applications from the last 18 months cannot be seen by
+anyone.
+
+- **The strand method (arXiv 2608.13679).** On 2026-12-10 the owner ran two general web searches; no patent or
+  application for it turned up. Recorded on `strand_method_2608_13679`. Because the method comes from a company studio,
+  Polysmith's `hair.flow` to `hair.strands` are written from the older published pieces below, with the paper only as
+  the outline.
+- **Orientation fields and strand tracing** (searched 2026-12-11, `polysmith_hair_field`, `polysmith_hair_strands`).
+  Turned up two patents from one Chinese university group, both claiming *single-view* image methods: US 9,792,725 B2,
+  "Method for image and video virtual hairstyle modeling" (filed 2014, Chinese priority 2013-02-02; claim 1, as shown on
+  the USPTO page: a hairstyle region segmented with a paint tool, a single-view orientation field with its ambiguity
+  solved, a static strand model, video tracking, export), and US 9,367,940 B2, "Method for single-view hair modeling and
+  portrait editing". Their claims were not read in full. **The owner decides** whether these matter for a method that
+  works from six renders of a mesh; nothing here judges it. Also seen, unread: a 2023 application on "hair processing
+  for virtual object".
+- **Hair cards** (searched 2026-12-11, `polysmith_hair_cards`): DiffHairCard, Strands2Cards, CGHair, HairCS and
+  SideFX's documented card tool turned up; no patent or application.
+
+The older pieces, read at their sources on 2026-12-11:
+
+| Piece | What is taken | Read at |
+|---|---|---|
+| Bigün and Granlund 1987, "Optimal orientation detection of linear symmetry" (ICCV, Linköping) | the structure tensor: gradient outer products smoothed by a Gaussian; the strand runs along the eigenvector of the smaller eigenvalue | cvl.isy.liu.se (TSBB15 lecture 3, which teaches it) |
+| Paris, Briceño and Sillion 2004, "Capture of hair geometry from multiple images" (INRIA) | 2D orientation found per pixel and raised to 3D; strands chained along it inside a hull | people.csail.mit.edu/sparis/publi/2004/siggraph |
+| Luo et al. 2012, "Multi-view hair capture using orientation fields" (CVPR) and Luo, Li and Rusinkiewicz 2013, "Structure-aware hair capture" (SIGGRAPH) | orientation is steadier across views than colour; strands grown from the scalp along a 3D orientation field, constrained to the hair's geometry | collaborate.princeton.edu; gfx.cs.princeton.edu/pubs/Luo_2013_SHC |
+| Koh and Huang 2001 (strips); Ward et al. 2007 (survey) | hair as textured strips | as cited in DiffHairCard (arXiv 2505.18805) |
+| Taubin 1995 (smoothing without shrinking) | the shell's smoothing | the paper (SIGGRAPH 95) |
+
+No code was copied from any repository; Strands2Cards has no licence and was not opened.
+
+### 6.5 Build 3c: holding, the portrait, real hair in the tiles (2026-12-11)
+
+| Piece | What is taken | Read at | Ledger key |
+|---|---|---|---|
+| The spring-bone verlet step (VRM's, which Godot's SpringBoneSimulator3D follows) | the gate's own short spring run (C1): next tail from the last two, drag, stiffness toward the rest direction turned by the parent, gravity; length kept; colliders pushed out | VRMC_springBone specification; Godot's class reference | `polysmith_hair_hold` |
+| Reinhard, Ashikhmin, Gooch and Shirley 2001, "Color Transfer between Images" (IEEE CG&A) | each channel's mean and spread moved to the target's, here in CIELAB (the paper's lαβ is the decorrelated space it argues for; CIELAB is the common variant) | users.cs.northwestern.edu/~bgooch/PDFs/ColorTransfer.pdf | `polysmith_hair_portrait` |
+| Blender hair curves and the Principled Hair BSDF | the strips' tiles rendered from real hair (C4 a) | Blender's manual and Python API | `polysmith_hair_look` (Blender itself: `blender`) |
+
+### 6.6 Build 2d: the skull under the hair (2026-12-11)
+
+| Piece | What is taken | Read at | Ledger key |
+|---|---|---|---|
+| Moller and Trumbore 1997, "Fast, minimum storage ray-triangle intersection" (Journal of Graphics Tools) | each scalp vertex's normal cast as a ray against the target's hair; the hair's outermost surface along it, a surface counted only where it faces out as the skin does | the paper | `polysmith_head_under_hair` |
+| Sorkine et al. 2004, "Laplacian surface editing" | the skull drawn in under the hair with the wrap's own smoothness term (already read for `polysmith_head_fit`) | the paper (SGP 2004) | `polysmith_head_under_hair` |
+
+### 6.7 Build R, block R1: the head is the portrait (2026-12-12)
+
+| Piece | What is taken | Read at | Ledger key |
+|---|---|---|---|
+| Blanz and Vetter 1999, "A morphable model for the synthesis of 3D faces" (SIGGRAPH) | the template's identity shapes and a camera fitted together to one picture's points, a prior on each shape | the paper | `polysmith_head_fit_portrait` |
+| Bookstein 1989, "Principal warps: thin-plate splines and the decomposition of deformations" (IEEE PAMI) | the generated model moved across the view (never in depth) from its landmarks to the portrait's | the paper | `polysmith_head_fit_portrait` |
+| CIE 15:2004, Colorimetry | sRGB to CIELAB under D65 for the stills' colours against the portrait's | the standard | `polysmith_head_look` |
+| Knutsson and Westin 1993, "Normalized and differential convolution" (CVPR) | a broad base skin spread from what the portrait sees as skin, its holes filled | the paper | `polysmith_head_bake_settle` |
+| Burt and Adelson 1983, "A multiresolution spline with application to image mosaics" (ACM TOG) | the portrait and the rest blended by two bands of detail, each with its own width of blend | the paper | `polysmith_head_bake_settle` |
+| The portrait's person from the sides by picture editing (FLUX.2 [klein], already in the ledger), and a morphable model fitted to several pictures at once (Blanz and Vetter 1999) | head.views and the several-view fit (R1.2) | the paper; the model's ledger entry | `polysmith_head_views` |
+
+No code was copied from any repository.
+
+*Patent look (C5), a record of a search, not legal advice; no judgement made:* a general web search for hair colour
+transfer turned up US 9,142,054 B2 and US 8,884,980 B2 (TAAZ Inc., changing hair colour in digital images by moving the
+hair region's colour distribution; Google Patents shows the first as expired, fee related), US 12,469,176 B2
+(visualising dyed hair by colour transfer on the hair area by brightness and undertone) and US 11,615,559 / US 11,158,091
+(computerised colour transfer). Their claims were not read in full. **The owner decides** whether these matter for
+recolouring a 3D hair model's textures from a portrait's statistics.
+
+Not taken: MediaPipe's hair segmentation model (the head's own landmarks and colour were enough to start; it would be a
+new model to fetch and read).
+
 ## 7. Performance: mouths, faces, hands, motion
 
 | Tool | Role | Licence as read | Read at | Verdict |
@@ -254,6 +325,33 @@ Engine facts the plan relies on, as read:
 ## 8a. Second pass (2026-12-10): what the plan was missing
 
 Read on 2026-12-10 unless a stored-copy date is given. "Patent look" says whether one has been done.
+
+### 6.8 Build R, block R4: hair that reads as hair (2026-12-12)
+
+| Piece | What is taken | Read at | Ledger key |
+|---|---|---|---|
+| Region growing on a mesh by normal (textbook planar segmentation) | flat panels: pieces standing off the skull whose normals stay within a few degrees of one direction (R0.7) | textbook | `polysmith_hair_reads` |
+| Rosenfeld and Pfaltz 1966, connected components on a pixel grid | a line of depth steps over the crown, its length (R0.7) | the paper (JACM) | `polysmith_hair_reads` |
+| CIE 15:2004, Colorimetry | a head with no skin of its own (its colour against the subject's skin, CIELAB) | the standard | `polysmith_hair_reads` |
+| Blender hair curves (Cycles' Principled Hair BSDF) with a helix round each child hair | the curl subject's strip tiles rendered from coiled strands (R4.4) | Blender's manual and Python API | `polysmith_hair_look` (Blender itself: `blender`) |
+
+Written here: the inner cap under a principal person's strips (R4.1, `polysmith_hair_cards`), the natural hairline
+(R4.2: lognormal lengths, a random turn in the skin's plane, the roots' density rising linearly over the first 10 mm;
+`polysmith_hair_cards`), the groom baked onto the inner cap (each texel the nearest strand's direction, a cosine across
+the flow; on `polysmith.geom.bake`'s xatlas layout; `polysmith_hair_cards`), and the scalp layer the strands may grow in
+where the generated model has no hair surface (`polysmith_hair_strands`). No code was copied from any repository.
+
+### 6.9 Build R, block R2: skin (2026-12-13)
+
+| Piece | What is taken | Read at | Ledger key |
+|---|---|---|---|
+| Optical density (Beer-Lambert, textbook) | the eye make-up as a per-channel ratio of the portrait to its own skin round it, in linear light; the body's skin moved on melanin, blood and shade alike, eased toward zero density instead of past it | textbook | `polysmith_skin_r2` |
+| CIE 15:2004, Colorimetry | make-up found where the portrait departs from its skin beyond the skin's own spread (CIE76); one tone face to hand | the standard | `polysmith_skin_r2` |
+| A box filter by summed-area table (Crow 1984) | light through the ear judged as ridges of redness over the skin round them (R2.4) | the paper (SIGGRAPH), as the textbook method | `polysmith_skin_r2` |
+| Block-compressed texture formats (BC4, BC5, BC7; ASTC 4x4) | a picture's size on the graphics card, with its mips (R2.5) | Microsoft's Direct3D 11 block compression pages; the Khronos ASTC specification; Godot 4's import pages | `polysmith_skin_weight` |
+
+Found in the engine, not taken from anywhere: Godot 4's skin transmittance divides by the material's transmittance depth;
+a depth of zero gives not-a-number under any light without shadows (the black pack, R2.1).
 
 ### Marks, parts and judging
 
@@ -406,3 +504,56 @@ From section 8a: the CreativeML Open RAIL++-M text (for Marigold), the Marigold 
 Dem Bones licence and its third-party list, the licence files of PAct, UltraTex, PartUV, PartField and the
 weight-transfer sample code, and SAM 3's licence. None of these blocks Phase 0 to 3 except Marigold, which
 Phase 2 uses.
+
+## 12. Phase 8, skin: K1 reads (2026-12-11)
+
+Read for build 8a before anything was used. Where a page was served from a stored copy, its date is the copy's. Each
+row is also an entry in `polysmith\licences.json`.
+
+| What | Role | Licence as read | Read at | Verdict |
+|---|---|---|---|---|
+| OpenDelight, code (SIGGRAPH 2026, arXiv 2605.05636) | K4: a network that takes the light off facial skin | GPL-3.0 (the repository's About and LICENSE) | github.com/yxuhan/OpenDelight: README, doc/ENV.md, doc/TEST.md, test.py (stored copies 2026-09-30 to 2026-11-22) | **use** (the code); it needs PyTorch, so it runs outside Polysmith, by a command the owner names |
+| OpenDelight's trained model (`base_delight_network.pth`, `unet_enhancer.pth`) | K4's model route for the face | **none stated.** Kept on Google Drive (a file link in doc/TEST.md); no terms there or in the README. doc/TEST.md: trained on FaceOLAT and the authors' private Light Stage scans. FaceOLAT is stated "available for academic research purposes only" (github.com/prraoo/FaceOLAT) | as above | **unread**: blocks export until its authors state a licence or the owner rules; a test-only asset may try it |
+| What OpenDelight's inference loads beside its model | alignment, matting, skin mask | ibug RetinaFace (resnet50) and FAN (2dfan2_alt): no licence on face_alignment's page, face_detection's page not read (the fetch service's limit, twice); DAViD's foreground segmentation model: MIT (github.com/microsoft/DAViD); facer's code MIT, its farl/lapa/448 parser's terms not stated | the repositories named | ibug **unread**; DAViD **use**; facer's parser **unread** |
+| MAE ViT-Base (Meta), named in OpenDelight's doc/ENV.md | a download for training, it appears (test.py names no MAE file) | CC-BY-NC 4.0 (the repository) | github.com/facebookresearch/mae | **no** |
+| Marigold appearance and lighting models | K4 for skin that is not a face | in section 8a's rows, unchanged | — | use, with conditions |
+| digital_human (RoboPoets), HumanShaders (MatMADNESS) | K7, K14, K16: subsurface skin, make-up, wrinkles, eye wetness | MIT (rows in section 7, unchanged) | — | use as a start |
+| MakeHuman's CC0 skins | K5: the base layer | CC0: each `.mhmat` says "explicitly released as CC0 in september 2020"; the pack's licence text is `templates\makehuman\LICENSE.ASSETS.md` | `templates\makehuman\files\makehuman_system_assets\skins\` | **use** |
+| A CC0 tiling pore material | K13: the pore tile | none found: a search turned up CC0 normal maps that are not skin and pore tiles under other terms | web search | **unread**; K13 falls back to the rule's pores until one is chosen |
+| Facial Microscopic Structures Synthesis from a Single Unconstrained Image (SIGGRAPH 2025) | K13: pores and fine wrinkles fitted to a patch of the portrait | paper; no code found | the plan's search | **reference**; written here in 8c |
+| Domain-Tuned Diffusion Super-Resolution for 4K Facial Asset Maps (arXiv 2611.21890) | section 13's 4K track | paper; no code found | the plan's search | **reference** |
+| S3-Face (CVPR 2025); Tsumura 2003; Jimenez 2010 | K8: melanin and blood | papers; S3-Face's code unread | the plan's search | **reference**; written here in 8b (patent look first: Jimenez 2010 is from a company lab) |
+| FreeUV (CVPR 2025); Relightify (2023) | K9's second route | papers; code and head models unread | the plan's search | **reference** (the idea) |
+| A Lightweight Differentiable Method for Real-Time Skin Rendering (arXiv 2611.14451) | K16 | paper | the plan's search | **reference** |
+| UVAPM | a face's colour sheet from one picture | MIT stated; rests on other models, each unread | github.com/MVIC-DAI/UVAPM | **reference only** |
+| Wrinkle maps blended by shape (Jimenez and others 2011, and after) | K14 | papers | — | written here in 8c |
+
+**The patent recorded before K13 and K14.** US 12,367,635 B2, "Skin microstructure texture filtering for runtime facial
+animations", Electronic Arts Inc. Its abstract as listed: tiled microstructure filtered at runtime by precomputed
+one-dimensional filters at several axis angles and strengths, chosen per pixel as the skin stretches or compresses.
+Searched 2026-12-11 by its number and title (Google Patents, Justia). The same search turned up the USC ICT paper it
+builds on (Nagano and others, "Skin microstructure deformation with displacement map convolution", SIGGRAPH 2015) and
+nearby patents US 12,651,397 and US 11,461,968. Claims not read; recorded, not judged. **The owner decided 2026-12-11:
+K13 and K14 are built as planned.**
+
+**Methods written here in 8a, and their patent looks.**
+- *skin.delight* (highlights filled from the skin beside them; cast shadows found by a sharp step at their edge and
+  lifted by the lit skin across it): 2026-12-11, a general web search ("patent remove specular highlight face image skin
+  fill from neighbouring skin texture"). Turned up papers only (Microsoft Research's "Specular Highlight Removal in
+  Facial Images", CVPR 2017, a melanin and haemoglobin model, not this method; PHR-DIFF; a multi-view method; M2-Net);
+  no patent among the results. Still to do: a patent database.
+- *skin.pin* (a thin-plate spline from landmark offsets) and *skin.base* (a nearest-point carry of a CC0 sheet, a
+  weighted blend, a Laplacian cavity rule): textbook steps not from a company lab; no look done.
+
+**Build R, R0 (2026-12-12): the gate's shared measures, written here.**
+- *R0.2, a still must be a picture* (`polysmith/look/picture.py`): shares of black and clipped white inside the
+  subject's outline; an 18% grey card read against 118 of 255 (sRGB's transfer, IEC 61966-2-1); the ColorChecker's
+  "light skin" patch as a reference colour (a published number, not a work). Textbook; no code taken; no patent look
+  needed.
+- *R0.6, seams and unpainted texels* (`polysmith/look/texels.py`): CIELAB and CIE76 (CIE 15), a step within three
+  texels thinned to a line and labelled, each texel's size from the part's own areas; glTF 2.0's binary chunks read
+  with numpy. Textbook; no code taken.
+- *R0.3, one way of drawing* (`polysmith/export_kits/godot/polysmith_look_scene.gd`, `polysmith_look_presets.json`):
+  Godot 4's own scene API (MIT), written here.
+- *The Performance set's mouth* (`polysmith/perform/look_perform.py`): CIELAB thresholds, labelling and a line fitted to
+  each edge of the mouth's opening. Written here.

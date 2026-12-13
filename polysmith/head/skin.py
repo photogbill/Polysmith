@@ -79,7 +79,23 @@ def masks_on_texels(t: dict, Pn: np.ndarray, X: np.ndarray, tpl_vid: np.ndarray,
         d, _ = cKDTree(pts).query(X)
         return np.clip(1.5 - d / r, 0, 1)
     return {"lips": near(LIPS_OUTER, 0.12 * io), "brows": near(BROWS, 0.11 * io),
-            "lids": near(lmk.EYE_L_RING + lmk.EYE_R_RING, 0.07 * io), "t_zone": near(T_ZONE, 0.18 * io)}
+            "lids": near(lmk.EYE_L_RING + lmk.EYE_R_RING, 0.07 * io), "t_zone": near(T_ZONE, 0.18 * io),
+            "nose_base": near(NOSE_BASE, 0.05 * io)}
+
+
+NOSE_BASE = [79, 309, 20, 250, 238, 458]   # the nostrils' own points only (the wings' points reached the cheek beside
+                                            # them, and a dark spot was painted there)
+
+
+def nostril_inside(t: dict, Pn: np.ndarray, texels: dict, nose_base: np.ndarray) -> np.ndarray:
+    """Build R, R1.5: 0..1 per texel, the inside of the nostrils: near the nose's base and facing down or back."""
+    w, fi = texels["w"], texels["face"]
+    Nn = tm.vertex_normals(Pn, t["F"])
+    nx = np.einsum("ij,ijk->ik", w, Nn[t["F"][fi]])
+    nx /= np.maximum(np.linalg.norm(nx, axis=1, keepdims=True), 1e-12)
+    # facing down only: "or facing back" also took the cheek's side beside the nose's wing (a dark spot on the cheek)
+    facing = np.clip((-nx[:, 1] - 0.35) / 0.35, 0, 1)
+    return np.clip(nose_base, 0, 1) * facing
 
 
 def make(t: dict, Pn: np.ndarray, Pfit: np.ndarray, texels: dict, tier: str, tpl_vid, tpl_pts) -> dict:
@@ -110,6 +126,9 @@ def make(t: dict, Pn: np.ndarray, Pfit: np.ndarray, texels: dict, tier: str, tpl
     curv = curv / max(float(np.percentile(np.abs(curv[t["skin"]]), 95)), 1e-9)
     ct = np.einsum("ij,ij->i", w, np.clip(curv[F[fi]], -1, 1))
     rough = 0.52 + 0.08 * (cells - 0.5) * k + 0.08 * np.clip(ct, -1, 1) - 0.10 * m["t_zone"] - 0.18 * m["lips"]
+    # build R, R1.5: the nostrils' inside is matt (the T-zone's shine reached into them: glossy nostrils in the run)
+    nos = nostril_inside(t, Pn, texels, m["nose_base"])
+    rough = rough * (1 - nos) + 0.85 * nos
     rough = np.where(face_tile, rough, 0.6)
     return {"height": height, "rough": np.clip(rough, 0.25, 0.85), "skin": skin, "strength": k}
 

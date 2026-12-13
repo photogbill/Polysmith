@@ -1,0 +1,15 @@
+{
+ "_about": "The Person set (build F, G2) and the cast sheet (H4): the whole figure set up by the engine kit, under a game's own light. Budgets are starting values for a principal person with its hair, to be tuned.",
+ "size": [1920, 1080],
+ "fov_deg": 25.0,
+ "settle_frames": 6,
+ "light": "kit",
+ "game_light": "game_grey_morning",
+ "_light_about": "build R, R0: the set judges under the shared scene's kit light (its grey card reads middle grey); the game's own light (game_light) is passed as light= when a game's look is the question, and its card is judged the same way",
+ "budgets": {
+  "principal": {"triangles": 160000, "texture_mb": 512, "bones": 260, "draw_calls": 30},
+  "named": {"triangles": 60000, "texture_mb": 96, "bones": 120, "draw_calls": 16},
+  "crowd": {"triangles": 12000, "texture_mb": 24, "bones": 70, "draw_calls": 6}
+ },
+ "tone": {"max_delta_e": 6.0}
+}

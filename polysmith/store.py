@@ -28,7 +28,7 @@ from pathlib import Path
 
 from . import licences, paths
 
-KINDS = ("prop", "piece", "vehicle", "creature", "person")
+KINDS = ("prop", "piece", "vehicle", "creature", "person", "costume")     # costume: build F, H3
 TIERS = ("crowd", "named", "principal", "film")
 MODEL_TYPES = (".glb", ".gltf", ".fbx", ".obj", ".blend")
 SIZE_KEYS = ("height", "width", "depth")

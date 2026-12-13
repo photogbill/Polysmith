@@ -1,4 +1,4 @@
-"""mesh.delight: a portrait's own lighting taken out before it is painted onto a head (section 5.1, H5).
+"""head.delight: a portrait's own lighting taken out before it is painted onto a head (section 5.1, H5).
 
 Two routes, chosen per connection like every optional ability:
 

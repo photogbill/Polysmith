@@ -21,7 +21,7 @@ import time
 from datetime import datetime
 from pathlib import Path
 
-from . import blender, engines, paths, settings, store
+from . import blender, engines, log, paths, settings, store
 from .geom import measure as measuremod
 
 GATE = paths.ROOT / "gate"
@@ -45,6 +45,27 @@ def light_presets() -> dict[str, Path]:
     if extra.is_dir():
         out.update({p.stem: p for p in extra.glob("*.json")})
     return out
+
+
+KIT = paths.ROOT / "polysmith" / "export_kits" / "godot"
+SHARED_PRESETS = KIT / "polysmith_look_presets.json"
+
+
+def light_preset(name: str) -> dict:
+    """Build R, R0.3: a light preset by name, as a dictionary: the shared scene's one file first (the kit's
+    polysmith_look_presets.json, which every set drawing through the shared scene uses), then a game's own
+    (local/gate_lights/<name>.json), then the gate's older files (gate/lights/<name>.json, until every set has moved)."""
+    try:
+        P = json.loads(SHARED_PRESETS.read_text(encoding="utf-8")).get("presets", {})
+    except Exception:  # noqa: BLE001
+        P = {}
+    if name in P:
+        return dict(P[name], name=name)
+    lp = light_presets()
+    if name in lp:
+        return dict(json.loads(lp[name].read_text(encoding="utf-8")), name=name)
+    raise GateError(f"no light preset {name!r}; the shared ones are {', '.join(sorted(P))}, the others "
+                    f"{', '.join(sorted(lp))}")
 
 
 def godot_program(s: dict | None = None) -> str:
@@ -120,7 +141,7 @@ def run(aid: str, set_name: str = "thing", light: str = "neutral_studio", stage=
     model = store.model_of(rec, st["n"])
     if set_name not in sets():
         raise GateError(f"no test set {set_name!r}; the sets are {', '.join(sets())} (the Head, Hands, Body and Hair sets "
-                        "come with Phases 2 to 4)")
+                        "are drawn by head.gate, hands.gate, body.gate and hair.gate; gate.run hands them over)")
     lp = light_presets()
     if light not in lp:
         raise GateError(f"no light preset {light!r}; the presets are {', '.join(sorted(lp))}")
@@ -132,7 +153,7 @@ def run(aid: str, set_name: str = "thing", light: str = "neutral_studio", stage=
         fig = figure(who, say)
     except Exception as e:  # noqa: BLE001 - the stills still come, without the figure, and it is said
         say(f"gate: the scale figure could not be made ({e})")
-    rid = f"{datetime.now():%Y%m%d-%H%M%S}_{set_name}"
+    rid = f"{log.local_now():%Y%m%d-%H%M%S}_{set_name}"   # R0.1: local time, whichever shell
     out = paths.ensure(store.folder(aid) / "gate" / rid)
     inp = {"model": model.resolve().as_posix(), "figure": fig.resolve().as_posix() if fig else "",
            "out": out.resolve().as_posix(), "set": S, "light": L}

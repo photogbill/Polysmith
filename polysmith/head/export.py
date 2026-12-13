@@ -25,6 +25,8 @@ MESH_ORDER = ["Head", "Eye_L", "Eye_R", "Teeth", "Tongue"]
 # Parts the template keeps out of its meshes for checking (a see-through overlay must not count as covering an eyeball)
 # but that the .glb carries: the lids' soft shadow on the eye, in the Head mesh so it moves with the blink.
 EXPORT_EXTRA = {"Head": ["eye_occlusion_L", "eye_occlusion_R"]}
+# build F, K18: the wet edge of the eye, the template's own lacrimal line and eye blend, with materials of their own
+WET_EDGE = ["lacrimal_L", "lacrimal_R", "eye_blend_L", "eye_blend_R"]
 
 
 def _png(g: Glb, img) -> int:
@@ -67,14 +69,18 @@ def materials(g: Glb, t: dict, state: dict) -> dict:
               "pbrMetallicRoughness": {"baseColorFactor": [1, 1, 1, 1], "metallicFactor": 0, "roughnessFactor": 1.0},
               "extras": {"polysmith": "lash strands and their cut-out made by rule (export.lash_map); fully rough: "
                                       "hundreds of thin cards at a grazing angle shine grey"}}
-    lashes["pbrMetallicRoughness"]["baseColorTexture"] = {"index": _png(g, lash_map(t))}
+    if "M_Lashes" not in (t.get("material_textures") or {}):      # a template with its own lash picture skips this
+        lashes["pbrMetallicRoughness"]["baseColorTexture"] = {"index": _png(g, lash_map(t))}
+    else:                                       # its own picture's soft edges cut higher: strands, not a filled card
+        lashes["alphaCutoff"] = 0.55
     out["M_EyeLashes"] = _mat(g, lashes)
     # the outer shell: the wet sclera (opaque white), its front cap the clear cornea over the iris
     sclera = _mat(g, {"name": "Sclera", "pbrMetallicRoughness": {"baseColorFactor": [0.93, 0.91, 0.88, 1],
                                                                   "metallicFactor": 0, "roughnessFactor": 0.2}})
     # the inner sphere: sclera, iris and pupil painted on it by rule (matte: the gloss is the cornea's)
     eye_pbr = {"baseColorFactor": [0.93, 0.91, 0.88, 1], "metallicFactor": 0, "roughnessFactor": 0.45}
-    got = iris_map(t, np.asarray(state["P"], float), np.asarray(state.get("iris") or (90, 70, 55), float), with_orm=True)
+    got = iris_map(t, np.asarray(state["P"], float), np.asarray(state.get("iris") or (90, 70, 55), float), with_orm=True,
+                   iris_share=state.get("iris_share"))
     iris_extra = {}
     if got is not None:
         itex, iorm = got
@@ -98,6 +104,13 @@ def materials(g: Glb, t: dict, state: dict) -> dict:
             "baseColorFactor": [1, 1, 1, 1], "baseColorTexture": {"index": _png(g, otex)}, "metallicFactor": 0,
             "roughnessFactor": 1.0}, "extras": {"polysmith": "the lids' soft shadow on the eye, by rule (export.occlusion_map)"}})
     tone = np.asarray(state.get("skin_tone") or (205, 160, 135)) / 255.0
+    # build F, K18: the lacrimal line wet and pink, the eye blend a soft skin-toned film over the eye's edge
+    out["_lacrimal"] = _mat(g, {"name": "Lacrimal", "alphaMode": "BLEND", "pbrMetallicRoughness": {
+        "baseColorFactor": [*(np.clip(tone * [1.05, 0.78, 0.78], 0, 1)).tolist(), 0.55], "metallicFactor": 0,
+        "roughnessFactor": 0.05}, "extras": {"polysmith": "the wet line where the lids meet the eye (build F, K18)"}})
+    out["_blend"] = _mat(g, {"name": "EyeBlend", "alphaMode": "BLEND", "pbrMetallicRoughness": {
+        "baseColorFactor": [*(tone * [0.95, 0.85, 0.85]).tolist(), 0.3], "metallicFactor": 0, "roughnessFactor": 0.4},
+        "extras": {"polysmith": "the soft film that blends the eye into the lids (build F, K18)"}})
     out["_lid"] = _mat(g, {"name": "LidInner", "pbrMetallicRoughness": {"baseColorFactor": [*(tone * [0.85, 0.72, 0.72]).tolist(), 1],
                                                                         "metallicFactor": 0, "roughnessFactor": 0.35}})
 
@@ -119,6 +132,25 @@ def materials(g: Glb, t: dict, state: dict) -> dict:
     out["M_Teeth"] = cavity("Teeth", ["teeth"], (0.80, 0.77, 0.70), 0.35)
     out["M_GumsTongue"] = cavity("GumsTongue", ["gums_tongue"], (0.58, 0.27, 0.27), 0.45)
     out["_inner"] = cavity("MouthInner", ["mouth_socket"], (0.36, 0.13, 0.13), 0.55)
+    # the mouth's inside unlit (its lining, the gums and tongue, the teeth): lit, their dark maps read as a grey sheen
+    # in the engine, in light or in shadow, while the same maps unlit read right; a mouth's inside is seen only by the
+    # light that gets through the lips, which its maps already hold
+    for k in ("_inner", "M_GumsTongue", "M_Teeth"):
+        g.j["materials"][out[k]].setdefault("extensions", {})["KHR_materials_unlit"] = {}
+    g.use_extension("KHR_materials_unlit")
+    # a template that names what its own materials are (MakeHuman's), and keeps its own pictures for some
+    texs = t.get("material_textures") or {}
+    for nm, role in (t.get("material_roles") or {}).items():
+        if nm in texs:
+            from PIL import Image
+            pbr = {"baseColorFactor": [1, 1, 1, 1], "baseColorTexture": {"index": _png(g, Image.open(texs[nm]).convert("RGBA"))},
+                   "metallicFactor": 0, "roughnessFactor": 1.0}
+            out[nm] = _mat(g, {"name": nm[2:], "alphaMode": "MASK", "alphaCutoff": 0.3, "doubleSided": True,
+                               "pbrMetallicRoughness": pbr, "extras": {"polysmith": "the template's own picture"}})
+        else:
+            out[nm] = {"skin": out["M_Face"], "iris": out["M_IrisLeft"], "teeth": out["M_Teeth"],
+                       "gums_tongue": out["M_GumsTongue"], "mouth_inner": out["_inner"], "lashes": out["M_EyeLashes"],
+                       "brows": out["M_EyeLashes"]}[role]
     return out
 
 
@@ -137,8 +169,12 @@ def eye_axis(t: dict, P: np.ndarray, side: str) -> dict:
     inner = t["parts"]["iris_" + side]
     outer = t["parts"]["sclera_" + side]
     c, r_in = _sphere(P[inner])
-    _, r_out = _sphere(P[outer])
+    r_out = _sphere(P[outer])[1] if len(outer) >= 8 else r_in * 1.02    # a template with one mesh per eye has no shell
     ball = t["parts"]["eyeball_" + side]
+    # the shell's own turn says where the eye looks (build F, A1: the inner ball may be turned on its own, to bring the
+    # iris painted on it under the shell's clear front; the whole ball's turn would then be a blend of the two)
+    if len(outer) >= 8:
+        ball = outer
     A = t["P"][ball] - t["P"][ball].mean(0)
     B = P[ball] - P[ball].mean(0)
     U, _, Vt = np.linalg.svd(A.T @ B)
@@ -149,6 +185,7 @@ def eye_axis(t: dict, P: np.ndarray, side: str) -> dict:
     return {"c": c, "fwd": fwd, "r_outer": r_out, "r_inner": r_in}
 
 
+IRIS_SATURATION = 1.8    # build R, R1.3
 IRIS_SHARE = 0.42        # the iris's radius as a share of the inner sphere's: in this template the cornea's bulge
                          # covers the front 25 degrees of the outer shell, a 6 mm disc on a 14.2 mm ball
 PUPIL_SHARE = 0.36       # the pupil's radius as a share of the iris's (a 4 mm pupil in daylight)
@@ -207,7 +244,8 @@ def _image(img: np.ndarray):
     return Image.fromarray(np.round(np.clip(img, 0, 1) * 255).astype(np.uint8))
 
 
-def iris_map(t: dict, P: np.ndarray, colour: np.ndarray, size: int = 1024, with_orm: bool = False):
+def iris_map(t: dict, P: np.ndarray, colour: np.ndarray, size: int = 1024, with_orm: bool = False,
+             iris_share: float | None = None):
     """The eye's colour map, made by rule on the inner sphere's UVs (the whole ball: the iris material's tile): white
     sclera, faintly warmer toward the corners; the iris a disc at the front (IRIS_SHARE of the ball's radius) lightening
     outward with fine radial fibres and a dark limbal ring at its edge; a black pupil (PUPIL_SHARE of the iris). Each
@@ -222,15 +260,22 @@ def iris_map(t: dict, P: np.ndarray, colour: np.ndarray, size: int = 1024, with_
     rel = X3 - ax["c"]
     along = rel @ ax["fwd"]
     perp = rel - np.outer(along, ax["fwd"])
-    r = np.linalg.norm(perp, axis=1) / max(ax["r_inner"] * IRIS_SHARE, 1e-12)   # 1.0 at the iris's edge
+    r = np.linalg.norm(perp, axis=1) / max(ax["r_inner"] * (iris_share or IRIS_SHARE), 1e-12)   # 1.0 at the iris's edge
     front = along > 0
     e1 = np.cross(ax["fwd"], [0.0, 1.0, 0.0])
     e1 /= max(np.linalg.norm(e1), 1e-9)
     e2 = np.cross(ax["fwd"], e1)
     ang = np.arctan2(perp @ e2, perp @ e1)
     base = np.asarray(colour, float) / 255.0
-    sclera = np.array([0.93, 0.91, 0.88])
-    warm = np.array([0.90, 0.80, 0.78])
+    # build R, R1.3: the portrait's iris is sampled under its own light and lashes' shade; drawn under a game's light,
+    # behind a cornea, the same colour read grey (chroma 13 to 16 against the portrait's 32 to 36): its colour is
+    # strengthened about its own grey, its lightness kept
+    g = float(base.mean())
+    base = np.clip(g + (base - g) * IRIS_SATURATION, 0.0, 1.0)
+    # build R, R1.3: a white of 0.93 drew a staring eye beside the portrait (its whites 1 to 4% of the opening in the
+    # portrait's light, 25 to 50% in the engine's): a living sclera is not paper white, and greys toward the corners
+    sclera = np.array([0.76, 0.74, 0.71])
+    warm = np.array([0.74, 0.62, 0.60])
     # sclera: white, warming toward the corners and the back
     s_t = np.clip((r - 1.6) / 1.6, 0, 1)[:, None] * 0.35 + (~front)[:, None] * 0.3
     col = sclera[None] * (1 - s_t) + warm[None] * s_t
@@ -318,7 +363,7 @@ def lash_map(t: dict, size: int = 2048):
         v0, v1 = lay[0][0], lay[-1][1]
         root_high = lay[-1][2] < lay[0][2]                 # the root is at the layer's high-v end
         upper = (v0 + v1) / 2 >= 0.5
-        n = int(size * (0.07 if upper else 0.03))
+        n = int(size * (0.07 if upper else 0.025))
         y0, y1 = int((1 - v1) * size), int((1 - v0) * size)  # glTF v is down the picture
         if y1 - y0 < 2:
             continue
@@ -326,7 +371,8 @@ def lash_map(t: dict, size: int = 2048):
         s_lin = (rows - y0) / max(y1 - y0, 1)              # 0 at the high-v end, 1 at the low-v end
         s_all = s_lin if root_high else 1.0 - s_lin        # 0 at the root, 1 at the tip
         for x in rng.uniform(0, size, n):
-            length = rng.uniform(0.7, 1.0)
+            length = rng.uniform(0.7, 1.0) if upper else rng.uniform(0.3, 0.5)   # the lower lashes short: long they
+                                                                                  # lay a fan of strokes on the cheek
             # a lash the engine can hold at 1080p, so a mipmapped cut-out does not break it into dots
             wid = rng.uniform(2.6, 4.0) * size / 2048 * (1.0 if upper else 0.7)
             curl = rng.uniform(-5, 5) * size / 2048
@@ -361,10 +407,12 @@ def occlusion_map(t: dict, P: np.ndarray, size: int = 512):
     tt = np.linspace(0, 1, 6)[:, None, None]
     rim = (P[be[:, 0]][None] * (1 - tt) + P[be[:, 1]][None] * tt).reshape(-1, 3)
     d, _ = cKDTree(rim).query(X3)
-    reach = 0.0020                                        # 2 mm in the template's own size (the sheet is 10 mm tall)
+    reach = 0.0016                                        # 1.6 mm in the template's own size (the sheet is 10 mm tall)
     a = np.clip(1.0 - d / reach, 0, 1) ** 1.6
     up = np.clip((X3[:, 1] - ax["c"][1]) / max(ax["r_outer"], 1e-9), -1, 1)
-    a *= 0.45 + 0.25 * np.clip(up, 0, 1)
+    # build R, R1.3: 0.45 + 0.25 drew, with the liner baked on the lids, a black ring round each eye (the first full
+    # run); the shadow is kept to what seats the eye, a little stronger under the upper lid
+    a *= 0.30 + 0.15 * np.clip(up, 0, 1)
     img = np.zeros((size, size, 4))
     img[..., :3] = [0.10, 0.06, 0.05]
     img[ys, xs, 3] = a
@@ -439,12 +487,13 @@ def write(t: dict, state: dict, path: Path, include_shapes: bool = True, keep_fa
         N[ids] = r / np.maximum(np.linalg.norm(r, axis=1, keepdims=True), 1e-12)
     g = Glb.new("Polysmith head")
     mats = materials(g, t, state)
-    extra = [p for v in EXPORT_EXTRA.values() for p in v] if "_occlusion" in mats else []
+    extra = ([p for v in EXPORT_EXTRA.values() for p in v] if "_occlusion" in mats else []) + \
+        [p for p in WET_EDGE if p in t["parts"]]
     summary = {"meshes": {}, "left_out": [p for p in t.get("left_out", []) if p not in extra], "shapes": len(shapes)}
     part_of = tm.part_of_vertex(t)
-    socket_parts = {list(tm.ICT_PARTS).index(k) for k in ("mouth_socket", "eye_socket_L", "eye_socket_R")}
     for mesh_name in MESH_ORDER:
-        fi_all = tm.faces_of(t, t["meshes"][mesh_name] + (EXPORT_EXTRA.get(mesh_name, []) if "_occlusion" in mats else []))
+        fi_all = tm.faces_of(t, t["meshes"][mesh_name] + (EXPORT_EXTRA.get(mesh_name, []) if "_occlusion" in mats else [])
+                             + ([p for p in WET_EDGE if p in t["parts"]] if mesh_name == "Head" else []))
         if keep_face is not None:
             fi_all = fi_all[keep_face[fi_all]]
         if not len(fi_all):
@@ -459,19 +508,24 @@ def write(t: dict, state: dict, path: Path, include_shapes: bool = True, keep_fa
         # one primitive per material (sockets get the mouth-inside colour)
         fmat = np.array([mats.get(t["materials"][k], mats["M_Face"]) for k in t["face_mat"][fi_all]])
         if mesh_name == "Head":
-            names_ = list(tm.ICT_PARTS)
+            names_ = list(t.get("part_order") or tm.ICT_PARTS)
+            ix = lambda nm: names_.index(nm) if nm in names_ else -99
             pv = part_of[t["F"][fi_all, 0]]
-            eye_sock = np.isin(pv, [names_.index("eye_socket_L"), names_.index("eye_socket_R")])
-            mouth_sock = pv == names_.index("mouth_socket")
+            eye_sock = np.isin(pv, [ix("eye_socket_L"), ix("eye_socket_R")])
+            mouth_sock = pv == ix("mouth_socket")
             fmat = np.where(mouth_sock, mats["_inner"], fmat)
-            fmat = np.where(eye_sock, mats["_lid"], fmat)
+            # an eye socket is the lid's pink lining where it is the template's own (ICT); a cup made behind the eye
+            # (MakeHuman's) is dark, as the mouth's inside is
+            fmat = np.where(eye_sock, mats["_inner"] if t.get("eye_socket_material") == "inner" else mats["_lid"], fmat)
             if "_occlusion" in mats:
-                occ = np.isin(pv, [names_.index("eye_occlusion_L"), names_.index("eye_occlusion_R")])
+                occ = np.isin(pv, [ix("eye_occlusion_L"), ix("eye_occlusion_R")])
                 fmat = np.where(occ, mats["_occlusion"], fmat)
+            fmat = np.where(np.isin(pv, [ix("lacrimal_L"), ix("lacrimal_R")]), mats["_lacrimal"], fmat)
+            fmat = np.where(np.isin(pv, [ix("eye_blend_L"), ix("eye_blend_R")]), mats["_blend"], fmat)
         if mesh_name in ("Eye_L", "Eye_R"):
             # the outer shell's front cap, just wider than the iris, is the clear cornea (the axis from the bulge)
             ax = eye_axis(t, P, mesh_name[-1])
-            irr = ax["r_inner"] * IRIS_SHARE * 1.12
+            irr = ax["r_inner"] * float(state.get("iris_share") or IRIS_SHARE) * 1.12
             cos_cap = np.cos(np.arcsin(min(0.99, irr / max(ax["r_outer"], 1e-9))))
             fc = P[t["F"][fi_all]].mean(1) - ax["c"]
             fc /= np.maximum(np.linalg.norm(fc, axis=1, keepdims=True), 1e-12)

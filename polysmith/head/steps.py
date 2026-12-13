@@ -23,7 +23,7 @@ WHO = "head_steps.bat"
 STEPS = {
     "landmarks": ("head.landmarks", {}),
     "fit": ("head.fit", {}),
-    "delight": ("mesh.delight", {}),
+    "delight": ("head.delight", {}),
     "bake": ("head.bake", {}),
     "skin": ("head.skin_detail", {}),
     "eyes": ("head.eyes", {}),
@@ -43,16 +43,17 @@ def subject() -> dict:
     return json.loads(p.read_text(encoding="utf-8"))
 
 
-def asset_id(s: dict, make: bool, r) -> str:
-    """The subject's asset: the newest asset of its name, or a new one."""
-    name = s.get("name") or "head_subject1"
+def asset_id(s: dict, make: bool, r, template: str = "ict") -> str:
+    """The subject's asset: the newest asset of its name, or a new one. MakeHuman's head is its own asset, the name
+    with _mh after it, so the two templates are judged side by side on the same portrait."""
+    name = (s.get("name") or "head_subject1") + ("" if template == "ict" else "_mh")
     have = sorted([a for a in store.all_ids() if a == name or re.fullmatch(re.escape(name) + r"_\d+", a)],
                   key=lambda a: store.load(a).get("created", ""))
     if have and not make:
         return have[-1]
     ans = ops.handle({"op": "head.new", "who": WHO, "input": {"name": name, "target": s["target"], "portrait": s["portrait"],
                                                               "body": s.get("body") or "", "tier": s.get("tier") or "principal",
-                                                              "test_only": True}}, inline=True)
+                                                              "template": template, "test_only": True}}, inline=True)
     r.say("head.new: " + json.dumps(ans, default=str)[:1500])
     if ans.get("status") != "done":
         raise SystemExit("head.new failed: " + str(ans.get("message")))
@@ -86,11 +87,12 @@ def main(argv: list[str]) -> int:
     ok = False
     with log.run("head_steps", argv, who=WHO) as r:
         s = subject()
-        aid = asset_id(s, "new" in want, r)
+        tpl = "makehuman" if "mh" in want else "ict"
+        aid = asset_id(s, "new" in want, r, tpl)
         r.say(f"subject asset: {aid}")
         ok = True
         for w in want:
-            if w == "new":
+            if w in ("new", "mh"):
                 continue
             if w not in STEPS:
                 r.say(f"no step {w!r}; the steps are {', '.join(STEPS)}")

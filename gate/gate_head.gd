@@ -142,7 +142,10 @@ func _environment(L: Dictionary) -> void:
 		# centimetres wide and nothing as small as a mouth or an eye socket is ever in shadow (the inside of an open
 		# mouth was lit like the face). The set says how far shadows reach, as a game's close-up camera would
 		l.directional_shadow_max_distance = float(inp["set"].get("shadow_max_distance_m", 4.0))
-		l.shadow_blur = 0.5
+		l.shadow_blur = float(spec.get("shadow_blur", 0.5))
+		# build R, R1: one cascade over the head's few metres, not four: the nose's shadow on the cheek was drawn with
+		# stair-stepped edges (a 50 mm hard step the picture measures took for a patch)
+		l.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 		vp.add_child(l)
 		_aim(l, float(spec["azimuth_deg"]), float(spec["elevation_deg"]))
 		lights.append({"node": l, "spec": spec})
@@ -242,6 +245,10 @@ func _run() -> void:
 	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	vp.msaa_3d = Viewport.MSAA_4X
 	vp.positional_shadow_atlas_size = 4096
+	# build R, R1: the directional shadow's map sharper and its edge filtered softly (the engine's defaults drew the
+	# nose's shadow on the cheek with stair-stepped edges)
+	RenderingServer.directional_shadow_atlas_set_size(8192, true)
+	RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_HIGH)
 	root.add_child(vp)
 	cam = Camera3D.new()
 	vp.add_child(cam)
@@ -361,10 +368,54 @@ func _run() -> void:
 			var bfh: float = float(BP["face_height_m"])
 			for v in S.get("body_views", []):
 				var spec: Dictionary = v
+				if bool(spec.get("ortho", false)):
+					# the ruler (build 2b): straight from the front, orthographic, framed by Polysmith so it can draw its
+					# lines on the picture exactly (centre height and height in metres from body_points.ruler)
+					if not BP.has("ruler"):
+						continue
+					var R: Dictionary = BP["ruler"]
+					var rc: Vector3 = Vector3(bf.x, float((R["centre"] as Array)[1]), bf.z)
+					cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+					cam.keep_aspect = Camera3D.KEEP_HEIGHT
+					cam.size = float(R["size_m"])
+					cam.near = 0.05
+					cam.far = 50.0
+					cam.look_at_from_position(rc + Vector3(0, 0, 10.0), rc, Vector3.UP)
+					await _still(String(spec["name"]), String(spec.get("what", "")))
+					cam.projection = Camera3D.PROJECTION_PERSPECTIVE
+					continue
 				_look(bf + Vector3(0, float(spec.get("lift", 0.0)) * bfh, 0), float(spec.get("span", 2.2)) * bfh,
 						float(spec["azimuth_deg"]), float(spec.get("elevation_deg", 0.0)))
 				await _still(String(spec["name"]), String(spec.get("what", "")))
+			# the join drawn part by part (the set's "body_parts"): the head's meshes alone, the body alone (its cut
+			# edge and the yoke over it), and the whole unlit, from the front and the side, in parts\ at half size
+			if S.has("body_parts"):
+				DirAccess.make_dir_recursive_absolute(out_dir.path_join("parts"))
+				if not result.has("parts_stills"):
+					result["parts_stills"] = []
+				for v in S["body_parts"]:
+					var spec: Dictionary = v
+					_look(bf + Vector3(0, float(spec.get("lift", 0.0)) * bfh, 0), float(spec.get("span", 3.6)) * bfh,
+							float(spec["azimuth_deg"]), float(spec.get("elevation_deg", 0.0)))
+					for what in ["head", "body"]:
+						_head_or_body(body, what)
+						await _part_still("on_body_" + String(spec["name"]) + "__" + what)
+					_head_or_body(body, "")
+					_unlit(body, true)
+					await _part_still("on_body_" + String(spec["name"]) + "__unlit")
+					_unlit(body, false)
 	_finish(0)
+
+
+const HEAD_MESHES: Array = ["Head", "Eye_L", "Eye_R", "Teeth", "Tongue"]
+
+
+func _head_or_body(node: Node, what: String) -> void:
+	# "head": only the head's meshes; "body": only the rest; "": everything
+	for mi in _meshes(node):
+		var m: MeshInstance3D = mi
+		var is_head: bool = HEAD_MESHES.has(String(m.name))
+		m.visible = what == "" or (what == "head") == is_head
 
 
 func _finish(code: int) -> void:

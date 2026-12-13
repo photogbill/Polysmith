@@ -1,0 +1,14 @@
+{
+ "_about": "The Performance set (block D7 of build F): a sung or spoken line played by the engine on a head made by Polysmith. Stills at the marked times (each viseme at its strongest, a held vowel's middle, a breath, a blink), the word under each; a film of the whole line with its sound by the engine's own movie writer. Fixed: one camera framed on the face, the face's height times `span` across the picture, the same light, size and settle time every run.",
+ "name": "perform",
+ "size": [1920, 1080],
+ "film_size": [1280, 720],
+ "film_fps": 30,
+ "fov_deg": 25,
+ "span": 1.6,
+ "azimuth_deg": 0,
+ "elevation_deg": 0,
+ "settle_frames": 4,
+ "shadow_max_distance_m": 4.0,
+ "light": "neutral_studio"
+}

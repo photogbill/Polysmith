@@ -18,9 +18,9 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from . import blender, paths, store
-from .geom import cameras
-from .geom.meshio import Glb
+from .. import blender, paths, store
+from ..geom import cameras
+from ..geom.meshio import Glb
 
 SHADINGS = ("textured", "clay", "wire", "normals", "weights", "uv", "flow")
 LATER_VIEWS = {"face": 2, "left_hand": 4, "right_hand": 4, "hairline": 3, "left hand": 4, "right hand": 4}
@@ -140,7 +140,7 @@ def look(aid: str, view="front", shading: str = "clay", pose: str = "rest", stag
     render(rec, st, [{"camera": cam, "shading": shading, "bone": bone, "file": str(out)}], who=who, say=say)
     info["picture"] = str(out)
     if marks and (rec.get("marks") or {}):
-        from . import marks as marksmod
+        from .. import marks as marksmod
         drawn = marksmod.overlay(rec, st, cam, out)
         if drawn:
             info["picture_plain"] = str(out)

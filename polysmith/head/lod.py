@@ -146,7 +146,7 @@ def gameplay(t: dict, P: np.ndarray, shapes: dict, shape_names: list[str], targe
     part = tm.part_of_vertex(t)
     whole = np.zeros(len(P), bool)
     for nm in KEEP_WHOLE:
-        whole[t["parts"][nm]] = True
+        whole[t["parts"].get(nm, np.zeros(0, np.int64))] = True
     # the pupil's tube kept whole (the cornea is chosen again by angle when the head is written; the iris is painted)
     from .export import IRIS_SHARE, PUPIL_SHARE, eye_axis
     for side in ("L", "R"):

@@ -43,7 +43,10 @@ Rules every operation keeps:
   written. Nothing is deleted: a rolled-back stage, a cleared mark, a failed stage are moved under `work\<id>\_moved\`.
 - Sizes are in metres, Y is up, and the model's front faces +Z, in every answer about a model.
 - Long work (`mesh.tidy`, `mark.views`, `gate.run`) answers at once with a job id. One worker runs the jobs in order;
-  any face that queues a job starts it, and it stops by itself after three quiet minutes.
+  any face that queues a job starts it, and it stops by itself after three quiet minutes. One worker, truly: a worker
+  holds a lock (`local\run\worker.lock`, held by the operating system for its whole life), so a second can never take a
+  job while the first is inside one. When Polysmith's code changes, the worker hands over only between jobs, and the
+  fresh worker waits for the old one to end (up to 30 s; one started beside a busy worker leaves).
 - An operation that would use a tool not marked commercial-OK refuses, unless the asset is `test only`; a test-only
   asset can never be exported.
 
@@ -63,7 +66,7 @@ work\<id>\_moved\             anything that would have been deleted
 
 ## The window
 
-`polysmith.bat` starts the service and opens its page (this computer only, on the first free port from 8770). Home
+The whole window, every section and what each calls, is `docs\WINDOW.md`. In short: `polysmith.bat` starts the service and opens its page (this computer only, on the first free port from 8770). Home
 shows the queue, the card, ComfyUI and what waits for a look; Assets shows every asset as a card, and one asset with
 its 3D view (textured, clay, wire, normals), its stages, Blender looks, marks, gate and licences, with buttons for the
 Phase 1 operations; Runs shows every run with its command, result and output. The 3D view is three.js 0.187.0 (MIT),
@@ -82,9 +85,19 @@ the hand-off to RPG_Forge are in `docs\THINGS.md`.
 - `asset.export` and `forge.handoff` refuse an asset that has not passed the gate, is test only, or used a tool that is
   not commercial-OK.
 
+## Phase 8: skin's operations
+
+`skin.new`, `skin.source`, `skin.delight`, `skin.pin`, `skin.tone`, `skin.base`, `skin.measure`, `skin.gate`, `recipe.skin`.
+They live in `polysmith\ops_skin.py` and `polysmith\skin\`; what each does is in `docs\SKIN.md`.
+
+- `skin.new` makes a skin asset from a finished head asset, which it only reads; the rest run on any head asset.
+- `skin.base` is a stage like the head's (its `head.npz` and `model.glb`), with the scatter, thin and occlusion pictures
+  beside it; `skin.gate` is the Skin set (also reached as `gate.run` with `set: skin`).
+- `skin_steps.bat` runs them on the test subject in `local\head_subject.json`.
+
 ## Phase 2: the head's operations
 
-`head.new`, `head.landmarks`, `head.fit`, `mesh.delight`, `head.bake`, `head.skin_detail`, `head.eyes`, `head.mouth`,
+`head.new`, `head.landmarks`, `head.fit`, `head.delight`, `head.bake`, `head.skin_detail`, `head.eyes`, `head.mouth`,
 `head.shapes`, `head.lod`, `head.join`, `head.export`, `head.gate`, `recipe.head_only`. They live in `polysmith\ops_head.py` and
 `polysmith\head\`; what each does is in `docs\HEAD.md`.
 

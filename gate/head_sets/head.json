@@ -1,5 +1,5 @@
 {
- "_about": "The Head set (section 9.1 of the plan): front, both three-quarters, profile, close-ups of the eyes and the mouth; blink, jaw open, smile, brows up, three visemes, eyes left and right; one still under a moving light; each part alone and the whole unlit for the shapes that break (in parts\\, half size, to find where a defect is); then the head on its body, close, under the game's own light. Fixed: the same cameras (framed on the head's own points: the face's height, the eyes' span), sizes and settle time every run. 1920 x 1080: a close-up must read at 1080p. Azimuth 0 is in front of the face (+Z); positive turns toward its left (+X).",
+ "_about": "The Head set (section 9.1 of the plan): front, both three-quarters, profile, close-ups of the eyes and the mouth; blink, jaw open, smile, brows up, three visemes, eyes left and right; one still under a moving light; each part alone and the whole unlit for the shapes that break (in parts\\, half size, to find where a defect is); then the head on its body, close, under the game's own light, and the join drawn part by part from the front and the side (the head alone, the body alone with its cut edge and the yoke, the whole unlit). Fixed: the same cameras (framed on the head's own points: the face's height, the eyes' span), sizes and settle time every run. 1920 x 1080: a close-up must read at 1080p. Azimuth 0 is in front of the face (+Z); positive turns toward its left (+X).",
  "name": "head",
  "size": [1920, 1080],
  "fov_deg": 25,
@@ -35,6 +35,11 @@
  "body_views": [
   {"name": "on_body_close", "span": 1.6, "azimuth_deg": 0, "elevation_deg": 0, "what": "the head on its body, close, under the game's light"},
   {"name": "on_body_three_quarter", "span": 1.8, "azimuth_deg": 30, "elevation_deg": 0, "what": "the head on its body, three-quarter"},
-  {"name": "on_body_shoulders", "span": 3.6, "lift": -0.9, "azimuth_deg": 15, "elevation_deg": 0, "what": "head and shoulders: the join at the collar"}
+  {"name": "on_body_shoulders", "span": 3.6, "lift": -0.9, "azimuth_deg": 15, "elevation_deg": 0, "what": "head and shoulders: the join at the collar"},
+  {"name": "on_body_ruler", "ortho": true, "azimuth_deg": 0, "what": "the ruler: straight from the front, lines at crown, eyes, chin and shoulder tops and the profile's bands beside them (build 2b)"}
+ ],
+ "body_parts": [
+  {"name": "front", "span": 3.6, "lift": -0.9, "azimuth_deg": 0, "elevation_deg": 0},
+  {"name": "side", "span": 3.6, "lift": -0.9, "azimuth_deg": 90, "elevation_deg": 0}
  ]
 }

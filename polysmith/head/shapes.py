@@ -71,12 +71,32 @@ def ring_rotations(P_ref: np.ndarray, P_new: np.ndarray, F: np.ndarray):
     return R, np.clip(scale, 0.75, 1.33)
 
 
+def mirror_twins(t: dict, tol: float = 0.15) -> np.ndarray:
+    """Each template vertex's mirror twin across its middle (x), or -1; tol as a share of the median edge length."""
+    from scipy.spatial import cKDTree
+    P = t["P"]
+    E = t["F"][:, [0, 1]]
+    edge = float(np.median(np.linalg.norm(P[E[:, 0]] - P[E[:, 1]], axis=1)))
+    mid = float(np.median(P[:, 0]))
+    M = P.copy()
+    M[:, 0] = 2 * mid - M[:, 0]
+    d, j = cKDTree(P).query(M)
+    return np.where(d < tol * edge, j, -1)
+
+
 def carry_shapes(t: dict, P_ref: np.ndarray, P_fit: np.ndarray, rig: dict) -> dict:
     """Every template shape carried onto the fitted head. rig: the fit's similarity (scale, rotation) that took the
     template into the aligned frame (P_ref)."""
     s0 = float(rig["scale"])
     R0 = np.asarray(rig["rotation"], float)
     _, sc = ring_rotations(P_ref, P_fit, t["F"])
+    # build R, R1.5: the ring's size taken as the mean of each vertex's and its mirror twin's (on the template's own
+    # neutral, which is mirror-true), so a shape that is symmetric on the template stays symmetric on the head: a fit
+    # that is a little wider on one side had pulled the jaw and the visemes toward it
+    sc = sc * 1.0
+    tw = mirror_twins(t)
+    ok = tw >= 0
+    sc[ok] = 0.5 * (sc[ok] + sc[tw[ok]])
     out = {}
     for name, d in t["shapes"].items():
         out[name] = (s0 * d @ R0.T) * sc[:, None]               # the fit's own turn and scale, then the ring's size
@@ -162,17 +182,44 @@ def place_eyeballs(t: dict, P: np.ndarray, tpl_vid, rig: dict) -> tuple[np.ndarr
     return P, info
 
 
+def _behind_skin(t: dict, P: np.ndarray, ball: np.ndarray, ring_ids: np.ndarray, most_mm: float = 10.0) -> float:
+    from scipy.spatial import Delaunay
+    from .fit import _skin_frame
+    skin, N, tree, unit_mm = _skin_frame(t, P)
+    ring2 = P[ring_ids][:, :2]
+    hull = Delaunay(ring2)
+    outside = hull.find_simplex(P[ball][:, :2]) < 0
+    if not outside.any():
+        return 0.0
+    _, j = tree.query(P[ball[outside]], k=1)
+    d = ((P[ball[outside]] - P[skin][j]) * N[j]).sum(1) * unit_mm
+    if d.max() <= 0.3:                                       # nothing of it stands out of the skin round its opening
+        return 0.0
+    back = min(float(d.max() + 0.8), most_mm) / unit_mm
+    P[ball, 2] -= back
+    return round(back * unit_mm, 2)
+
+
 def seat_lids(t: dict, P: np.ndarray, tpl_vid, gap_m: float = 0.0004) -> tuple[np.ndarray, dict]:
     """The lids closed onto the eyeballs: each lid-rim and eye-socket vertex inside an eyeball's sphere is pushed out to it
     (no poke-through); each lid-rim vertex standing off the ball by more than a little is drawn back to it (no gap)."""
     P = P.copy()
     info = {}
     for side, ring in (("L", lmk.EYE_L_RING), ("R", lmk.EYE_R_RING)):
-        c, r = eyeball_sphere(P, t["parts"][f"eyeball_{side}"])
         rim = np.array([tpl_vid[k] for k in ring if tpl_vid[k] >= 0])
+        back = 0.0
+        if t.get("made_here") and len(rim) >= 6:
+            # build R, R1.6: on the second template the ball stood through the cheek and the skin round it was pushed
+            # out over it (a pale disc round the eye): the ball goes back behind the skin first
+            back = _behind_skin(t, P, t["parts"][f"eyeball_{side}"], rim)
+        c, r = eyeball_sphere(P, t["parts"][f"eyeball_{side}"])
         # the rims' near neighbours too (the lid's inner edge is several vertices deep)
         near = np.nonzero(np.linalg.norm(P - c, axis=1) < r * 1.35)[0]
         near = near[np.isin(near, np.r_[t["parts"]["face"], t["parts"][f"eye_socket_{side}"]])]
+        if t.get("made_here") and len(rim) >= 6:            # only what lies within the opening, seen from the front
+            from scipy.spatial import Delaunay
+            inside_ring = Delaunay(P[rim][:, :2]).find_simplex(P[near][:, :2]) >= 0
+            near = near[inside_ring | np.isin(near, t["parts"][f"eye_socket_{side}"])]
         d = np.linalg.norm(P[near] - c, axis=1)
         inside = d < r + gap_m * 0.5
         P[near[inside]] = c + (P[near[inside]] - c) / d[inside, None] * (r + gap_m)
@@ -181,6 +228,7 @@ def seat_lids(t: dict, P: np.ndarray, tpl_vid, gap_m: float = 0.0004) -> tuple[n
         far = (off > 3 * gap_m) & (off < 0.25 * r)
         P[rim[far]] = c + (P[rim[far]] - c) / dr[far, None] * (r + gap_m)
         info[side] = {"pushed_out": int(inside.sum()), "drawn_in": int(far.sum()), "radius_mm": round(r * 1000, 2),
+                      "ball_set_back_mm": back,
                       "rim_gap_mm_max_after": round(float((np.linalg.norm(P[rim] - c, axis=1) - r).max()) * 1000, 3)}
     return P, info
 
@@ -264,7 +312,7 @@ def seat_teeth(t: dict, P: np.ndarray, tpl_vid, scale: float = 1.0) -> tuple[np.
 
 
 # ------------------------------------------------------------------------------------------------ checks
-def eye_showing(t: dict, P: np.ndarray, side: str, size: int = 256) -> int:
+def eye_showing(t: dict, P: np.ndarray, side: str, size: int = 256, cull: bool = True) -> int:
     """How many pixels of the eyeball show from the front, close on that eye (Polysmith's own renderer, the lids in front
     of it). Only what is opaque covers: the lashes are cut-out strands and the lids' shadow is see-through, so neither
     hides an eyeball in the engine (counting the lash cards as solid let a blink that left a slit pass its check)."""
@@ -275,8 +323,16 @@ def eye_showing(t: dict, P: np.ndarray, side: str, size: int = 256) -> int:
     fi = tm.faces_of(t, list(t.get("eye_cover") or EYE_COVER) + [f"eyeball_{side}"])
     cam = {"kind": "ortho", "eye": (c + [0, 0, r * 8]).tolist(), "target": c.tolist(), "up": [0, 1, 0],
            "ortho_size": r * 3.0, "size": size}
-    face_at, _ = cameras.id_buffer(P, t["F"][fi], cam)
     is_ball = np.isin(fi, tm.faces_of(t, [f"eyeball_{side}"]))
+    if cull:
+        # the engine draws the skin one-sided: a lid face turned away from the camera (a fold in a closed lid) hides
+        # nothing there. Counted as covering, MakeHuman's blink passed here while the engine showed a pupil through it
+        Ff = t["F"][fi]
+        n = np.cross(P[Ff[:, 1]] - P[Ff[:, 0]], P[Ff[:, 2]] - P[Ff[:, 0]])
+        front = n[:, 2] > 0                                  # the camera looks down -Z: a face toward it has +Z
+        keep = front | is_ball
+        fi, is_ball = fi[keep], is_ball[keep]
+    face_at, _ = cameras.id_buffer(P, t["F"][fi], cam)
     return int(is_ball[face_at[face_at >= 0]].sum())
 
 
@@ -323,7 +379,7 @@ def seat_eyeball_depth(t: dict, P: np.ndarray, blink: dict, scale: float, step_m
     return P, out
 
 
-def checks(t: dict, P: np.ndarray, shapes: dict, tpl_vid, scale: float = 1.0) -> dict:
+def checks(t: dict, P: np.ndarray, shapes: dict, tpl_vid, scale: float = 1.0, iris_share: float = 0.42) -> dict:
     """Millimetres are at real size: the fitted head is at the likeness target's scale, `scale` times the template's.
     Each shape checked (section 5.1, H8): a blink closes and no eyeball shows through a lid (the eyeball's pixels seen
     from the front, close: under 2% of the open eye's left in the blink); the jaw opens the lips; the teeth do not cross
@@ -349,5 +405,217 @@ def checks(t: dict, P: np.ndarray, shapes: dict, tpl_vid, scale: float = 1.0) ->
     for nm, Q in (("rest", P), ("jawOpen", P + shapes.get("jawOpen", 0))):
         _, info = seat_teeth(t, Q, tpl_vid, scale)
         out[f"teeth_{nm}"] = {"lip_to_incisors_mm": info["lip_to_incisors_mm"], "clean": info["moved_back_mm"] == 0}
+    # P5: the eyes at rest, by what shows from the front (the template's lid points sit on the lid skin, millimetres
+    # outside the opening): the opening's height over its width, and no white above the iris
+    k = 1000.0 / max(scale, 1e-9)
+    for side in ("L", "R"):
+        if f"iris_{side}" not in t["parts"]:
+            continue
+        v = eye_view(t, P, side, iris_share)
+        if v is None:
+            continue
+        out[f"eye_{side}_at_rest"] = {"opening_height_per_width": round(v["ratio"], 3), "range": list(EYE_OPENING),
+                                      "white_above_iris_mm": round(max(v["white_above"], 0) * k, 2),
+                                      "clean": EYE_OPENING[0] <= v["ratio"] <= EYE_OPENING[1] and v["white_above"] <= 0}
+    # build G1: what a look named, measured, so the same defect cannot pass the numbers twice
+    out["folds"] = folds(t, P, tpl_vid)
+    out["inner_parts_showing"] = inner_parts_showing(t, P, tpl_vid)
     out["all_clean"] = all(x.get("clean", True) for x in out.values() if isinstance(x, dict))
     return out
+
+
+EYE_PTS = {"L": (386, 374, 263, 362), "R": (159, 145, 33, 133)}    # MediaPipe: upper lid, lower lid, two corners
+BLINK_AT_REST_MOST = 0.35        # of eyeBlink moved into the rest pose, in all
+SQUINT_AT_REST_MOST = 0.8        # of eyeSquint moved into the rest pose (the rest of it stays the shape's own range)
+EYE_OPENING = (0.28, 0.40)        # the eye's opening at rest, height over width (a starting range, tuned at the gate)
+IRIS_SHARE_RANGE = (0.42, 0.52)   # the iris's radius against the ball's (the template's inner sphere)
+FOLD_LIMIT = 0.003                # skin turned away from a front camera, as a share of the face's pixels
+INNER_LIMIT = 0.0005              # inner parts showing outside the mouth and eyes, as a share of the face's pixels
+INNER_PARTS = ["teeth", "gums_tongue", "mouth_socket", "eye_socket_L", "eye_socket_R"]
+
+
+def _front_face_cam(t: dict, P: np.ndarray, size: int = 384) -> dict:
+    skin = P[tm.faces_of_vertices(t, ["face"])] if hasattr(tm, "faces_of_vertices") else P[t["parts"]["face"]]
+    lo, hi = skin.min(0), skin.max(0)
+    c = (lo + hi) / 2
+    span = float(max(hi[0] - lo[0], hi[1] - lo[1])) * 1.05
+    return {"kind": "ortho", "eye": (c + [0, 0, span * 4]).tolist(), "target": c.tolist(), "up": [0, 1, 0],
+            "ortho_size": span, "size": size}
+
+
+def folds(t: dict, P: np.ndarray, tpl_vid=None) -> dict:
+    """Skin turned inside out, seen from the front: the face's own faces turned away from a front camera among the
+    pixels they show (a wing folded through its nostril, a lid through its eye: the gate's melted detail and dead eyes).
+    The ears are left out: an ear's rim and hollows curl away from a front camera on any real ear (on the first subject
+    they were most of what this counted)."""
+    from ..geom import cameras
+    fi = tm.faces_of(t, ["face"] + [p for p in INNER_PARTS + ["eyeball_L", "eyeball_R"] if p in t["parts"]])
+    F = t["F"][fi]
+    cam = _front_face_cam(t, P)
+    fa, _ = cameras.id_buffer(P, F, cam)
+    skin_f = np.isin(fi, tm.faces_of(t, ["face"]))
+    if tpl_vid is not None:
+        from .fit import template_masks
+        vid = np.asarray(tpl_vid)
+        ears = template_masks({"P": P}, P[np.clip(vid, 0, None)], vid)["ears"]
+        skin_f &= ~ears[F].any(1)
+    n = np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]])
+    away = n[:, 2] <= 0
+    vis = fa[fa >= 0]
+    sk = skin_f[vis]
+    share = float((sk & away[vis]).sum()) / max(int(sk.sum()), 1)
+    return {"share": round(share, 5), "limit": FOLD_LIMIT, "clean": share <= FOLD_LIMIT}
+
+
+def inner_parts_showing(t: dict, P: np.ndarray, tpl_vid) -> dict:
+    """Inner parts (teeth, gums and tongue, the mouth's and eyes' linings) showing from the front at rest anywhere but
+    through the mouth's and the eyes' openings (grown by a fifth): they have come through the skin (the gate's parts
+    crossing: black shards round the eyes, a grey patch under the nose)."""
+    from PIL import Image, ImageDraw
+    from ..geom import cameras
+    names = ["face", "head_neck"] + [p for p in INNER_PARTS if p in t["parts"] and len(t["parts"][p])]
+    fi = tm.faces_of(t, names)
+    F = t["F"][fi]
+    cam = _front_face_cam(t, P)
+    fa, _ = cameras.id_buffer(P, F, cam)
+    inner_f = np.isin(fi, tm.faces_of(t, [p for p in names if p in INNER_PARTS]))
+    scr = cameras.project(P, cam)
+    m = Image.new("L", (cam["size"], cam["size"]), 0)
+    d = ImageDraw.Draw(m)
+    for ring in (lmk.LIPS_INNER, lmk.EYE_L_RING, lmk.EYE_R_RING):
+        ids = [tpl_vid[k] for k in ring if tpl_vid[k] >= 0]
+        if len(ids) < 6:
+            continue
+        q = scr[ids, :2]
+        c = q.mean(0)
+        q = c + (q - c) * 1.2
+        d.polygon([tuple(map(float, x)) for x in q], fill=255)
+    opening = np.asarray(m) > 0
+    ys, xs = np.nonzero(fa >= 0)
+    shown = inner_f[fa[ys, xs]] & ~opening[ys, xs]
+    share = float(shown.sum()) / max(len(ys), 1)
+    return {"pixels": int(shown.sum()), "share": round(share, 5), "limit": INNER_LIMIT, "clean": share <= INNER_LIMIT}
+
+
+def iris_share_from_portrait(t: dict, P: np.ndarray, tpl_vid, lm2d: np.ndarray) -> tuple[float, dict]:
+    """The iris's size from the portrait: its width against the eye's corners there (MediaPipe's iris points), laid on
+    this head's own eye corners, as a share of the ball's radius, held to IRIS_SHARE_RANGE."""
+    from .export import IRIS_SHARE, eye_axis
+    shares = []
+    for side, cid, edge in (("L", 473, (474, 475, 476, 477)), ("R", 468, (469, 470, 471, 472))):
+        c1, c2 = EYE_PTS[side][2], EYE_PTS[side][3]
+        if tpl_vid[c1] < 0 or tpl_vid[c2] < 0 or f"iris_{side}" not in t["parts"]:
+            continue
+        ri_px = float(np.mean([np.linalg.norm(lm2d[k] - lm2d[cid]) for k in edge]))
+        w_px = float(np.linalg.norm(lm2d[c1] - lm2d[c2]))
+        if ri_px < 1 or w_px < 5:
+            continue
+        w_head = float(np.linalg.norm(P[tpl_vid[c1]] - P[tpl_vid[c2]]))
+        shares.append(ri_px / w_px * w_head / eye_axis(t, P, side)["r_inner"])
+    if not shares:
+        return IRIS_SHARE, {"from": "the template's own (no portrait irises)"}
+    raw = float(np.mean(shares))
+    share = float(np.clip(raw, *IRIS_SHARE_RANGE))
+    return share, {"from": "the portrait", "measured": round(raw, 4), "used": round(share, 4)}
+
+
+def eye_view(t: dict, P: np.ndarray, side: str, iris_share: float, size: int = 400) -> dict | None:
+    """One eye from the front, as it shows between the lids: the visible eyeball's top (in the head's units), its
+    height over its width, and how far its top stands above the iris's (white above the iris when positive)."""
+    from ..geom import cameras
+    from .export import eye_axis
+    ball = t["parts"][f"eyeball_{side}"]
+    ax = eye_axis(t, P, side)
+    c = ax["c"]
+    r = float(np.median(np.linalg.norm(P[ball] - P[ball].mean(0), axis=1)))
+    span = r * 4.0
+    cam = {"kind": "ortho", "eye": (c + [0, 0, r * 8]).tolist(), "target": c.tolist(), "up": [0, 1, 0],
+           "ortho_size": span, "size": size}
+    fi = tm.faces_of(t, list(t.get("eye_cover") or EYE_COVER) + [f"eyeball_{side}"])
+    fa, _ = cameras.id_buffer(P, t["F"][fi], cam)
+    isb = np.isin(fi, tm.faces_of(t, [f"eyeball_{side}"]))
+    m = np.zeros(fa.shape, bool)
+    m[fa >= 0] = isb[fa[fa >= 0]]
+    ys, xs = np.nonzero(m)
+    if len(ys) < 20:
+        return None
+    top = float(c[1] + (size / 2 - ys.min() - 0.5) / size * span)
+    iris_top = float(c[1] + iris_share * ax["r_inner"])
+    return {"top": top, "ratio": float(np.ptp(ys) + 1) / float(np.ptp(xs) + 1), "white_above": top - iris_top,
+            "iris_radius": iris_share * ax["r_inner"]}
+
+
+def lids_at_rest(t: dict, P: np.ndarray, shapes: dict, tpl_vid, iris_share: float) -> tuple[np.ndarray, dict]:
+    """The upper lid at rest over the iris's top tenth, by what shows from the front (a lid resting above the iris
+    leaves white over it: a stare). Part of each blink is moved into the rest pose (found by halving, at most 0.4 of
+    it) and the blink keeps the rest, so the shut lid is where it was."""
+    info = {}
+    for side in ("L", "R"):
+        k = f"eyeBlink_{side}"
+        if k not in shapes or f"iris_{side}" not in t["parts"]:
+            continue
+        v0 = eye_view(t, P, side, iris_share)
+        if v0 is None:
+            continue
+        want = v0["top"] - v0["white_above"] - 0.2 * v0["iris_radius"]     # the iris's top tenth (of its height) covered
+        B = np.asarray(shapes[k])
+        if v0["top"] <= want:
+            info[side] = {"blink_moved_into_rest": 0.0, "white_above_before": round(v0["white_above"], 5)}
+            continue
+        lo_, hi_ = 0.0, 0.4
+        for _ in range(7):
+            mid = (lo_ + hi_) / 2
+            v = eye_view(t, P + mid * B, side, iris_share)
+            if v is None or v["top"] <= want:
+                hi_ = mid
+            else:
+                lo_ = mid
+        a = hi_
+        P = P + a * B
+        shapes[k] = B * (1 - a)
+        info[side] = {"blink_moved_into_rest": round(a, 3), "white_above_before": round(v0["white_above"], 5)}
+    # the lower lid: an opening taller than EYE_OPENING's top shows white under the iris (the first subject's 0.45 and
+    # 0.52); part of eyeSquint (ARKit's lower-lid raise) is moved into the rest pose the same way, at most SQUINT_AT_REST_MOST
+    for side in ("L", "R"):
+        k = f"eyeSquint_{side}"
+        if k not in shapes or f"iris_{side}" not in t["parts"]:
+            continue
+        v0 = eye_view(t, P, side, iris_share)
+        want = EYE_OPENING[1] - 0.02
+        if v0 is None or v0["ratio"] <= want:
+            info.setdefault(side, {})["squint_moved_into_rest"] = 0.0
+            continue
+        S = np.asarray(shapes[k])
+        lo_, hi_ = 0.0, SQUINT_AT_REST_MOST
+        for _ in range(7):
+            mid = (lo_ + hi_) / 2
+            v = eye_view(t, P + mid * S, side, iris_share)
+            if v is None or v["ratio"] <= want:
+                hi_ = mid
+            else:
+                lo_ = mid
+        P = P + hi_ * S
+        shapes[k] = S * (1 - hi_)
+        v1 = eye_view(t, P, side, iris_share)
+        info.setdefault(side, {}).update({"squint_moved_into_rest": round(hi_, 3), "opening_before": round(v0["ratio"], 3),
+                                          "opening_after": None if v1 is None else round(v1["ratio"], 3)})
+        # still too tall: the upper lid down a little further over the iris (1 to 2 mm over it is natural), at most
+        # BLINK_AT_REST_MOST of the blink in all
+        kb = f"eyeBlink_{side}"
+        if v1 is not None and v1["ratio"] > want and kb in shapes:
+            done_a = float(info[side].get("blink_moved_into_rest", 0.0))
+            B = np.asarray(shapes[kb]) / max(1 - done_a, 1e-6)        # the blink as it was
+            lo_, hi_ = done_a, BLINK_AT_REST_MOST
+            for _ in range(7):
+                mid = (lo_ + hi_) / 2
+                v = eye_view(t, P + (mid - done_a) * B, side, iris_share)
+                if v is None or v["ratio"] <= want:
+                    hi_ = mid
+                else:
+                    lo_ = mid
+            P = P + (hi_ - done_a) * B
+            shapes[kb] = B * (1 - hi_)
+            v2 = eye_view(t, P, side, iris_share)
+            info[side].update({"blink_moved_into_rest": round(hi_, 3),
+                               "opening_after": None if v2 is None else round(v2["ratio"], 3)})
+    return P, info

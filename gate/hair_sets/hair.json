@@ -1,0 +1,149 @@
+{
+ "_about": "The Hair set (section 9.1 of the plan): the hair on its head, front, both three-quarters, profile, from behind and from above behind; the hairline close; the head turned left and right (caught moving, then settled); wind (the spring bones pulled sideways); one still under a moving light. Fixed: the same cameras (framed on the head's middle and the hair's own height), sizes and settle frames every run. Spans are shares of the hair's height. Azimuth 0 is in front of the face (+Z); positive turns toward its left (+X). Measured before any look (polysmith/hair/gate_hair.py, Polysmith's own renderer on the same file): scalp showing, strips seen edge-on, triangles, overdraw.",
+ "name": "hair",
+ "size": [
+  1920,
+  1080
+ ],
+ "fov_deg": 25,
+ "settle_frames": 16,
+ "spring_settle_frames": 90,
+ "shadow_max_distance_m": 6.0,
+ "shadow_blur": 2.0,
+ "views": [
+  {
+   "name": "front",
+   "on": "centre",
+   "span": 1.05,
+   "azimuth_deg": 0,
+   "what": "front"
+  },
+  {
+   "name": "three_quarter_left",
+   "on": "centre",
+   "span": 1.05,
+   "azimuth_deg": 40,
+   "what": "three-quarter, its left"
+  },
+  {
+   "name": "three_quarter_right",
+   "on": "centre",
+   "span": 1.05,
+   "azimuth_deg": -40,
+   "what": "three-quarter, its right"
+  },
+  {
+   "name": "profile",
+   "on": "centre",
+   "span": 1.05,
+   "azimuth_deg": 90,
+   "what": "profile, its left"
+  },
+  {
+   "name": "back",
+   "on": "centre",
+   "span": 1.05,
+   "azimuth_deg": 180,
+   "what": "from behind"
+  },
+  {
+   "name": "above_back",
+   "on": "centre",
+   "span": 1.05,
+   "azimuth_deg": 180,
+   "elevation_deg": 50,
+   "what": "from above and behind: the parting and the crown"
+  },
+  {
+   "name": "hairline_close",
+   "on": "hairline",
+   "span": 0.3,
+   "azimuth_deg": 0,
+   "elevation_deg": 15,
+   "what": "the hairline in close-up"
+  },
+  {
+   "name": "crown_close",
+   "on": "crown",
+   "span": 0.45,
+   "azimuth_deg": 180,
+   "elevation_deg": 75,
+   "what": "the crown in close-up from above (build 3c, C2): a bare or crumpled crown shows here first"
+  },
+  {
+   "name": "profile_against_light",
+   "on": "centre",
+   "span": 1.05,
+   "azimuth_deg": 90,
+   "key_light_azimuth_deg": -90,
+   "key_light_elevation_deg": 20,
+   "what": "profile, its left, the key light behind the head (build 3c, C2): the outline, flung or flat strips, gaps"
+  }
+ ],
+ "turns": [
+  {
+   "name": "turn_left",
+   "turn_deg": 50,
+   "azimuth_deg": 0,
+   "span": 1.1,
+   "moving_frames": 5
+  },
+  {
+   "name": "turn_right",
+   "turn_deg": -50,
+   "azimuth_deg": 0,
+   "span": 1.1,
+   "moving_frames": 5
+  }
+ ],
+ "wind": {
+  "azimuth_deg": 30,
+  "span": 1.1
+ },
+ "wind_gravity_direction": [
+  0.9,
+  -1.0,
+  0.3
+ ],
+ "moving_light": {
+  "azimuth_deg": 150,
+  "span": 1.0,
+  "light_azimuths_deg": [
+   40,
+   130,
+   220,
+   310
+  ]
+ },
+ "limits": {
+  "scalp_showing_share": 0.02,
+  "edge_on_share": 0.4,
+  "_overdraw_p95": "raised from 16 to 22 on 2026-12-12 at the owner's word, for a principal person's strand-first hair (the wavy subject's drew 20)",
+  "overdraw_p95": 22,
+  "triangles": {
+   "shell": 8000,
+   "cards": 40000
+  }
+ },
+ "draw": {
+  "_about": "Build 3b L4: as the delivery contract draws hair (section 9.2): hashed cut-out, temporal anti-aliasing with settle frames, both sides; starting sheen (L2), tuned at the gate",
+  "taa": true,
+  "alpha_hash_scale": 1.0,
+  "shell_roughness": 0.65,
+  "shell_anisotropy": 0.3,
+  "cards_roughness": 0.65,
+  "cards_anisotropy": 0.35
+ },
+ "likeness": {
+  "_about": "Build 3b L1, polysmith/hair/likeness.py: from the six measuring cameras, the hair against its target's; starting limits",
+  "outline_overlap_min": 0.85,
+  "colour_distance_max": 0.1,
+  "crumple_p90_deg_max": 25.0
+ },
+ "hold": {
+  "_about": "Build 3c, C1 (polysmith/hair/hold.py): the shell's area over the skull wound toward the head; spring joints starting inside a collider; the crown's drop (95th percentile, mm) under a 60-frame spring step with hair_sway.json's settings. Starting limits.",
+  "inward_share_max": 0.1,
+  "joints_in_colliders_max": 0,
+  "crown_drop_p95_mm_max": 5.0
+ }
+}

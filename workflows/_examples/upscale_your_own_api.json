@@ -1,0 +1,10 @@
+{
+  "1": {"class_type": "LoadImage", "_meta": {"title": "POLYSMITH_IMAGE"},
+        "inputs": {"image": "example.png"}},
+  "2": {"class_type": "UpscaleModelLoader", "_meta": {"title": "Load Upscale Model"},
+        "inputs": {"model_name": "your_upscale_model.safetensors"}},
+  "3": {"class_type": "ImageUpscaleWithModel", "_meta": {"title": "Upscale Image (using Model)"},
+        "inputs": {"upscale_model": ["2", 0], "image": ["1", 0]}},
+  "4": {"class_type": "SaveImage", "_meta": {"title": "POLYSMITH_OUT_IMAGE"},
+        "inputs": {"filename_prefix": "polysmith/upscale", "images": ["3", 0]}}
+}

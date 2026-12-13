@@ -1,0 +1,29 @@
+{
+ "name": "makehuman_hand",
+ "what": "MakeHuman's default rig and its weights (MPFB2's own data): the hand template's finger bones and their tested weights, on the base mesh fetched under templates/makehuman (hm08)",
+ "licence_key": "mh_rig_default",
+ "licence_file": "LICENSE.ASSETS.md",
+ "source": "https://github.com/makehumancommunity/mpfb2",
+ "commit": "3dd4b202ab5c2f1ac47e391d89302e0258ca3803",
+ "read_on": "2026-12-11",
+ "licence_as_read": {
+  "rig.default.json and weights.default.json": "CC0 1.0: MPFB2's LICENSE.md part C lists 'Rigs, poses and expressions' and 'JSON data with mesh information' among the assets released CC0; weights.default.json itself says \"license\": \"CC0\""
+ },
+ "needs": ["templates/makehuman (the base mesh, files/mpfb2/3dobjs/base.obj, and the skins for the hand's detail)"],
+ "files": [
+  {
+   "url": "https://raw.githubusercontent.com/makehumancommunity/mpfb2/3dd4b202ab5c2f1ac47e391d89302e0258ca3803/src/mpfb/data/rigs/standard/rig.default.json",
+   "path": "files/mpfb2/rigs/standard/rig.default.json",
+   "size": 126355,
+   "sha256": "8b949de35c2dd70dbb5094e57a8586c3b9a9f650775a293212581a8f67be6797",
+   "licence_key": "mh_rig_default"
+  },
+  {
+   "url": "https://raw.githubusercontent.com/makehumancommunity/mpfb2/3dd4b202ab5c2f1ac47e391d89302e0258ca3803/src/mpfb/data/rigs/standard/weights.default.json",
+   "path": "files/mpfb2/rigs/standard/weights.default.json",
+   "size": 5034981,
+   "sha256": "154b866774a8c2b055a8e86419f22a87b76c60440fdcb70bcb78345f00924e89",
+   "licence_key": "mh_rig_default"
+  }
+ ]
+}

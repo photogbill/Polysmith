@@ -1,0 +1,62 @@
+{
+ "_about": "The light presets every set draws under, in one file (build R, R0.3), read by polysmith_look_scene.gd in the kit's test project and in every gate set. Azimuth 0 is in front of the face (+Z), positive toward its left (+X); elevation up. Energies are the engine's. shadow_max_distance_m is real metres (the scene multiplies it by the model file's units per metre). A game adds its own presets in the same form (Polysmith: local/gate_lights/<name>.json). Each preset is set so an 18% grey card facing the camera reads middle grey (118 of 255) within 5 levels: card_level says what it read when last measured (polysmith look.card).",
+ "presets": {
+  "kit": {
+   "name": "kit",
+   "_about": "The kit's own studio: one warm key with soft shadows over a cool ambient, AgX. The light the kit's test project has drawn its best stills under.",
+   "background": [0.35, 0.36, 0.38],
+   "ambient": {"color": [0.6, 0.62, 0.66], "energy": 0.35},
+   "tonemap": "agx",
+   "exposure": 0.74,
+   "card_level": 119.3, "card_measured": "2026-12-12 (look.card)",
+   "shadow_max_distance_m": 4.0,
+   "lights": [
+    {"name": "key", "azimuth_deg": 30.96, "elevation_deg": 23.2, "energy": 1.6, "color": [1.0, 1.0, 1.0], "shadow": true}
+   ]
+  },
+  "neutral_studio": {
+   "name": "neutral_studio",
+   "_about": "A neutral studio: a warm key with shadows, a cool fill, a rim from behind (filmic, as the gate's first preset).",
+   "background": [0.30, 0.31, 0.33],
+   "ambient": {"color": [1.0, 1.0, 1.0], "energy": 0.35},
+   "tonemap": "filmic",
+   "exposure": 0.35,
+   "card_level": 121.7, "card_measured": "2026-12-12 (look.card)",
+   "shadow_max_distance_m": 4.0,
+   "lights": [
+    {"name": "key", "azimuth_deg": 40, "elevation_deg": 45, "energy": 2.4, "color": [1.0, 0.97, 0.92], "shadow": true, "shadow_blur": 0.5},
+    {"name": "fill", "azimuth_deg": -60, "elevation_deg": 20, "energy": 0.6, "color": [0.85, 0.90, 1.0], "shadow": false},
+    {"name": "rim", "azimuth_deg": 180, "elevation_deg": 35, "energy": 1.1, "color": [1.0, 1.0, 1.0], "shadow": false}
+   ]
+  },
+  "skin_soft": {
+   "name": "skin_soft",
+   "_about": "The Skin set's light: a softer key, so lit skin stays out of white and its texture can be judged.",
+   "background": [0.30, 0.31, 0.33],
+   "ambient": {"color": [1.0, 1.0, 1.0], "energy": 0.3},
+   "tonemap": "agx",
+   "contrast": 1.2,
+   "exposure": 0.71,
+   "card_level": 119.7, "card_measured": "2026-12-12 (look.card)",
+   "shadow_max_distance_m": 2.0,
+   "lights": [
+    {"name": "key", "azimuth_deg": 40, "elevation_deg": 35, "energy": 1.5, "color": [1.0, 0.97, 0.92], "shadow": true, "shadow_blur": 0.5},
+    {"name": "fill", "azimuth_deg": -55, "elevation_deg": 15, "energy": 0.6, "color": [0.88, 0.92, 1.0], "shadow": false},
+    {"name": "rim", "azimuth_deg": 180, "elevation_deg": 35, "energy": 0.7, "color": [1.0, 1.0, 1.0], "shadow": false}
+   ]
+  },
+  "backlit": {
+   "name": "backlit",
+   "_about": "One light from behind and a dark ground: light through thin parts (an ear). Not held to the grey card: a card facing the camera is in its own shadow under it.",
+   "no_card": true,
+   "background": [0.05, 0.05, 0.06],
+   "ambient": {"color": [1.0, 1.0, 1.0], "energy": 0.05},
+   "tonemap": "agx",
+   "exposure": 1.0,
+   "shadow_max_distance_m": 2.0,
+   "lights": [
+    {"name": "back", "azimuth_deg": 165, "elevation_deg": 12, "energy": 3.0, "color": [1.0, 0.97, 0.92], "shadow": true}
+   ]
+  }
+ }
+}
