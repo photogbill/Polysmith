@@ -7,7 +7,16 @@ extends SceneTree
 ##   {"head": "<head .glb>", "body": "<the head on its body .glb, or empty>", "out": "<folder>",
 ##    "set": {...head_sets/head.json}, "light": {...a light preset}, "body_light": {...the game's light preset},
 ##    "points": {"eyes": xyz, "mouth": xyz, "face": xyz, "eye_span_m": f, "face_height_m": f},
-##    "body_points": {"face": xyz, "face_height_m": f}}
+##    "body_points": {"face": xyz, "face_height_m": f},
+##    "kit": the engine kit's folder, "head_scale_to_file": how many of the head file's units make a metre}
+##
+## Build P, P0.4: the set draws through the kit's shared scene (polysmith_look_scene.gd, build R's R0.3), as the Skin,
+## Person and Performance sets do: its light presets at the head's own scale, the head dressed by the kit's person
+## script (the kit's skin, iris, cornea and hair shaders: what a game draws), the views on the face framed from the
+## eyes as the kit frames them (so look.parity can hold this set's front still against the kit's), the grey card
+## drawn once (card.png), and one more still, front_flat: the whole head without light, for the measures that must
+## not move with the light (a face's outline and proportions). The set's own scene, as it was, is kept beside this
+## file in _moved\ and is still what draws when no kit is given.
 ##
 ## Every still uses the set's fixed cameras (framed on the head's own points) and the named light preset, so two runs
 ## can be laid side by side. Shapes are set by name on every mesh that has them (the head, the teeth, the tongue).
@@ -21,6 +30,9 @@ var cam: Camera3D
 var lights: Array = []
 var result: Dictionary = {"stills": [], "errors": [], "notes": []}
 var env_node: WorldEnvironment
+var look                              # the kit's shared scene (R0.3); null: the set's own scene
+var file_scale_div: float = 1.0       # the joined figure is in metres already: the head's scale is divided back
+var kit_person: Node                  # the kit's person script over the head (null when not dressed)
 
 
 func _initialize() -> void:
@@ -107,8 +119,37 @@ func _load(path: String) -> Node3D:
 
 
 func _environment(L: Dictionary) -> void:
+	# R0.3: the light through the kit's shared scene, at the drawn model's scale (the head's file units per metre;
+	# 1 for the joined figure, which is in metres). Without a kit, the set's own scene as before.
+	if look == null:
+		var kit: String = String(inp.get("kit", ""))
+		var scr: Script = load(kit.path_join("polysmith_look_scene.gd")) if kit != "" else null
+		if scr == null:
+			if kit != "":
+				result["notes"].append("the kit's shared scene was not found at %s: the set's own scene draws" % kit)
+			_environment_own(L)
+			return
+		look = scr.new()
+		look.setup(vp, cam, kit)
+	var upm: float = float(inp.get("head_scale_to_file", 1.0)) / file_scale_div
+	var Lc: Dictionary = L.duplicate(true)
+	if (inp["set"] as Dictionary).has("shadow_max_distance_m"):
+		Lc["shadow_max_distance_m"] = float(inp["set"]["shadow_max_distance_m"])
+	look.light(Lc, upm)
+	lights.clear()
+	var specs: Array = Lc.get("lights", [])
+	for i in range(look.lights.size()):
+		var l: DirectionalLight3D = look.lights[i]
+		# build R, R1: one cascade over the head's few metres (the nose's shadow drew stair-stepped with four)
+		l.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+		lights.append({"node": l, "spec": specs[i] if i < specs.size() else {}})
+	env_node = look.env_node
+
+
+func _environment_own(L: Dictionary) -> void:
 	for l in lights:
-		(l["node"] as Node).queue_free()
+		if is_instance_valid(l["node"]):
+			(l["node"] as Node).queue_free()
 	lights.clear()
 	if env_node != null:
 		env_node.queue_free()
@@ -152,6 +193,9 @@ func _environment(L: Dictionary) -> void:
 
 
 func _aim(l: Node3D, az: float, el: float) -> void:
+	if look != null:
+		look.aim(l, az, el)
+		return
 	var d: Vector3 = _dir(az, el)
 	var up: Vector3 = Vector3.UP if absf(d.y) < 0.98 else Vector3.FORWARD
 	l.look_at_from_position(d * 20.0, Vector3.ZERO, up)
@@ -161,6 +205,9 @@ func _look(target: Vector3, span_m: float, az: float, el: float) -> void:
 	# a camera that holds span_m metres across the picture's height, at the set's field of view
 	var fov: float = float(inp["set"].get("fov_deg", 25.0))
 	var dist: float = (span_m / 2.0) / tan(deg_to_rad(fov) / 2.0)
+	if look != null:
+		look.look(target, span_m, az, el, fov)
+		return
 	cam.fov = fov
 	cam.near = maxf(dist * 0.02, 0.005)
 	cam.far = dist * 20.0 + 10.0
@@ -260,18 +307,55 @@ func _run() -> void:
 		_finish(3)
 		return
 	vp.add_child(head)
-	await _frames(3)
-	result["measure"] = _measure(head)
 	var P: Dictionary = inp["points"]
 	var face: Vector3 = _v3(P["face"])
 	var fh: float = float(P["face_height_m"])
-	# the views
+	var kit_frame: Dictionary = {}
+	if look != null:
+		# the head dressed by the kit's person script: what a game draws is what the set judges
+		kit_person = look.dress(head, String(inp["head"]), vp)
+		_keep_kit_materials(head)
+		kit_frame = look.face_frame(head)
+		result["kit"] = String(inp.get("kit", ""))
+		result["face_frame"] = {"target": [kit_frame["target"].x, kit_frame["target"].y, kit_frame["target"].z],
+				"span": kit_frame["span"], "eye_span": kit_frame.get("eye_span", 0.0)}
+	await _frames(3)
+	result["measure"] = _measure(head)
+	if look != null and not bool(look.current.get("no_card", false)):
+		result["card"] = await look.card_still(face, 1.45 * fh, [head], out_dir)
+	# the views (those on the face framed as the kit frames a face, from its eyes, when the kit draws)
 	for v in S["views"]:
 		var spec: Dictionary = v
 		var tgt: Vector3 = _v3(P[String(spec.get("on", "face"))])
 		var span: float = float(spec.get("span", 1.3)) * (fh if String(spec.get("by", "face")) == "face" else float(P["eye_span_m"]))
+		if not kit_frame.is_empty() and String(spec.get("on", "face")) == "face" and String(spec.get("by", "face")) == "face":
+			tgt = kit_frame["target"]
+			span = float(kit_frame["span"]) * float(spec.get("span", 1.45)) / 1.45
 		_look(tgt, span, float(spec["azimuth_deg"]), float(spec.get("elevation_deg", 0.0)))
 		await _still(String(spec["name"]), String(spec.get("what", "")))
+		if String(spec["name"]) == "front":
+			# the same view without light: a face's outline and proportions are measured here (build P, P0.5)
+			_unlit(head, true)
+			# build P, P1: drawn from where the portrait's own camera stood (the fit solved it, in eye distances). A
+			# ratio between the nose's base, the lips and the eyes' corners changes with the camera's distance (they
+			# lie at different depths): from the set's own nearer camera the same face read 3% longer from nose to lip
+			var d_io: float = float(inp.get("portrait_camera_eye_distances", 0.0))
+			var e_span: float = float(kit_frame.get("eye_span", 0.0)) if not kit_frame.is_empty() else float(P.get("eye_span_m", 0.0))
+			var what_flat: String = "front, no light: for the measures that must not move with the light"
+			if d_io >= 3.0 and d_io <= 60.0 and e_span > 0.0:
+				var d_flat: float = d_io * e_span
+				var fov_flat: float = rad_to_deg(2.0 * atan((span / 2.0) / d_flat))
+				if look != null:
+					look.look(tgt, span, float(spec["azimuth_deg"]), float(spec.get("elevation_deg", 0.0)), fov_flat)
+				else:
+					cam.fov = fov_flat
+					cam.near = maxf(d_flat * 0.02, 0.005)
+					cam.far = d_flat * 20.0 + 10.0
+					cam.look_at_from_position(tgt + _dir(float(spec["azimuth_deg"]), float(spec.get("elevation_deg", 0.0))) * d_flat, tgt, Vector3.UP)
+				result["front_flat_camera"] = {"eye_distances": d_io, "fov_deg": fov_flat, "from": "the portrait's own camera, as the fit solved it"}
+				what_flat += " (from the portrait's own camera distance, %.1f eye distances)" % d_io
+			await _still("front_flat", what_flat)
+			_unlit(head, false)
 	# the shapes, front, close
 	for v in S["shapes"]:
 		var spec: Dictionary = v
@@ -358,9 +442,13 @@ func _run() -> void:
 	if bp != "":
 		var body: Node3D = _load(bp)
 		if body != null:
+			file_scale_div = float(inp.get("head_scale_to_file", 1.0))      # the joined figure is in metres
 			if inp.has("body_light") and typeof(inp["body_light"]) == TYPE_DICTIONARY:
 				_environment(inp["body_light"])
 			vp.add_child(body)
+			if look != null:
+				look.dress(body, bp, vp)
+				_keep_kit_materials(body)
 			await _frames(3)
 			result["measure_body"] = _measure(body)
 			var BP: Dictionary = inp["body_points"]
@@ -419,6 +507,8 @@ func _head_or_body(node: Node, what: String) -> void:
 
 
 func _finish(code: int) -> void:
+	if look != null:
+		(result["notes"] as Array).append_array(look.notes)
 	result["godot"] = Engine.get_version_info()
 	result["adapter"] = RenderingServer.get_video_adapter_name()
 	var f: FileAccess = FileAccess.open(out_dir.path_join("result.json"), FileAccess.WRITE)
@@ -427,14 +517,35 @@ func _finish(code: int) -> void:
 	quit(code if result["stills"].size() > 0 or code != 0 else 4)
 
 
+func _keep_kit_materials(node: Node) -> void:
+	# what the kit's person script laid over each surface, remembered: the part stills and the unlit stills put their
+	# own materials over a surface and must give the kit's back afterwards, not the file's bare material
+	for mi in _meshes(node):
+		var m: MeshInstance3D = mi
+		var kept: Array = []
+		for s in range(m.mesh.get_surface_count()):
+			kept.append(m.get_surface_override_material(s))
+		m.set_meta("kit_materials", kept)
+
+
+func _kit_material(m: MeshInstance3D, s: int) -> Material:
+	if m.has_meta("kit_materials"):
+		var kept: Array = m.get_meta("kit_materials")
+		if s < kept.size():
+			return kept[s]
+	return null
+
+
 func _alone(node: Node, what: String, hidden: Material) -> void:
 	# "" shows everything again; "Mesh" shows only that mesh; "Mesh:Material" only that mesh's surfaces of that material
 	var parts: PackedStringArray = what.split(":")
 	for mi in _meshes(node):
 		var m: MeshInstance3D = mi
+		if String(m.name).ends_with("_shadow"):       # a hair strip's shadow twin is never a part of its own
+			continue
 		m.visible = what == "" or String(m.name) == parts[0]
 		for s in range(m.mesh.get_surface_count()):
-			m.set_surface_override_material(s, null)
+			m.set_surface_override_material(s, _kit_material(m, s))
 			if what != "" and parts.size() > 1 and m.visible:
 				var mat: Material = m.mesh.surface_get_material(s)
 				if mat == null or mat.resource_name != parts[1]:
@@ -446,7 +557,7 @@ func _unlit(node: Node, on: bool) -> void:
 		var m: MeshInstance3D = mi
 		for s in range(m.mesh.get_surface_count()):
 			if not on:
-				m.set_surface_override_material(s, null)
+				m.set_surface_override_material(s, _kit_material(m, s))
 				continue
 			var mat: Material = m.mesh.surface_get_material(s)
 			if mat is BaseMaterial3D:
@@ -473,9 +584,13 @@ func _materials(node: Node) -> Array:
 	for mi in _meshes(node):
 		var m: MeshInstance3D = mi
 		for s in range(m.mesh.get_surface_count()):
-			var mat: Material = m.get_active_material(s)
+			# the file's own material (its numbers and pictures), and what draws it when the kit has dressed it
+			var mat: Material = m.mesh.surface_get_material(s)
+			var drawn: Material = m.get_active_material(s)
 			var row: Dictionary = {"mesh": String(m.name), "surface": s, "name": "" if mat == null else mat.resource_name,
 					"class": "none" if mat == null else mat.get_class()}
+			if drawn is ShaderMaterial and (drawn as ShaderMaterial).shader != null:
+				row["drawn_with"] = (drawn as ShaderMaterial).shader.resource_path.get_file()
 			if mat is BaseMaterial3D:
 				var b: BaseMaterial3D = mat
 				row.merge({"transparency": b.transparency, "cull_mode": b.cull_mode, "shading_mode": b.shading_mode,

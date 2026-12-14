@@ -394,7 +394,9 @@ KIT_PICTURES = ["skin_pores_tile.png", "skin_pores_mask.png", "skin_wrinkles_a.p
 @op("skin.pack", "change", "8e, K21: the skin's extra pictures for the tier packed into a copy of the newest head .glb "
     "(each named in the Skin material's extras with what drives it: the pores' tile and mask, the wrinkle sets and their "
     "shapes, the states, the make-up, the bare face, the pigment's scale), for the engine kit; the memory said.",
-    {"asset": "required", "tier": "optional (default the asset's)"}, long=True)
+    {"asset": "required", "tier": "optional (default the asset's)",
+     "plain_pictures": "optional: true leaves the pictures plain (by default they are also written compressed for "
+                       "the card beside the file, build P)"}, long=True)
 def _skin_pack(inp, who, ctx):
     from PIL import Image
     from .geom.meshio import Glb
@@ -448,10 +450,22 @@ def _skin_pack(inp, who, ctx):
         mem = L.tier_memory(tier)
         # build R, R2.5: the packed file weighed as the graphics card holds it, each picture's size said
         from .skin import weight as WT
+        # build P, P0.10: the pictures compressed for the card beside the plain ones (the engine's own encoder); when
+        # the engine is not here they stay plain, said, and the budget is still judged as the card would hold them
+        comp = {"made": False}
+        if not inp.get("plain_pictures"):
+            try:
+                from .export_kits import pictures as PX
+                cr = PX.compress(d / "model.glb", ctx.get("say"))
+                comp = {"made": not cr["fails"], "folder": Path(cr["folder"]).name, "gpu_mb": cr.get("gpu_mb"),
+                        "fails": cr["fails"]}
+            except Exception as e:  # noqa: BLE001 - the pack stands with plain pictures
+                comp = {"made": False, "why": f"{type(e).__name__}: {e}"}
         wt = WT.weigh(d / "model.glb", tier)
         (d / "weight.json").write_text(json.dumps(wt, indent=1), encoding="utf-8")
-        res = {"tier": tier, "packed": sorted(extras), "memory": mem, "from_stage": src.name,
-               "on_the_card": {k: wt[k] for k in ("gpu_mb", "uncompressed_mb", "budget_mb", "within_budget", "file_mb")}}
+        res = {"tier": tier, "packed": sorted(extras), "memory": mem, "from_stage": src.name, "compressed": comp,
+               "on_the_card": {k: wt[k] for k in ("gpu_mb", "uncompressed_mb", "budget_mb", "within_budget", "file_mb",
+                                                  "compressed_files")}}
         store.finish_stage(rec, st, ctx.get("run_id", ""), res)
     except Exception:
         store.move_aside(rec["id"], d, "failed_" + d.name)

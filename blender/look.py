@@ -114,6 +114,16 @@ def weight_colours(meshes, bone):
     return found
 
 
+def _vertex_colour_type(sh):
+    """The viewport shading's vertex-colour mode: named ATTRIBUTE from Blender 3.2, and VERTEX again in 5.x."""
+    for name in ("ATTRIBUTE", "VERTEX"):
+        try:
+            sh.color_type = name
+            return
+        except TypeError:
+            continue
+
+
 def main():
     spec = json.load(open(pc.opt("--spec"), encoding="utf-8"))
     pc.empty_scene()
@@ -169,7 +179,7 @@ def main():
             sh.color_type = "OBJECT"
         elif shading == "normals":
             normal_colours(meshes)
-            sh.color_type = "VERTEX" if bpy.app.version < (3, 2, 0) else "ATTRIBUTE"
+            _vertex_colour_type(sh)
             sh.light = "FLAT"
         elif shading == "weights":
             bone = shot.get("bone") or ""
@@ -178,7 +188,7 @@ def main():
             if not weight_colours(meshes, bone):
                 names = sorted({g.name for o in meshes for g in o.vertex_groups})
                 raise RuntimeError(f"no bone {bone!r} weights; the bones with weights are: {', '.join(names[:80])}")
-            sh.color_type = "ATTRIBUTE"
+            _vertex_colour_type(sh)
             sh.light = "FLAT"
         else:
             raise RuntimeError(f"no shading {shading!r}")

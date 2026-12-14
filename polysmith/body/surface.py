@@ -236,6 +236,12 @@ YOKE_WIDTH_M = 0.17     # its depth over its width: a real neck flattens into th
 FLARE_RADIUS = 0.12     # the slices are taken within this of the neck's axis (metres)
 
 
+def mesh_base_name(name) -> str:
+    """A mesh's or node's name without Blender's numbered suffix (Body.001 is Body)."""
+    import re
+    return re.sub(r"\.\d+$", "", str(name or ""))
+
+
 def named_positions(g, names=("Body", "Head")) -> np.ndarray:
     """Every position of the named meshes (bind space), together: the yoke a join lays belongs to the head's mesh."""
     nodes, meshes = g.j.get("nodes", []), g.j.get("meshes", [])
@@ -243,8 +249,9 @@ def named_positions(g, names=("Body", "Head")) -> np.ndarray:
     for n in nodes:
         if "mesh" not in n:
             continue
-        nm = n.get("name") or meshes[n["mesh"]].get("name")
-        if nm not in names:
+        # build P: a node Blender has renamed (Body.001 after a join) is still the body: the node's and the mesh's
+        # names are both read, a ".001" taken off (the yoke went unmeasured on the joined figure, so body.yoke left it)
+        if not ({mesh_base_name(n.get("name")), mesh_base_name(meshes[n["mesh"]].get("name"))} & set(names)):
             continue
         for prim in meshes[n["mesh"]]["primitives"]:
             out.append(g.accessor(prim["attributes"]["POSITION"]).astype(np.float64))

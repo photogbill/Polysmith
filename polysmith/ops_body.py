@@ -1406,7 +1406,8 @@ def _body_gate(inp, who, ctx):
 # ------------------------------------------------------------------------------------------------ recipe
 # build F, G1: the skin laid on at the join (skin.body, block B), the body's new surface after its levels (body.surface,
 # block C), and the delivery with the kit's extras, the hair and the performance beside it (person.deliver, blocks E, F, D)
-PERSON_PRINCIPAL = ["body.proportions", "hands.graft", "hands.poses", "body.join_head?", "body.yoke?", "body.mend?",
+# build P: body.yoke after body.mend (the mend lays the hair and the collar, which is what the funnel is measured on)
+PERSON_PRINCIPAL = ["body.proportions", "hands.graft", "hands.poses", "body.join_head?", "body.mend?", "body.yoke?",
                     "skin.body?", "hands.paint?", "body.weights",
                     "body.roughness", "body.correctives", "body.bones?", "body.bake_sim?", "body.motions", "body.lod",
                     "body.surface?", "hands.gate", "body.gate", "person.deliver?"]

@@ -1,0 +1,13 @@
+{
+ "_about": "A neutral studio: a warm key with shadows, a cool fill, a rim from behind, a mid-grey floor. A game adds its own presets as files in local/gate_lights/<name>.json in the same form; the gate judges a model under the light it will be seen in.",
+ "name": "neutral_studio",
+ "background": [0.30, 0.31, 0.33],
+ "ambient": {"color": [1.0, 1.0, 1.0], "energy": 0.35},
+ "exposure": 1.0,
+ "floor": {"color": [0.42, 0.42, 0.43]},
+ "lights": [
+  {"name": "key", "azimuth_deg": 40, "elevation_deg": 45, "energy": 2.4, "color": [1.0, 0.97, 0.92], "shadow": true},
+  {"name": "fill", "azimuth_deg": -60, "elevation_deg": 20, "energy": 0.6, "color": [0.85, 0.90, 1.0], "shadow": false},
+  {"name": "rim", "azimuth_deg": 180, "elevation_deg": 35, "energy": 1.1, "color": [1.0, 1.0, 1.0], "shadow": false}
+ ]
+}

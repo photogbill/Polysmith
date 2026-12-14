@@ -44,3 +44,23 @@ The faces' proportions (the long, gaunt face) are judged against the portrait (R
 Each `*_sheet_*.png` has a `*_footprint.png` beside it: the part's own footprint on that crop (white where the part's
 triangles lie, a texel in from their edge). R0.6 is judged on sheets, where a colour step is the picture's own and not
 the light's: on a still, shading (an ear's fold, a nostril, the outline) steps as hard as a seam does.
+
+## Build P, block P0: the measures the lanes found missing
+
+Each is the fault its measure must fail by name; the tests are in `tests\test_buildp_ground.py`. Arrays and points
+hold no picture; none names a subject.
+
+| Fixture | What it holds | Must fail | Lane |
+|---|---|---|---|
+| `face_lit_and_flat_points.json` | a face finder's 478 points on a portrait, on an engine's lit front still and on the same view with no light, each laid on one frame by its eye corners | the lit still fails the outline (88%), the unlit one does not (92%): `look.face` judges the shape on the unlit still | head, skin, person |
+| `body_collar_shelf.npz` | a joined figure's body from 1.24 to 1.48 m up with its collar piece and the head's neck: the collar whose rim passes R0.8 and which reads as a shelf | `look.collar`: bulge (median 32 mm outside the line from neck to rim) and thickness (26 mm over what lies under it) | body |
+| `hands_sheet_near_white.png` (and `_footprint.png`) | the hands' sheet after a tone move and a resample: its white is (246, 241, 238), which the exact fill count passes at 0% | `texels.unpainted` near white (20%) | hands, skin |
+| `light_key_clips_skin.png` | the card still under the studio light as first built: the grey card at 190 and the skin patch that faces the key at (255, 247, 225) | `picture.card` key patch: the preset's key is too strong for skin | every set |
+| `good_light_key_patch.png` | the same still under the shared `neutral_studio`: the card at 122, the key patch (224, 184, 157) | nothing: it must pass | every set |
+| `teeth_no_row_open_mouth.npz` | a fitted head's mouth only (the inner lip line, the teeth, the lips' skin within 45 mm) and five mouth shapes' movements: an open mouth that draws no upper teeth, and a vowel that shows two tips | `look.teeth`: no upper teeth show (jaw open, viseme aa); not a row (viseme oh) | head, performance |
+| `body_dark_clothes_lit.png`, `body_dark_clothes_own_colour.png` | a figure's chest in black leather from the Body set, lit, and the same view drawn without light (each surface in its own colour) | R0.2's black: the lit still fails the old way (8% black), passes when black is judged only where the surface's own colour is not black | body, hands |
+| `hands_lit/point_left_palm.png`, `hands_lit/own_colour/point_left_palm.png` | a painted hand's palm view from the Hands set, lit, and the same view drawn without light | R0.6's near white: the lit still failed the old way (6% of the palm, the key light's sheen on pale skin), passes when near white counts only where the hand's own colour is near white too; a grey-white patch painted into both still fails | body, hands |
+
+The card stills' boxes, in the fixtures' own pixels: the card [29, 275, 439, 685], the skin patch [583, 357, 829, 603],
+the patch facing the key [455, 65, 505, 115].
+

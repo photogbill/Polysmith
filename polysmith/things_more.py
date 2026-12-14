@@ -22,7 +22,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import paths, settings, store
+from . import log, paths, settings, store
 from .ops_things import AXES, THINGS, _asset, _begin, _card_free_or_refuse, _carry_extras, _fail_aside, _ready_connection, \
     _rel, _size_line, _surface, _thing, done, op
 
@@ -96,8 +96,21 @@ def _generate(inp, who, ctx):
     slug = store.slug(str(inp.get("name") or p["picture"].stem))
     image_name = c.upload_image(p["picture"])
     prefix = f"polysmith/gen_{slug}_{int(time.time())}"
-    prompt = tpl.build_prompt(tpl.load(), info, p["fmap"], image_name, p["resolution"], p["faces"], p["texture"], prefix,
-                              p["seed"])
+    from .comfy import byow
+    mine = byow.in_use(p["ability"])                 # a brought workflow in use for this ability is what is sent (P0.1)
+    if mine:
+        try:
+            prompt = byow.build_prompt(mine, {"POLYSMITH_IMAGE": image_name, "POLYSMITH_OUT_MODEL": prefix,
+                                              "POLYSMITH_RESOLUTION": p["resolution"], "POLYSMITH_FACES": p["faces"],
+                                              "POLYSMITH_TEXTURE": p["texture"]}, p["seed"])
+        except byow.WorkflowError as e:
+            raise store.StoreError(f"the brought workflow {mine.get('name')!r} cannot be sent: {e} "
+                                   "(comfy.workflow_check says what it lacks)")
+        keys = ["comfyui", mine["ledger_key"]]
+        log.get("things").info("generate.model sends the brought workflow %s for %s", mine.get("name"), p["ability"])
+    else:
+        prompt = tpl.build_prompt(tpl.load(), info, p["fmap"], image_name, p["resolution"], p["faces"], p["texture"],
+                                  prefix, p["seed"])
     bad = [x for x in check_against(prompt, info) if "LoadImage" not in x]
     if bad:
         raise store.StoreError("the request does not fit this ComfyUI: " + "; ".join(bad[:5]))
@@ -124,8 +137,9 @@ def _generate(inp, who, ctx):
     rec["sources"].append({"file": f"in/{p['picture'].name}", "sha256": store.sha256(p["picture"]), "role": "picture",
                            "from": str(p["picture"]), "taken_in": store.now(), "provenance": prov["picture"]})
     store.save(rec)
+    prov["workflow"] = mine["name"] if mine else "shipped"
     st, d = store.begin_stage(rec, "generate.model", who, {k: prov[k] for k in ("model", "resolution", "faces", "texture",
-                                                                               "seed")}, ["polysmith"] + keys)
+                                                                               "seed", "workflow")}, ["polysmith"] + keys)
     shutil.copyfile(out, d / "model.glb")
     store.finish_stage(rec, st, ctx.get("run_id", ""), prov)
     return done({"asset": rec["id"], "stage": store.stage_dir(rec, st).name, "seconds": secs, "model": p["model"],

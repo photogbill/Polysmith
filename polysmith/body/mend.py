@@ -24,6 +24,9 @@ from . import look_body as lb
 
 HOLE_MAX_M = 0.60
 RIM_OUT_M = 0.0005
+CUT_FAR_M = 0.020             # a rim further than this from the body's cut (median; three times it at most) is not met to it
+RIM_REACH_M = 0.012           # a rim point is brought to the body's surface only from this near
+RIM_LIES_M = 0.004            # a collar's rim this near the body (median; 2.5 times it at the 90th percentile) lies on it
 ACC_BAND_BELOW_HIPS_M = 0.18
 ACC_MAX_EXTENT_M = 0.35
 
@@ -265,8 +268,13 @@ def grow_hair(B: dict, C: np.ndarray, seed: np.ndarray, allowed: np.ndarray) -> 
     return out
 
 
-def hair_off(B: dict, s, hair_rgb, hands_m: set, say) -> dict:
-    """The body's own hair left after the join, laid flat as a membrane and coloured from the clothing beside."""
+def hair_off(B: dict, s, hair_rgb, hands_m: set, say, collar_f: np.ndarray | None = None,
+             mats: list | None = None) -> dict:
+    """The body's own hair left after the join, laid flat as a membrane and coloured from the clothing beside.
+    Build P: where the join cut the hair under the collar (behind, where the hair was the body's only surface), the
+    hair's open top edge is pinned onto the collar's rim, so the membrane becomes the back's surface from the rim down
+    to the clothing. Left free, that edge drew in toward the neck's axis (a free edge does under a relax): the back sank
+    into a hollow and the collar's rim hung 85 mm over it."""
     from scipy.spatial import cKDTree
     from . import takein as ti
     if hair_rgb is None:
@@ -291,10 +299,28 @@ def hair_off(B: dict, s, hair_rgb, hands_m: set, say) -> dict:
         B["F"] = B["F"][~hair]
         B["fm"] = B["fm"][~hair]
         return {"faces": int(hair.sum()), "dropped": True}
+    pinned = _pin_to_rim(B, Pw, Fw, free, collar_f) if collar_f is not None else np.zeros(len(Pw), bool)
     before = Pw[free].copy()
-    X = _laplacian_relax(Pw, Fw, free, rounds=400)
+    X = _laplacian_relax(Pw, Fw, free & ~pinned, rounds=400)
+    # build P: the relaxed membrane onto the body's own surface round it (the hair's layers had folded into shards and
+    # a hollow on the back, and a flap behind the shoulder)
+    hull = _onto_hull(X, Pw, free & ~pinned, in_other, pinned)
+    if hull is not None:
+        X = hull["X"]
     moved = np.linalg.norm(X[free] - before, axis=1)
     B["P"] = X[w]
+    flipped = 0
+    if hull is not None:
+        # every laid face turned to face out from the body's axis: the hair's inner layers, now on the same surface as
+        # its outer ones, faced in and drew as dark shards
+        T = B["P"][B["F"][hair]]
+        fn = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0])
+        out_ = T.mean(1) - np.array([hull["axis"][0], 0.0, hull["axis"][1]])
+        out_[:, 1] = 0.0
+        inward = (fn * out_).sum(1) < 0
+        hi = np.nonzero(hair)[0][inward]
+        B["F"][hi] = B["F"][hi][:, [0, 2, 1]]
+        flipped = int(inward.sum())
     # weights: each moved vertex as the nearest clothing vertex (not hair)
     cloth_v = np.unique(B["F"][~hair])
     t = cKDTree(B["P"][cloth_v])
@@ -303,6 +329,14 @@ def hair_off(B: dict, s, hair_rgb, hands_m: set, say) -> dict:
     B["J"][mv] = B["J"][cloth_v[k]]
     B["W"][mv] = B["W"][cloth_v[k]]
     B["N"][mv] = B["N"][cloth_v[k]]
+    if hull is not None:
+        # build P: the laid points' shading normals from the hull's own surface (the clothing's nearest normal, often
+        # from a fold or a strap, drew the laid back as shards)
+        lw = np.nonzero(free)[0]
+        Nw = hull["normal"](X[lw])
+        nmap = np.zeros((len(Pw), 3))
+        nmap[lw] = Nw
+        B["N"][mv] = nmap[w[mv]]
     # colour: each hair face takes the clothing texel nearest its middle
     _unweld_faces(B, hair)
     cen = B["P"][B["F"][hair]].mean(1)
@@ -314,12 +348,138 @@ def hair_off(B: dict, s, hair_rgb, hands_m: set, say) -> dict:
     src = cloth_f[kf]
     B["UV"][B["F"][hair]] = B["UV"][B["F"][src]].mean(1)[:, None, :]
     B["fm"][hair] = B["fm"][src]
+    if mats is not None:
+        # build P: each laid face reads its picture at one point, so the clothing's relief map read there tilted every
+        # face its own way (dark shards over the back): the laid faces wear a copy of the clothing's material
+        # without it, named *_laid
+        made = {}
+        for m in np.unique(B["fm"][hair]):
+            if m < 0:
+                continue
+            m2 = __import__("json").loads(__import__("json").dumps(mats[m]))
+            m2["name"] = f"{mats[m].get('name') or 'material'}_laid"
+            for k in ("normalTexture", "occlusionTexture"):
+                m2.pop(k, None)
+            mats.append(m2)
+            made[int(m)] = len(mats) - 1
+        B["fm"][hair] = np.array([made.get(int(m), int(m)) for m in B["fm"][hair]])
     out = {"faces": int(hair.sum()), "vertices_laid": int(free.sum()), "held_at_the_edge": int(held.sum()),
+           "top_edge_on_the_collar_rim": int(pinned.sum()),
+           "onto_the_body_round_it": None if hull is None else {**hull["said"], "faces_turned_out": flipped},
            "moved_mm": {"median": round(float(np.median(moved) * 1000), 1), "max": round(float(moved.max() * 1000), 1)}}
     say(f"body.mend: the body's own hair left over: {out['faces']} faces laid flat onto the clothing "
         f"({out['vertices_laid']} vertices moved, median {out['moved_mm']['median']} mm, most {out['moved_mm']['max']} mm),"
         f" coloured and weighted from the clothing beside")
     return out
+
+
+HULL_NEAR_M = 0.10           # build P: the body's own surface within this of the hair is what the membrane is laid on
+HULL_ANCHORS = 1500
+
+
+def _onto_hull(X: np.ndarray, P0: np.ndarray, lay: np.ndarray, body_v: np.ndarray, pinned: np.ndarray) -> dict | None:
+    """Build P: the membrane's free points laid on a smooth surface through the body round the hair. Round a vertical
+    axis (the middle of the body's points near the hair), each point's angle and height give a radius, fitted (thin-plate,
+    smoothed) to the body's own points within HULL_NEAR_M of the hair as it hung and to the points pinned on the collar's
+    rim. Each free point keeps its angle and height and takes that radius: overlapping layers of hair end on one
+    surface, folded ones lie flat, and nothing hangs off it."""
+    from scipy.interpolate import RBFInterpolator
+    from scipy.spatial import cKDTree
+    li = np.nonzero(lay)[0]
+    if len(li) < 10:
+        return None
+    bi = np.nonzero(body_v & ~lay)[0]
+    d, _ = cKDTree(P0[li]).query(P0[bi])
+    anc = bi[d <= HULL_NEAR_M]
+    if len(anc) < 30:
+        return None
+    A = np.vstack([P0[anc], X[pinned]])
+    ax = np.median(A[:, [0, 2]], axis=0)
+    ang0 = np.arctan2(np.mean(np.sin(np.arctan2(X[li, 0] - ax[0], X[li, 2] - ax[1]))),
+                      np.mean(np.cos(np.arctan2(X[li, 0] - ax[0], X[li, 2] - ax[1]))))
+
+    def uvr(Q):
+        a = (np.arctan2(Q[:, 0] - ax[0], Q[:, 2] - ax[1]) - ang0 + np.pi) % (2 * np.pi) - np.pi
+        r = np.hypot(Q[:, 0] - ax[0], Q[:, 2] - ax[1])
+        return a, np.c_[a * 0.15, Q[:, 1]], r
+    rng = np.random.default_rng(0)
+    if len(A) > HULL_ANCHORS:
+        keep = np.r_[rng.choice(len(anc), HULL_ANCHORS - min(len(X[pinned]), HULL_ANCHORS // 3), replace=False),
+                     len(anc) + np.arange(len(A) - len(anc))[:HULL_ANCHORS // 3]]
+        A = A[np.unique(keep)]
+    _, ua, ra = uvr(A)
+    f = RBFInterpolator(ua, ra, kernel="thin_plate_spline", smoothing=1e-3)
+    a, uq, _ = uvr(X[li])
+    r = np.clip(f(uq), ra.min() * 0.9, ra.max() * 1.05)
+    a_abs = a + ang0
+    Y = X.copy()
+    Y[li, 0] = ax[0] + r * np.sin(a_abs)
+    Y[li, 2] = ax[1] + r * np.cos(a_abs)
+    moved = np.linalg.norm(Y[li] - X[li], axis=1)
+    def normal(Q):
+        """The hull's outward normal at points on it (by its angle and height there)."""
+        aq, uq_, _ = uvr(Q)
+        h = 1e-3
+        rq = f(uq_)
+        ra_ = f(uq_ + np.array([h * 0.15, 0.0]))
+        ry_ = f(uq_ + np.array([0.0, h]))
+        aa = aq + ang0
+        S = np.c_[rq * np.sin(aa), Q[:, 1], rq * np.cos(aa)]
+        Sa = np.c_[ra_ * np.sin(aa + h), Q[:, 1], ra_ * np.cos(aa + h)] - S
+        Sy = np.c_[ry_ * np.sin(aa), Q[:, 1] + h, ry_ * np.cos(aa)] - S
+        n = np.cross(Sy, Sa)
+        out = np.c_[np.sin(aa), np.zeros(len(aa)), np.cos(aa)]
+        n *= np.where((n * out).sum(1) < 0, -1.0, 1.0)[:, None]
+        return n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12)
+    return {"X": Y, "axis": ax, "ang0": float(ang0), "normal": normal, "said": {"anchors": int(len(A)), "moved_mm": {"median": round(float(np.median(moved) * 1000), 1),
+                                                                 "max": round(float(moved.max() * 1000), 1)}}}
+
+
+PIN_TO_RIM_M = 0.04          # build P: the hair's own open edge this near the collar's rim is its top, cut by the join
+
+
+def collar_rim(B: dict, collar_f: np.ndarray):
+    """The collar's rim: the lowest of its long open edges (a ring round the neck, not a nick in a hem)."""
+    if collar_f is None or not collar_f.any():
+        return None
+    loops, _, _ = lb.boundary_loops(B["P"], B["F"][collar_f])
+    if not loops:
+        return None
+    long_ = [d for d in loops if d.get("length_m", 0.0) >= 0.25] or loops
+    return min(long_, key=lambda d: d["centre"][1])
+
+
+def _pin_to_rim(B: dict, Pw: np.ndarray, Fw: np.ndarray, free: np.ndarray, collar_f) -> np.ndarray:
+    """Build P: the hair's own open edge (an edge of one face only, on hair-only vertices) that lies within PIN_TO_RIM_M
+    of the collar's rim is put onto the rim's line (Pw changed in place); returns which welded vertices are pinned."""
+    from scipy.spatial import cKDTree
+    pinned = np.zeros(len(Pw), bool)
+    rim = collar_rim(B, collar_f)
+    if rim is None:
+        return pinned
+    E = np.sort(np.concatenate([Fw[:, [0, 1]], Fw[:, [1, 2]], Fw[:, [2, 0]]]), 1)
+    u, c = np.unique(E, axis=0, return_counts=True)
+    bv = np.unique(u[c == 1].ravel())
+    bv = bv[free[bv]]
+    if not len(bv):
+        return pinned
+    d, _ = cKDTree(rim["P"]).query(Pw[bv])
+    bv = bv[d <= PIN_TO_RIM_M]
+    if not len(bv):
+        return pinned
+    # each point keeps its own angle round the rim's middle and takes the rim's radius and height there (put onto the
+    # rim's nearest point instead, several landed on one rim vertex, welded into one, and the cut was no longer a loop)
+    ctr = rim["P"].mean(0)
+    ar = np.arctan2(rim["P"][:, 0] - ctr[0], rim["P"][:, 2] - ctr[2])
+    rr = np.hypot(rim["P"][:, 0] - ctr[0], rim["P"][:, 2] - ctr[2])
+    o = np.argsort(ar)
+    ar, rr, yr = ar[o], rr[o], rim["P"][o, 1]
+    av = np.arctan2(Pw[bv, 0] - ctr[0], Pw[bv, 2] - ctr[2])
+    r_ = np.interp(av, ar, rr, period=2 * np.pi)
+    y_ = np.interp(av, ar, yr, period=2 * np.pi)
+    Pw[bv] = np.c_[ctr[0] + r_ * np.sin(av), y_, ctr[2] + r_ * np.cos(av)]
+    pinned[bv] = True
+    return pinned
 
 
 # ------------------------------------------------------------------------------------------------ R3.4
@@ -416,7 +576,22 @@ def _order(edges: np.ndarray, n: int):
         nb[a].append(b)
         nb[b].append(a)
     if any(len(x) != 2 for x in nb):
-        return None
+        # build P: a loop pinched at a point or two (every point met an even number of times) is walked round once
+        # all the same, the pinch visited twice (Hierholzer's circuit); anything else is not one loop
+        if any(len(x) % 2 or not x for x in nb):
+            return None
+        left = [list(x) for x in nb]
+        st, circ = [0], []
+        while st:
+            v = st[-1]
+            if left[v]:
+                u = left[v].pop()
+                left[u].remove(v)
+                st.append(u)
+            else:
+                circ.append(st.pop())
+        circ = circ[:-1]
+        return np.array(circ) if len(circ) == len(edges) else None
     out, prev, cur = [0], -1, 0
     while True:
         nxt = nb[cur][0] if nb[cur][0] != prev else nb[cur][1]
@@ -458,7 +633,148 @@ def _bridge(A: np.ndarray, Bq: np.ndarray) -> list:
     return faces
 
 
-def lay_collar(B: dict, collar_f: np.ndarray, mats: list, say) -> dict:
+UNDER_IN_M = 0.010           # build P: a body point this far outside the rim's radius at its angle is still under it
+
+
+UNDER_GAP_M = 0.003          # ... and laid this far inside the rim, just under it ...
+UNDER_PRESS = 0.05           # ... its height above the rim pressed to this share
+
+
+def _under_the_collar(B: dict, collar_f: np.ndarray, rim: dict, top) -> int:
+    """Build P: the body's points (not the collar's) above the collar's rim at their angle round the rim's middle,
+    within UNDER_IN_M outside the rim's radius there and below the collar's top ring: laid onto the rim's line at their
+    angle, UNDER_GAP_M inside it and half a millimetre under it. The band of faces between them folds flat under the
+    collar's hem, and the body's cut comes with it. B changes in place; returns how many moved. (Drawn in only to the
+    collar's own surface, the band still showed through it in the engine; dropped, the cut was no longer one loop.)"""
+    ctr = rim["P"].mean(0)
+    ar = np.arctan2(rim["P"][:, 0] - ctr[0], rim["P"][:, 2] - ctr[2])
+    o = np.argsort(ar)
+    ar, rr, yr = ar[o], np.hypot(rim["P"][o, 0] - ctr[0], rim["P"][o, 2] - ctr[2]), rim["P"][o, 1]
+    cvs = np.unique(B["F"][collar_f])
+    y_top = float(B["P"][cvs][:, 1].max())
+    bv = np.setdiff1d(np.unique(B["F"][~collar_f]), cvs)
+    P = B["P"][bv]
+    a = np.arctan2(P[:, 0] - ctr[0], P[:, 2] - ctr[2])
+    r = np.hypot(P[:, 0] - ctr[0], P[:, 2] - ctr[2])
+    ry = np.interp(a, ar, yr, period=2 * np.pi)
+    rr_ = np.interp(a, ar, rr, period=2 * np.pi)
+    idx = np.nonzero((P[:, 1] > ry + 0.0005) & (r < rr_ + UNDER_IN_M) & (P[:, 1] < y_top))[0]
+    if not len(idx):
+        return 0
+    # the band pressed twenty times thinner, not onto one line: points laid on one line welded into one and the
+    # body's cut was no longer a loop to stitch (its points keep their order, the cut's the lowest)
+    t = P[idx, 1] - ry[idx]
+    newr = np.maximum(rr_[idx] - UNDER_GAP_M - UNDER_PRESS * t, 0.01)
+    B["P"][bv[idx], 0] = ctr[0] + newr * np.sin(a[idx])
+    B["P"][bv[idx], 2] = ctr[2] + newr * np.cos(a[idx])
+    B["P"][bv[idx], 1] = ry[idx] - 0.0005 - UNDER_PRESS * t
+    return int(len(idx))
+
+
+def smooth_normals(B: dict, faces: np.ndarray) -> int:
+    """Build P: the shading normals of the given faces' vertices made again from their own surface (positions welded,
+    so a vertex split for its picture coordinates shades as one). The collar's had stayed as the join made them
+    while the mend moved it, and drew as alternating light and dark teeth under the key light."""
+    sel = np.nonzero(faces)[0]
+    if not len(sel):
+        return 0
+    w = lb.weld(B["P"], 1e-4)
+    Fw = w[B["F"][sel]]
+    Pw = np.zeros((int(w.max()) + 1, 3))
+    Pw[w] = B["P"]
+    n = np.cross(Pw[Fw[:, 1]] - Pw[Fw[:, 0]], Pw[Fw[:, 2]] - Pw[Fw[:, 0]])
+    N = np.zeros_like(Pw)
+    for k in range(3):
+        np.add.at(N, Fw[:, k], n)
+    v = np.unique(B["F"][sel])
+    Nv = N[w[v]]
+    ok = np.linalg.norm(Nv, axis=1) > 1e-12
+    B["N"][v[ok]] = Nv[ok] / np.linalg.norm(Nv[ok], axis=1, keepdims=True)
+    return int(ok.sum())
+
+
+DRESS_BAND_M = 0.08           # build P: the clothing within this of the collar's rim is what the collar wears ...
+DRESS_DE = 20.0               # ... the colour most of it has (CIELAB bins), and faces within this of it
+
+
+def _dress_faces(B: dict, C: np.ndarray, body_f: np.ndarray, rim_pts: np.ndarray) -> dict | None:
+    """The clothing round the collar: body faces within DRESS_BAND_M of its rim, their most common colour by area
+    (CIELAB in bins of 10), and every one of them within DRESS_DE of it. None if fewer than 20 faces."""
+    from scipy.spatial import cKDTree
+    from ..look.texels import srgb_to_lab
+    cand = np.nonzero(body_f)[0]
+    cen = B["P"][B["F"][cand]].mean(1)
+    d, _ = cKDTree(rim_pts).query(cen)
+    cand = cand[d <= DRESS_BAND_M]
+    if len(cand) < 20:
+        return None
+    T = B["P"][B["F"][cand]]
+    area = 0.5 * np.linalg.norm(np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]), axis=1)
+    lab = srgb_to_lab(np.clip(C[cand], 0, 255).astype(np.uint8))
+    key = np.floor(lab / 10.0).astype(np.int64)
+    u, inv = np.unique(key, axis=0, return_inverse=True)
+    inv = inv.ravel()
+    best = int(np.bincount(inv, weights=area).argmax())
+    ref = np.average(lab[inv == best], axis=0, weights=area[inv == best] + 1e-12)
+    ok = np.linalg.norm(lab - ref, axis=1) <= DRESS_DE
+    if ok.sum() < 20:
+        return None
+    return {"faces": cand[ok], "lab": np.round(ref, 1).tolist(), "share_of_the_band": round(float(area[ok].sum() /
+                                                                                               max(area.sum(), 1e-12)), 3)}
+
+
+UNBULGE_KEEP_M = 0.000     # the collar may stand this far outside the straight line from the neck to its rim
+UNBULGE_MAX_M = 0.040      # and no point is drawn in further than this
+
+
+def _unbulge(B: dict, cv: np.ndarray, w: np.ndarray, free: np.ndarray, rim: dict, top: dict | None) -> dict | None:
+    """Build P, P3.2: the collar's free points (not its rim, not its top ring) drawn in, toward the neck's axis, to
+    the straight line from the top ring down to the rim at their own angle round the neck. Laid by a harmonic relax
+    between a rim on the shoulders and a top at the neck, the collar domed out between them and read as a shelf round
+    the neck (13 mm outside that line in the median sector, 17 at worst). A point inside the line stays."""
+    if top is None or len(top["P"]) < 6 or len(rim["P"]) < 6:
+        return None
+    c = top["P"].mean(0)
+
+    def polar(Q):
+        d = Q[:, [0, 2]] - c[[0, 2]]
+        return np.arctan2(d[:, 1], d[:, 0]), np.linalg.norm(d, axis=1)
+
+    def ring(Rp):
+        a, r = polar(Rp)
+        o = np.argsort(a)
+        return a[o], r[o], Rp[o, 1]
+    ta, tr, ty = ring(top["P"])
+    ra, rr, ry = ring(rim["P"])
+    pts = np.unique(cv[free[w[cv]]])
+    if not len(pts):
+        return None
+    Q = B["P"][pts].astype(float)
+    a, r = polar(Q)
+    per = 2 * np.pi
+    rt, yt = np.interp(a, ta, tr, period=per), np.interp(a, ta, ty, period=per)
+    rb, yb = np.interp(a, ra, rr, period=per), np.interp(a, ra, ry, period=per)
+    t = np.clip((yt - Q[:, 1]) / np.maximum(yt - yb, 1e-6), 0.0, 1.0)
+    r_line = rt + t * (rb - rt) + UNBULGE_KEEP_M
+    out = r - r_line
+    m = out > 0
+    if not m.any():
+        return {"points": 0, "median_mm": 0.0, "max_mm": 0.0}
+    pull = np.minimum(out[m], UNBULGE_MAX_M)
+    dirn = np.zeros((m.sum(), 3))
+    dirn[:, 0] = np.cos(a[m])
+    dirn[:, 2] = np.sin(a[m])
+    Q[m] -= dirn * pull[:, None]
+    B["P"][pts] = Q.astype(B["P"].dtype)
+    # every copy of a moved point (a seam in the collar's picture) moved with it
+    for i, v in enumerate(pts):
+        if m[i]:
+            B["P"][cv[w[cv] == w[v]]] = Q[i]
+    return {"points": int(m.sum()), "median_mm": round(float(np.median(pull)) * 1000, 1),
+            "max_mm": round(float(pull.max()) * 1000, 1)}
+
+
+def lay_collar(B: dict, collar_f: np.ndarray, mats: list, say, C: np.ndarray | None = None) -> dict:
     """The collar's rim onto the body's surface below it, the rest following up to the neck; the clothing's picture
     and a *_collar copy of its material."""
     from scipy.spatial import cKDTree
@@ -467,8 +783,17 @@ def lay_collar(B: dict, collar_f: np.ndarray, mats: list, say) -> dict:
     loops, w, Pw = lb.boundary_loops(B["P"], B["F"][collar_f])
     if len(loops) < 1:
         return {"laid": False, "why": "the collar has no open edge"}
-    rim = min(loops, key=lambda d: d["centre"][1])
+    # build P: the rim is a ring round the neck, not a nick in the collar: the lowest of its long open edges (a
+    # three-point hole in a hem was taken for the rim, and the mend moved it 76 mm)
+    long_ = [d for d in loops if d.get("length_m", 0.0) >= 0.25] or loops
+    rim = min(long_, key=lambda d: d["centre"][1])
     top = max(loops, key=lambda d: d["centre"][1]) if len(loops) > 1 else None
+    # build P: the body's own points above the rim and inside the collar's reach are drawn in under it. Left there (a
+    # band of the body's top between the join's hem and its cut), they stood through the collar and drew as saw teeth
+    # in the chest panel's pale and violet (dropping those faces instead left the cut no longer one loop, and torn)
+    dropped_under = _under_the_collar(B, collar_f, rim, top)
+    if dropped_under:
+        say(f"body.mend: {dropped_under} points of the body above the collar's rim laid under it")
     body_f = ~collar_f
     cv = np.unique(B["F"][collar_f])
     Pts = lb._surface_points(B["P"], B["F"][body_f])
@@ -482,19 +807,43 @@ def lay_collar(B: dict, collar_f: np.ndarray, mats: list, say) -> dict:
             cut = lp
             break
     d, k = t.query(rim["P"])
-    if cut is not None:
+    # build P, P3.2: a rim that already lies on the body (the join's hem does) is left where it is, and the body's cut
+    # with it: bringing the two onto one line moved a rim 26 mm (108 at most) and the body's own cut 14 mm (93 at
+    # most) on the third person, and rolled the collar into a thick ring. Each rim point goes to the surface under it
+    on_the_body = float(np.median(d)) <= RIM_LIES_M and float(np.percentile(d, 90)) <= 2.5 * RIM_LIES_M
+    # ... and so is a rim most of which lies near it (the body's own hair under part of it taken off by this same
+    # mend): the same route moved rim and cut 121 mm on that person made again. Its points within RIM_REACH_M of the
+    # body go to its surface; the others stay where the join put them. A collar that stands off the body all round (as
+    # the join made them before its hem) is still met to the cut and stitched
+    near_share = float((d <= RIM_REACH_M).mean())
+    d0, k0 = d, k
+    meet = True
+    if on_the_body and cut is not None:
+        # build P: a rim on the body is not moved onto the cut, and the cut not onto it, but the two are still
+        # stitched (left open, the body's cut showed as 3.2 m of torn edge under a rim laid on the hair's membrane)
+        meet = False
+    if cut is not None and meet:
         # rim and cut met: each rim point onto the cut's line, then each cut point onto the rim's new line, so the two
         # edges lie on one another all the way round (no step, no gap, nothing open to see)
         seg_a, seg_b = bPw[cut["edges"][:, 0]], bPw[cut["edges"][:, 1]]
         tgt = _onto_segments(rim["P"], seg_a, seg_b)
         d = np.linalg.norm(tgt - rim["P"], axis=1)
         k = t.query(tgt)[1]
-    else:
-        # no cut beside it: the nearest body surface point, half a millimetre out along the way from it to the rim
+        if float(np.median(d)) > CUT_FAR_M or float(d.max()) > 3 * CUT_FAR_M:
+            # the cut is far from the rim: meeting them would drag both (26 and 14 mm in the median, 108 and 93 at most,
+            # on the third person; 121 mm on it made again). Not met: the rim's near points go to the body's surface
+            say(f"body.mend: the collar's rim is {float(np.median(d)) * 1000:.0f} mm from the body's cut (median; "
+                f"{float(d.max()) * 1000:.0f} at most): not met to it")
+            meet, d, k = False, d0, k0
+    if cut is None or not meet:
+        # no cut to meet: the nearest body surface point, half a millimetre out along the way from it to the rim; a
+        # rim point further than RIM_REACH_M from the body stays where the join put it
         tgt = Pts[k]
         out_dir = rim["P"] - tgt
         nn = np.linalg.norm(out_dir, axis=1, keepdims=True)
         tgt = tgt + RIM_OUT_M * out_dir / np.maximum(nn, 1e-9)
+        if near_share >= 0.5:
+            tgt = np.where((d <= RIM_REACH_M)[:, None], tgt, rim["P"])
     disp = np.zeros_like(Pw)
     rim_ids = rim["ids"]
     disp[rim_ids] = tgt - Pw[rim_ids]
@@ -511,6 +860,10 @@ def lay_collar(B: dict, collar_f: np.ndarray, mats: list, say) -> dict:
     moved = np.linalg.norm(D, axis=1)
     cw = w[cv]
     B["P"][cv] = B["P"][cv] + D[cw]
+    unbulged = _unbulge(B, cv, w, free, rim, top)
+    if unbulged:
+        say(f"body.mend: the collar drawn in to the line from the neck to its rim ({unbulged['points']} points, "
+            f"median {unbulged['median_mm']} mm, at most {unbulged['max_mm']} mm)")
     cut_moved = None
     if cut is not None:
         # rim and cut brought onto one line: three rounds of each onto the other's present line (the cut's points are
@@ -539,16 +892,19 @@ def lay_collar(B: dict, collar_f: np.ndarray, mats: list, say) -> dict:
         for a, b in ce:
             nb[a].append(b)
             nb[b].append(a)
-        for _ in range(40):
-            cutP = 0.5 * cutP + 0.5 * np.array([cutP[n].mean(0) if n else cutP[i] for i, n in enumerate(nb)])
-        for _ in range(4):
+        if meet:
+            for _ in range(40):
+                cutP = 0.5 * cutP + 0.5 * np.array([cutP[n].mean(0) if n else cutP[i] for i, n in enumerate(nb)])
+            for _ in range(4):
+                rimP = _onto_segments(rimP, cutP[ce[:, 0]], cutP[ce[:, 1]])
+                cutP = _onto_segments(cutP, rimP[re_[:, 0]], rimP[re_[:, 1]])
             rimP = _onto_segments(rimP, cutP[ce[:, 0]], cutP[ce[:, 1]])
-            cutP = _onto_segments(cutP, rimP[re_[:, 0]], rimP[re_[:, 1]])
-        rimP = _onto_segments(rimP, cutP[ce[:, 0]], cutP[ce[:, 1]])
-        for i, vs in enumerate(rim_v):
-            B["P"][vs] = rimP[i]
-        for i, vs in enumerate(cut_v):
-            B["P"][vs] = cutP[i]
+            for i, vs in enumerate(rim_v):
+                B["P"][vs] = rimP[i]
+            for i, vs in enumerate(cut_v):
+                B["P"][vs] = cutP[i]
+        # not met (the cut is far): neither edge is moved; the strip below still closes what lies open between them
+        # (behind, where the body's only surface was its own hair and the mend took it off, the collar hung over nothing)
         cut_moved = np.linalg.norm(cutP - cutP0, axis=1)
         # and stitched: a strip of faces from the rim to the cut all the way round, so no slit is left between them
         ro = _order(re_, len(rimP))
@@ -572,6 +928,14 @@ def lay_collar(B: dict, collar_f: np.ndarray, mats: list, say) -> dict:
                 strip = tris
     # the clothing's picture: each collar face from the body face where its column lands (nearest rim target)
     rim_face = face_of_pt[k]
+    dress = None
+    if C is not None:
+        # build P: from the clothing that goes round the collar, not whatever its column lands on (the rim reached the
+        # chest's pale panel and its emblem, and the collar was streaked pale and violet in saw teeth)
+        dress = _dress_faces(B, C, body_f, tgt)
+        if dress is not None:
+            _, kd = cKDTree(B["P"][B["F"][dress["faces"]]].mean(1)).query(tgt)
+            rim_face = dress["faces"][kd]
     cen = B["P"][B["F"][collar_f]].mean(1)
     ctr = rim["P"].mean(0)
     ang_rim = np.arctan2(tgt[:, 0] - ctr[0], tgt[:, 2] - ctr[2])
@@ -589,6 +953,10 @@ def lay_collar(B: dict, collar_f: np.ndarray, mats: list, say) -> dict:
         base = mats[m]
         m2 = __import__("json").loads(__import__("json").dumps(base))
         m2["name"] = f"{base.get('name') or 'material'}_collar"
+        # build P: each collar face reads its picture at one point, so the clothing's relief map read there gave every
+        # face its own random tilt: a chequer of light and dark under the key light. The collar keeps the colour only
+        for k in ("normalTexture", "occlusionTexture"):
+            m2.pop(k, None)
         mats.append(m2)
         made[int(m)] = len(mats) - 1
     B["fm"][idx] = np.array([made.get(int(m), int(m)) for m in B["fm"][src]])
@@ -607,18 +975,21 @@ def lay_collar(B: dict, collar_f: np.ndarray, mats: list, say) -> dict:
         _, kk = tf.query(cen_s)
         B["UV"][B["F"][sel]] = B["UV"][B["F"][idx[kk]]].mean(1)[:, None, :]
         B["fm"][sel] = B["fm"][idx[kk]]
-    res = {"laid": True, "met_the_cut": cut is not None,
+    res = {"laid": True, "met_the_cut": cut is not None and meet, "stitched_without_moving": cut is not None and not meet,
+           "body_points_laid_under_the_collar": dropped_under, "rim_already_on_the_body": bool(on_the_body), "rim_points_brought_to_the_body": int((d <= RIM_REACH_M).sum()),
            "cut_moved_mm": None if cut_moved is None else {"median": round(float(np.median(cut_moved) * 1000), 1),
                                                          "max": round(float(cut_moved.max() * 1000), 1)},
            "stitched_faces": 0 if strip is None else int(len(strip)),
            "rim_points": int(len(rim_ids)), "rim_moved_mm": {
         "median": round(float(np.median(d) * 1000), 1), "max": round(float(d.max() * 1000), 1)},
         "collar_moved_mm_max": round(float(moved.max() * 1000), 1),
+        "dressed_from": None if dress is None else {k: v for k, v in dress.items() if k != "faces"},
         "materials": [mats[v]["name"] for v in made.values()]}
     cm = np.zeros(len(B["F"]), bool)
     cm[idx] = True
     cm[len(cm) - (0 if strip is None else len(strip)):] = True if strip is not None else cm[len(cm):]
     res["_collar_f"] = cm
+    res["normals_made_again"] = smooth_normals(B, cm)
     say(f"body.mend: the collar laid on the body: its rim brought in {res['rim_moved_mm']['median']} mm (most "
         f"{res['rim_moved_mm']['max']} mm) onto the surface below; it wears {', '.join(res['materials'])}")
     return res

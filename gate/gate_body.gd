@@ -14,6 +14,8 @@ extends SceneTree
 ## the set's field of view, size and settle time. Writes <out>/result.json: stills, the skeleton's bones, the motions the
 ## engine found, triangles, and any errors. Nothing is imported into the project. Build R: each still also says where
 ## the engine put the bones named in input.json's "report_bones" (world, metres), so the gate measures the pose drawn.
+## Build P: each still is drawn a second time without light into own_colour/<name>.png (off with "own_colour_stills":
+## false), so black is judged only where the surface's own colour is not black.
 
 var inp: Dictionary = {}
 var out_dir: String = ""
@@ -274,14 +276,41 @@ func _run() -> void:
 			if kb >= 0:
 				var gp: Vector3 = (sk.global_transform * sk.get_bone_global_pose(kb)).origin
 				at[String(bn)] = [gp.x, gp.y, gp.z]
+		# build P: the same view without light (every surface in its own colour), beside it in own_colour\, so R0.2
+		# judges black only where the surface itself is not black (a figure in black clothes read as a black still)
+		var pa: String = ""
+		if bool(inp.get("own_colour_stills", true)):
+			DirAccess.make_dir_recursive_absolute(out_dir.path_join("own_colour"))
+			_unlit(model, true)
+			await _frames(2)
+			pa = out_dir.path_join("own_colour").path_join(String(spec["name"]) + ".png")
+			vp.get_texture().get_image().save_png(pa)
+			_unlit(model, false)
 		result["stills"].append({"name": String(spec["name"]), "file": p, "what": String(spec.get("what", "")),
-				"bones_at": at})
+				"bones_at": at, "own_colour": pa})
 		if spec.has("light_azimuth_deg"):
 			_environment(inp["light"])
 	if missing.size() > 0:
 		result["notes"].append("bones the engine did not find by name: %s" % ", ".join(PackedStringArray(missing.keys())))
 	result["godot"] = Engine.get_version_info()
 	_finish(0)
+
+
+func _unlit(node: Node, on: bool) -> void:
+	## every surface drawn in its own colour (no light), or given back its own material
+	for c in _all(node, []):
+		if not (c is MeshInstance3D) or (c as MeshInstance3D).mesh == null:
+			continue
+		var m: MeshInstance3D = c
+		for s in range(m.mesh.get_surface_count()):
+			if not on:
+				m.set_surface_override_material(s, null)
+				continue
+			var mat: Material = m.get_active_material(s)
+			if mat is BaseMaterial3D:
+				var u: BaseMaterial3D = (mat as BaseMaterial3D).duplicate()
+				u.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+				m.set_surface_override_material(s, u)
 
 
 func _finish(code: int) -> void:

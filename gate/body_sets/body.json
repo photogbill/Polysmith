@@ -108,6 +108,18 @@
    "build": "F, C4"
   },
   {
+   "name": "shoulders_close_back",
+   "pose": "a_pose",
+   "joint": "Neck",
+   "span_share": 0.2,
+   "azimuth_deg": 180,
+   "size": [
+    1920,
+    1080
+   ],
+   "build": "P, P3.2: the collar and the back under it, which no still had shown"
+  },
+  {
    "name": "forearm_close_side",
    "pose": "a_pose",
    "joint": "LeftForeArm",

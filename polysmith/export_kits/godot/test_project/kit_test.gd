@@ -76,6 +76,8 @@ func _run() -> void:
 		return
 	var person: Node3D = Node3D.new()
 	person.set_script(person_script)
+	if String(args.get("still_hair", "0")) == "1":       # look.parity: the hair at rest in both projects
+		person.set("sway_alive", false)
 	vp.add_child(person)
 	var model: Node3D = person.call("load_person", String(args.get("glb", "")))
 	if model == null:
@@ -84,6 +86,7 @@ func _run() -> void:
 		return
 	await _frames(3)
 	(result["notes"] as Array).append_array(person.get("notes") as Array)
+	look.soften(person)          # hair strips: the Hair set's light blur on the scene's shadowed lights
 	# the face from its eyes (the shared scene's framing)
 	var fr: Dictionary = look.face_frame(model)
 	var face: Vector3 = fr["target"]

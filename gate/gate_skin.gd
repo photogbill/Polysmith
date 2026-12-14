@@ -34,8 +34,6 @@ func _tex_from(path: String) -> Texture2D:
 var skin_tex: Dictionary = {}
 
 
-var file_scale_div: float = 1.0      # the joined figure is in metres already: its depth is divided back
-var look                              # the kit's shared scene (R0.3)
 
 
 func _environment(L: Dictionary) -> void:

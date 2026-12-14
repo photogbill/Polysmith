@@ -1,0 +1,15 @@
+{
+ "_about": "The Skin set's light: a softer key than neutral_studio, so lit skin stays out of white and its texture can be judged (under neutral_studio the lit cheek clipped to white, with the head's old colour and its new one alike). AgX tone mapping, which rolls highlights off.",
+ "name": "skin_soft",
+ "background": [0.30, 0.31, 0.33],
+ "ambient": {"color": [1.0, 1.0, 1.0], "energy": 0.3},
+ "exposure": 1.0,
+ "tonemap": "agx",
+ "contrast": 1.2,
+ "floor": {"color": [0.42, 0.42, 0.43]},
+ "lights": [
+  {"name": "key", "azimuth_deg": 40, "elevation_deg": 35, "energy": 1.5, "color": [1.0, 0.97, 0.92], "shadow": true},
+  {"name": "fill", "azimuth_deg": -55, "elevation_deg": 15, "energy": 0.6, "color": [0.88, 0.92, 1.0], "shadow": false},
+  {"name": "rim", "azimuth_deg": 180, "elevation_deg": 35, "energy": 0.7, "color": [1.0, 1.0, 1.0], "shadow": false}
+ ]
+}

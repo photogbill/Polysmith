@@ -35,11 +35,15 @@ def _lab(rgb):
 
 # ------------------------------------------------------------------------------------------------ R2.1
 def test_shader_depth_is_never_scaled_by_a_picture():
+    # build P, P0.2: the light through thin skin is computed in the shader's own light function (from the thin picture
+    # and the light's direction); the engine's transmittance, which divided by a depth of zero and read thickness from
+    # the shadow map, is not written at all. The depth it uses is never a picture's value and never zero.
     src = SHADER.read_text(encoding="utf-8")
-    line = next(x for x in src.splitlines() if x.strip().startswith("SSS_TRANSMITTANCE_DEPTH"))
-    assert "thin" not in line and "texture" not in line, line
-    col = next(x for x in src.splitlines() if x.strip().startswith("SSS_TRANSMITTANCE_COLOR"))
-    assert "thin" in col, "how much light passes must still follow the thin picture (through the colour's strength)"
+    code = [x for x in src.splitlines() if not x.strip().startswith("//")]
+    assert not any("SSS_TRANSMITTANCE" in x for x in code), "the engine's own transmittance must stay off"
+    div = next(x for x in code if "transmittance_depth" in x and "exp(" in x)
+    assert "max(transmittance_depth" in div, div
+    assert any("thin_v" in x and "thin_tex" in x for x in code), "how much light passes must still follow the thin picture"
 
 
 def test_black_close_ups_fail_by_name():

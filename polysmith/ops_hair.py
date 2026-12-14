@@ -440,13 +440,20 @@ def _carry_split_marks(rec: dict, split_name: str, who: str, say=None) -> list[s
     from . import marks
     say = say or (lambda m: None)
     tgt = store.stage_dir(rec, store.find_stage(rec, 0)).name
+    # build P: a split of the same name in another hair asset is another split. A mark carried from an earlier hair
+    # asset of the head was lifted on that asset's 01_hair_split; the same folder name here was taken for the split in
+    # use, its faces were read on this split, and hair.field stopped (an index past the split's own faces)
+    model = store.folder(rec["id"]) / "stages" / split_name / "model.glb"
+    sha_split = store.sha256(model) if model.is_file() else None
     carried = []
     for name, m in (rec.get("marks") or {}).items():
         role = _mark_role(name)
         if not role or m.get("purpose") != "hair" or not m.get("views"):
             continue
         v = m["views"][-1]
-        if v.get("stage") in (tgt, split_name):
+        if v.get("stage") == tgt:
+            continue
+        if v.get("stage") == split_name and (sha_split is None or v.get("model_sha256") in (None, sha_split)):
             continue
         marks.add(rec["id"], name, str(v["view"]), MARK_KINDS[role], v["points"], who, "hair",
                   float(v.get("width") or 8), split_name, False,

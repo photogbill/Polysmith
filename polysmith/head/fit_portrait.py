@@ -32,6 +32,14 @@ import numpy as np
 from . import landmarks as lmk
 
 PRIOR = 0.03            # an identity shape of one of its own sizes weighs as a landmark off by 3% of the eye distance
+LEVEL = 3.0             # build P, P1: a head nodding by one radian in a picture weighs as three landmarks off by an eye distance.
+                        # One picture cannot tell a short lower face from a head that nods: left free, the first subject's
+                        # portrait was solved nodding 9.9 degrees and its head came out 7% long from the nose's base to the
+                        # chin, seen square on (where the stills are judged). A portrait is taken level, and the views made
+                        # from it are asked for at eye level
+FAR = 0.25              # ... and the camera's distance is held loosely to a portrait's (ten eye distances): each factor of
+                        # e away weighs as a quarter of a landmark off by an eye distance. With the nod held, the distance
+                        # (as weakly told by one picture) ran to "no perspective"
 SYMMETRY = 0.5          # a landmark and its mirror twin apart from mirror-true by one eye distance weighs as 0.5 of one
 OVAL_WEIGHT = 0.5       # the outline's points: where the portrait's silhouette falls, less sure than the face's inside
 D_START_IO = 10.0       # the camera's distance to start from, in eye distances (about 0.6 m)
@@ -101,6 +109,7 @@ def solve_camera(X0, Ib, q, w, pairs, io_t, io_q, D_fixed=None, c_fixed=None, x0
         parts = [r]
         if free_c:
             parts.append(PRIOR * p[7:7 + k])
+            parts.append(np.array([LEVEL * p[0], FAR * (p[6] - np.log(D_START_IO))]))
         if len(pairs) and k:
             a, b = X[pairs[:, 0]], X[pairs[:, 1]]
             parts.append(SYMMETRY * np.c_[a[:, 0] + b[:, 0] - 2 * mid, a[:, 1] - b[:, 1], a[:, 2] - b[:, 2]].ravel() / io_t)
@@ -173,6 +182,7 @@ def solve_views(X0, Ib, views: list, pairs, io_t, mid: float, p_front, c_front):
             r[ok] = (uv[ok] - v["q"][ok]) / ios[i] * 1.8          # about an eye distance's share, as the front's
             parts.append((r * (v["w"] * ok)[:, None]).ravel())
         parts.append(PRIOR * c)
+        parts.append(LEVEL * x[k::7][:n_v])                      # each picture's camera level with the head
         if len(pairs):
             a_, b_ = X[pairs[:, 0]], X[pairs[:, 1]]
             parts.append(SYMMETRY * np.c_[a_[:, 0] + b_[:, 0] - 2 * mid, a_[:, 1] - b_[:, 1], a_[:, 2] - b_[:, 2]].ravel() / io_t)

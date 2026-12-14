@@ -40,6 +40,16 @@ SKIN_DE = 35.0           # CIE76 from the region's own skin tone: what counts as
 UNPAINTED_SHARE = 0.005   # of a part's footprint
 FILL_COLOURS = ((255, 255, 255), (0, 0, 0))
 FILL_TOLERANCE = 2        # levels
+# build P, P0.5: near white on skin. A fill colour does not stay exact: a tone move, a resample onto another sheet or
+# a compressed picture turns pure white into (246, 241, 238), which the exact count passes. A texel is near white when
+# its darkest channel is at least NEAR_WHITE_MIN, its channels lie within NEAR_WHITE_SPREAD of each other (no colour
+# of its own) and it is at least NEAR_WHITE_OVER lighter (CIELAB L) than the part's own tone. A part whose own tone
+# is itself pale and colourless (a white shirt: L over TONE_MAX_L or chroma under TONE_MIN_CHROMA) is not judged for it.
+NEAR_WHITE_MIN = 228
+NEAR_WHITE_SPREAD = 18
+NEAR_WHITE_OVER = 12.0
+TONE_MAX_L = 88.0
+TONE_MIN_CHROMA = 8.0
 WORK_MAX = 2048           # sheets are measured at most this wide (their texel size scaled with them)
 
 
@@ -177,8 +187,9 @@ def hard_edges(img, mm_per_px, mask=None, step_de: float = STEP_DE, reach: int =
 
 
 def unpainted(img, footprint=None, fills=FILL_COLOURS, tol: int = FILL_TOLERANCE, limit: float = UNPAINTED_SHARE,
-              name: str = "") -> dict:
-    """The share of a part's footprint (None: the whole picture) carrying a bake's fill colour."""
+              name: str = "", near_white: bool = True) -> dict:
+    """The share of a part's footprint (None: the whole picture) that is not painted: texels carrying a bake's fill
+    colour and, with near_white (build P), texels near white against the part's own tone (see NEAR_WHITE_MIN)."""
     a = _rgb(img).astype(np.int16)
     fp = np.ones(a.shape[:2], bool) if footprint is None else np.asarray(footprint, bool)
     n = int(fp.sum())
@@ -186,16 +197,45 @@ def unpainted(img, footprint=None, fills=FILL_COLOURS, tol: int = FILL_TOLERANCE
     for c in fills:
         hit |= np.abs(a - np.asarray(c, np.int16)).max(axis=2) <= tol
     hit &= fp
-    share = float(hit.sum()) / max(n, 1)
-    out = {"name": name, "footprint_texels": n, "unpainted_texels": int(hit.sum()), "share": round(share, 4),
-           "limit": limit, "fills": [list(c) for c in fills], "fails": []}
+    exact = int(hit.sum())
+    near = np.zeros(a.shape[:2], bool)
+    tone_note, tone_lab = "", None
+    if near_white and n:
+        mn, mx = a.min(axis=2), a.max(axis=2)
+        cand = fp & ~hit & (mn >= NEAR_WHITE_MIN) & (mx - mn <= NEAR_WHITE_SPREAD)
+        own = fp & ~hit & ~cand
+        if own.sum() >= max(50, 0.02 * n):
+            lab = srgb_to_lab(a.astype(np.uint8))
+            tone_lab = np.median(lab[own], axis=0)
+            chroma = float(np.hypot(tone_lab[1], tone_lab[2]))
+            if tone_lab[0] > TONE_MAX_L or chroma < TONE_MIN_CHROMA:
+                tone_note = (f"the part's own tone is pale and colourless (L {tone_lab[0]:.0f}, chroma {chroma:.0f}): "
+                             "near white is not judged on it")
+            else:
+                near = cand & (lab[..., 0] >= tone_lab[0] + NEAR_WHITE_OVER)
+        elif cand.any():
+            # nearly nothing of the part has a tone of its own: all of it is fill or near white
+            near = cand
+            tone_note = "almost none of the part has a colour of its own"
+    both = hit | near
+    share = float(both.sum()) / max(n, 1)
+    out = {"name": name, "footprint_texels": n, "unpainted_texels": int(both.sum()), "share": round(share, 4),
+           "exact_share": round(exact / max(n, 1), 4), "near_white_share": round(float(near.sum()) / max(n, 1), 4),
+           "own_tone_lab": None if tone_lab is None else [round(float(v), 1) for v in tone_lab],
+           "limit": limit, "fills": [list(c) for c in fills], "fails": [], "says": [tone_note] if tone_note else []}
     if n and share > limit:
-        ys, xs = np.nonzero(hit)
+        ys, xs = np.nonzero(both)
         h, w = a.shape[:2]
         out["box_share"] = [round(xs.min() / w, 3), round(ys.min() / h, 3), round((xs.max() + 1) / w, 3), round((ys.max() + 1) / h, 3)]
-        out["fails"].append(f"{name or 'part'}: unpainted texels: {share:.1%} of its footprint carries the bake's fill "
-                            f"colour (over {limit:.1%})")
-    LOG.info("unpainted %s: %d of %d texels (%.4f)", name, out["unpainted_texels"], n, share)
+        if near.sum() > hit.sum():
+            out["fails"].append(f"{name or 'part'}: unpainted texels: {share:.1%} of its footprint is near white against "
+                                f"the part's own tone ({out['near_white_share']:.1%}) or the bake's fill colour "
+                                f"({out['exact_share']:.1%}) (over {limit:.1%})")
+        else:
+            out["fails"].append(f"{name or 'part'}: unpainted texels: {share:.1%} of its footprint carries the bake's fill "
+                                f"colour (over {limit:.1%})" + (f", {out['near_white_share']:.1%} of it near white"
+                                                                 if near.any() else ""))
+    LOG.info("unpainted %s: %d exact and %d near white of %d texels (%.4f)", name, exact, int(near.sum()), n, share)
     return out
 
 
@@ -375,7 +415,7 @@ def footprint_and_scale(geo: dict, size: tuple, metres_per_unit: float = 1.0, in
 
 def part_report(glb, mesh: str | None = None, material: str | None = None, metres_per_unit: float = 1.0,
                 exclude=None, step_de: float = STEP_DE, min_mm: float = EDGE_MM, fills=FILL_COLOURS,
-                unpainted_limit: float = UNPAINTED_SHARE, out_dir=None) -> dict:
+                unpainted_limit: float = UNPAINTED_SHARE, out_dir=None, near_white: bool = True) -> dict:
     """R0.6 on one part of a .glb: its hard colour edges over 20 mm and its unpainted texels, failing by name.
     exclude: a boolean picture the sheet's size (or a callable (footprint, mm) -> picture) of places not judged.
     out_dir: when given, writes <part>_edges.png (the sheet with the failing chains' boxes) and the report as json."""
@@ -391,7 +431,7 @@ def part_report(glb, mesh: str | None = None, material: str | None = None, metre
     fp, mm = footprint_and_scale(geo, sheet.size, metres_per_unit)
     ex = exclude(fp, mm) if callable(exclude) else exclude
     he = hard_edges(sheet, np.nan_to_num(mm, nan=0.0), mask=fp, exclude=ex, step_de=step_de, min_mm=min_mm, name=label)
-    up = unpainted(sheet, fp, fills=fills, limit=unpainted_limit, name=label)
+    up = unpainted(sheet, fp, fills=fills, limit=unpainted_limit, name=label, near_white=near_white)
     rep = {"part": label, "glb": str(glb), "sheet_size": list(sheet.size), "measured_at_scale": round(s, 4),
            "metres_per_unit": metres_per_unit, "texel_mm_median": round(float(np.nanmedian(mm)), 4) if fp.any() else None,
            "footprint_texels": int(fp.sum()), "hard_edges": he, "unpainted": up, "fails": he["fails"] + up["fails"],

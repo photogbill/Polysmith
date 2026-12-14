@@ -77,6 +77,7 @@ func _run() -> void:
 		_finish(0)
 		return
 	look.light(inp.get("preset", "kit"), upm)
+	look.hold_hair_still = bool(inp.get("hold_hair_still", false))
 	var d: Dictionary = look.load_dressed(String(inp.get("glb", "")), vp)
 	if d.is_empty():
 		result["errors"].append("the kit could not load " + String(inp.get("glb", "")))

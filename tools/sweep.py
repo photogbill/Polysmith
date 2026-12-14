@@ -40,7 +40,16 @@ GENERIC = {"polysmith", "local", "work", "logs", "models", "output", "input", "c
            "out", "lock", "card", "main", "default", "studio", "rigging", "rig", "art", "data", "backup", "game", "games",
            "assets", "templates", "stages", "with", "from", "subject", "chair", "the", "and", "applications", "forge",
            "rpg_forge", "engine", "pixal3d", "trellis2", "console", "win64", "foundation", "stable", "steam", "steamapps",
-           "common", "uploads", "downloads", "outputs", "inputs", "characters", "props", "things", "people", "tries"}
+           "common", "uploads", "downloads", "outputs", "inputs", "characters", "props", "things", "people", "tries",
+           "stool", "folding"}       # ordinary nouns a test thing's file name happens to hold (as "chair" is): the
+#                                      Connect page's own test picture is a stool, and a warp is "never folding"
+
+# Findings that are there on purpose, each with its reason (build P, P0.9). A file's finding is let through only when
+# both the file and the words of the finding match; anything else in that file is still found.
+ALLOWED_ON_PURPOSE = [
+    ("tests/test_phase0.py", "an attribution or session line",
+     "the commit check's own fixture: a message with an attribution line, which the check must refuse"),
+]
 
 
 def tracked() -> list[Path]:
@@ -132,16 +141,23 @@ def main(argv: list[str]) -> int:
         for i, line in enumerate(lines, 1):
             for what in check_text(line, words):
                 rows.append((rel, i, what))
-    seen, out = set(), []
+    seen, out, let = set(), [], []
     for r in rows:
         if r not in seen:
             seen.add(r)
+            why = next((a[2] for a in ALLOWED_ON_PURPOSE if r[0] == a[0] and a[1] in r[2]), "")
+            if why:
+                let.append(f"{r[0]}:{r[1]}: {r[2]} (there on purpose: {why})")
+                continue
             out.append(f"{r[0]}:{r[1]}: {r[2]}")
+    rows = [r for r in rows if not any(r[0] == a[0] and a[1] in r[2] for a in ALLOWED_ON_PURPOSE)]
     text = "\n".join(out) or "Clean: no names and no private paths in any file git would push."
     rep = argv[argv.index("--report") + 1] if "--report" in argv else ""
     if rep:
         Path(rep).write_text(text + "\n", encoding="utf-8")
     print(text)
+    for line in let:
+        print("allowed: " + line)
     print(f"\n{len(out)} finding(s) in {len({r[0] for r in rows})} file(s); {len(words)} distinctive word(s) taken from "
           f"local\\*.json (not printed; {len(common)} more left out as ordinary words found in over {COMMON_IN} files).")
     return 1 if out else 0

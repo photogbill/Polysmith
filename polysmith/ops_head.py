@@ -26,7 +26,7 @@ import shutil
 from datetime import datetime
 from pathlib import Path
 
-from . import paths, store
+from . import log, paths, store
 from .ops import AXES, done, op, _asset, _rel
 
 PICTURE_TYPES = (".png", ".jpg", ".jpeg", ".webp")
@@ -436,9 +436,21 @@ def _head_bake(inp, who, ctx):
         pcam = hb.portrait_camera(P[np.clip(vid, 0, None)], p2, use, int(max(pic.shape[:2])))
         # build R, R1.5: the portrait pinned to the head (its landmarks moved onto where the head's own land in the
         # camera): a camera alone left the lips' colour 17 px off on the first subject, a torn edge under the lower lip
-        pcam["pin"] = hb.pin_points(P[np.clip(vid, 0, None)], p2, use & ~np.isin(np.arange(len(vid)), lmk.FACE_OVAL), pcam)
+        # build P, P1.4: the lips' inner line is pinned too, onto the line seen between the head's shut lips (not onto
+        # the template's own inner-lip points, which lie inside the mouth). Unpinned, the portrait's lip line was
+        # painted 2 to 3 mm down the lower lip: a second mouth line, and a face finder read the still 12% long from
+        # nose to lip on a head whose shape was within 2%
+        P_pin = P[np.clip(vid, 0, None)].copy()
+        use_pin = use & ~np.isin(np.arange(len(vid)), lmk.FACE_OVAL)
+        seen = lmk.lips_seen_line(t, P, vid)
+        for k_, pt_ in seen.items():
+            P_pin[k_] = pt_
+            use_pin[k_] = True
+        pcam["pin"] = hb.pin_points(P_pin, p2, use_pin, pcam)
+        pcam["pin"]["lips_inner_pinned"] = len(seen)
         sp = dl.skin_mask(pic, p2, parts=True)
-        pskin = {"oval": sp["oval"], "skin": sp["skin"], "eyes": hb.eye_openings(p2, pic.shape[:2])}
+        pskin = {"oval": sp["oval"], "skin": sp["skin"], "eyes": hb.eye_openings(p2, pic.shape[:2]),
+                 "features": hb.feature_mask(p2, pic.shape[:2]), "hair_like": hb.hair_like(pic)}
     masks = hf.template_masks({"P": P}, P[np.clip(vid, 0, None)], vid)
     masks["ears"] = hf.template_masks(t, t["P"][np.clip(vid, 0, None)], vid)["ears"]     # build F, A2 (as head.fit)
     keep = (masks["lids"] | masks["inner_lips"] | masks["ears"]).astype(np.float64)
@@ -691,7 +703,9 @@ def _head_mouth(inp, who, ctx):
 @op("head.shapes", "change", "H8: the template's expression shapes carried onto the wrapped head (each vertex's movement "
     "turned and scaled by its own neighbourhood), also on the lower teeth and tongue; named with the 52 ARKit names and 15 "
     "visemes (tongueOut and the visemes made by rule, and said so). Each is checked: a blink closes, the jaw opens the "
-    "lips, no eyeball shows through a lid, the teeth do not cross the lips. A new stage; a checkpoint first.",
+    "lips, no eyeball shows through a lid, the teeth do not cross the lips. The teeth's rows are placed by the lips' line "
+    "(hidden above the upper lip's edge at rest; in jawOpen each lip put back off its row and the upper row brought down by "
+    "what is still lacking) so an open mouth shows a row. A new stage; a checkpoint first.",
     {"asset": "required"}, long=True)
 def _head_shapes(inp, who, ctx):
     import numpy as np
@@ -734,6 +748,16 @@ def _head_shapes(inp, who, ctx):
             lids_match["after"] = em.measure_state(t, P, iris_share)
         lids_rest = {"first": lids_rest, "per_eye_from_the_portrait": {k: v for k, v in lids_match.items() if k != "after"},
                      "range_guard": lids_range, "openings_matched": matched}
+        # build P, P1/P7: the teeth's rows placed by the lips' line, and the lips put back off the rows in jawOpen (the
+        # visemes are mixes of jawOpen and are made after it)
+        rows = {"done": False}
+        try:
+            from .head import gate_head as gh
+            mm_unit = 63.0 / max(float(gh.points(t, P, np.asarray(vid))["eye_span_m"]), 1e-9)
+            P, ark, rows = hs.rows_by_lips(t, P, ark, vid, mm_unit)
+        except Exception as e:  # noqa: BLE001 - the shapes are still made; the row's failure is said and the gate judges it
+            rows = {"done": False, "why": f"{type(e).__name__}: {e}"}
+            log.get("polysmith.ops_head").exception("rows_by_lips failed")
         state["P"] = P
         vis = hs.visemes(ark)
         allsh = {**ark, **vis}
@@ -747,7 +771,7 @@ def _head_shapes(inp, who, ctx):
         missing = [k for k in tm.ARKIT if k not in allsh]
         res = {"shapes": len(allsh), "arkit_present": 52 - len(missing), "arkit_missing": missing, "blink_reach": reach,
                "visemes": len(vis), "made_by_rule": rule + ["the 15 visemes (mixes of the ARKit shapes)"], "checks": chk,
-               "lids_at_rest": lids_rest}
+               "lids_at_rest": lids_rest, "teeth_rows": rows}
         _finish_state_stage(rec, st, d, ctx, t, state, res, include_shapes=True)
         pics = _shape_pictures(t, P, allsh, d)
     except Exception:

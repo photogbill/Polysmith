@@ -117,13 +117,15 @@ def _look_judge(inp, who, ctx):
 @op("look.card", "change", "Build R, R0.2/R0.3: the grey card (18% grey) and a skin patch drawn under each light preset of "
     "the shared scene (the kit's polysmith_look_presets.json) in the gate's project; each card must read middle grey "
     "(118 of 255) within 5 levels, or that preset's light is wrong.",
-    {"presets": "optional: [names] (default every preset in the file)"}, long=True)
+    {"presets": "optional: [names] (default every preset in the file), or a preset as a dictionary (a game's own, "
+                "or an old one to judge)"}, long=True)
 def _look_card(inp, who, ctx):
     from .look import picture
     out = _folder("card")
     log = _Log(out, ctx.get("say"))
     P = json.loads((KIT / "polysmith_look_presets.json").read_text(encoding="utf-8"))["presets"]
-    names = [str(n) for n in (inp.get("presets") or [k for k, v in P.items() if not v.get("no_card")])]
+    names = [n if isinstance(n, dict) else str(n) for n in (inp.get("presets") or
+                                                              [k for k, v in P.items() if not v.get("no_card")])]
     log(f"look.card: presets {names}, folder {out}")
     engine_inp = {"out": out.resolve().as_posix(), "kit": KIT.resolve().as_posix(), "mode": "card", "presets": names}
     (out / "input.json").write_text(json.dumps(engine_inp, indent=1), encoding="utf-8")
@@ -134,9 +136,10 @@ def _look_card(inp, who, ctx):
     log(f"the engine: exit {code}; {len(res.get('cards', []))} cards; errors {res.get('errors')}")
     rows, fails = [], []
     for c in res.get("cards", []):
-        r = picture.card(Path(c["file"]), c["card_box"], c["patch_box"])
+        r = picture.card(Path(c["file"]), c["card_box"], c["patch_box"], key_patch_box=c.get("key_patch_box"))
         rows.append({"preset": c["preset"], **{k: r.get(k) for k in ("card_level", "card_off", "card_rgb",
-                                                                       "skin_patch_rgb")}, "fails": r["fails"]})
+                                                                       "skin_patch_rgb", "key_patch_rgb",
+                                                                       "key_patch_clipped_share")}, "fails": r["fails"]})
         fails += [f"{c['preset']}: {f}" for f in r["fails"]]
         log(f"{c['preset']}: card {r.get('card_level')} ({r.get('card_off'):+}), patch {r.get('skin_patch_rgb')}")
     (out / "judged.json").write_text(json.dumps({"rows": rows, "fails": fails, "exit": code}, indent=1), encoding="utf-8")
@@ -182,7 +185,7 @@ def _look_parity(inp, who, ctx):
     # 1. the gate's project, through the shared scene
     g_out = paths.ensure(out / "gate")
     gi = {"out": g_out.resolve().as_posix(), "kit": KIT.resolve().as_posix(), "mode": "head", "preset": preset,
-          "glb": glb.resolve().as_posix(), "units_per_metre": upm}
+          "glb": glb.resolve().as_posix(), "units_per_metre": upm, "hold_hair_still": True}
     (g_out / "input.json").write_text(json.dumps(gi, indent=1), encoding="utf-8")
     t0 = time.time()
     c1 = _godot([exe, "--path", str(GATE_DIR), "--rendering-method", "forward_plus", "--windowed", "--resolution",
@@ -195,7 +198,7 @@ def _look_parity(inp, who, ctx):
     t0 = time.time()
     c2 = _godot([exe, "--path", str(proj), "--rendering-method", "forward_plus", "--windowed", "--resolution", "320x180",
                  "--script", "res://kit_test.gd", "--", "--glb", str(glb), "--out", str(k_out), "--preset", preset,
-                 "--units_per_metre", str(upm)], proj, k_out / "godot.log", 20)
+                 "--units_per_metre", str(upm), "--still_hair", "1"], proj, k_out / "godot.log", 20)
     log(f"the kit's project: exit {c2} in {time.time() - t0:.1f} s")
     fails, said, cmp_ = [], [], {}
     gf, kf = g_out / "look_front.png", k_out / "kit_front.png"
@@ -218,7 +221,8 @@ def _look_parity(inp, who, ctx):
         if res.get("errors"):
             fails.append(f"parity: the {side} project's errors: {'; '.join(res['errors'])}")
         if res.get("card"):
-            c = picture.card(Path(res["card"]["file"]), res["card"]["card_box"], res["card"]["patch_box"])
+            c = picture.card(Path(res["card"]["file"]), res["card"]["card_box"], res["card"]["patch_box"],
+                             key_patch_box=res["card"].get("key_patch_box"))
             cmp_[f"card_{side}"] = {k: c.get(k) for k in ("card_level", "card_off", "skin_patch_rgb")}
             fails += [f"{side}: {f}" for f in c["fails"]]
             log(f"{side} card: {c.get('card_level')} ({c.get('card_off')})")
@@ -232,11 +236,12 @@ def _look_parity(inp, who, ctx):
         if (hp / "front.png").is_file() and kf.is_file():
             cmp_["head_set"] = compare_stills(hp / "front.png", kf)
             said.append(f"the Head set's front still against the kit's: mean {cmp_['head_set']['mean_de']}, 95th "
-                        f"{cmp_['head_set']['p95_de']}, outline overlap {cmp_['head_set']['outline_overlap']} (its "
-                        "framing is its own until the head lane moves it onto the shared scene)")
+                        f"{cmp_['head_set']['p95_de']}, outline overlap {cmp_['head_set']['outline_overlap']} (give "
+                        "the head's own .glb as glb: the set and the kit must be drawing the same file)")
             if cmp_["head_set"]["mean_de"] > PARITY_DE:
                 fails.append(f"parity: the Head set draws a different picture from the kit (mean "
-                             f"{cmp_['head_set']['mean_de']} in CIE76): the head lane's set is not on the shared scene")
+                             f"{cmp_['head_set']['mean_de']} in CIE76): not the same file, or the set has left the "
+                             "shared scene")
             log(said[-1])
     judged = {"glb": str(glb), "preset": preset, "units_per_metre": upm, "compare": cmp_, "fails": fails, "said": said,
               "exits": {"gate": c1, "kit": c2}, "by": who, "at": store.now()}
@@ -246,6 +251,72 @@ def _look_parity(inp, who, ctx):
     stills = [_rel(p) for p in (gf, kf, g_out / "card.png") if p.is_file()]
     return done({"folder": _rel(out), "compare": cmp_, "fails": fails, "said": said, "stills": stills,
                  "exits": judged["exits"]}, "look at the two front stills side by side")
+
+
+@op("look.teeth", "read", "Build P, P0.5: the teeth's row measured in the file against the lips' line, on a head's "
+    "own points (no still): with the jaw open, on the open vowels and with the upper lip raised, how much of the "
+    "mouth's opening (as a front view sees it: the gap in the lips' skin) shows upper teeth, how far they hang under "
+    "the upper lip's edge, and whether any tooth stands in front of the lips. Fails by name: no teeth in an open "
+    "mouth, teeth showing as points and not a row, teeth through the lips.",
+    {"asset": "required: a head asset", "stage": "optional: the stage's name (default the newest with a head state)"})
+def _look_teeth(inp, who, ctx):
+    from .head import landmarks as lmk, template as tm
+    from .look import teeth
+    rec = store.load(str(inp["asset"]))
+    h = rec.get("head") or {}
+    if not h.get("template"):
+        raise store.StoreError(f"{rec['id']} is not a head asset")
+    st = next((s for s in reversed(store.live_stages(rec))
+               if (not inp.get("stage") or store.stage_dir(rec, s).name == str(inp["stage"]))
+               and (store.stage_dir(rec, s) / "head.npz").is_file()), None)
+    if st is None:
+        raise store.StoreError(f"{rec['id']} has no such stage with a head state (head.npz)")
+    d = store.stage_dir(rec, st)
+    z = np.load(d / "head.npz")
+    t = tm.load(h["template"])
+    parts = t["parts"]
+    if "teeth_upper" not in parts or "teeth_lower" not in parts:
+        raise store.StoreError(f"the template {h['template']} does not say which teeth are upper and lower")
+    vid = np.asarray(lmk.template_points(t, None, ctx.get("say"))["vertex"], np.int64)
+    P = np.asarray(z["P"], float)
+    eye = float(np.linalg.norm(P[parts["eyeball_L"]].mean(0) - P[parts["eyeball_R"]].mean(0)))
+    shapes = {k[7:]: z[k] for k in z.files if k.startswith("shape__")}
+    r = teeth.judge(P, shapes, np.asarray(parts["teeth_upper"]), np.asarray(parts["teeth_lower"]),
+                    vid[lmk.LIPS_INNER], 63.0 / eye, lips=np.asarray(parts["face"]))
+    return done({"asset": rec["id"], "stage": d.name, "template": h["template"], **r},
+                "seat the upper row by the lips' edge where it fails (head.mouth), then measure again")
+
+
+@op("pictures.compress", "change", "Build P, P0.10: every picture of a model compressed for the graphics card by the "
+    "game engine's own encoder (BC7 for colour, BC5 for a normal map, BC4 for a mask, each with its mips), written "
+    "beside the file in <name>_pictures\\ with pictures.json; the kit loads them in place of the plain pictures. "
+    "Nothing in the asset's record changes; a folder already made for this very file is kept.",
+    {"asset": "optional: an asset (with stage)", "stage": "optional: the stage's name (default the current one)",
+     "glb": "optional: a .glb by its path instead of an asset",
+     "again": "optional: true makes them again (the folder already there is moved aside, not deleted)"}, long=True)
+def _pictures_compress(inp, who, ctx):
+    from .export_kits import pictures
+    if inp.get("glb"):
+        glb = Path(str(inp["glb"]))
+        glb = glb if glb.is_absolute() else paths.root() / glb
+    else:
+        rec = store.load(str(inp.get("asset") or ""))
+        st = next((s for s in reversed(store.live_stages(rec))
+                   if (not inp.get("stage") or store.stage_dir(rec, s).name == str(inp["stage"]))
+                   and (store.stage_dir(rec, s) / "model.glb").is_file()), None)
+        if st is None:
+            raise store.StoreError(f"{rec['id']} has no such stage with a model")
+        glb = store.stage_dir(rec, st) / "model.glb"
+    if not glb.is_file():
+        raise store.StoreError(f"no file {glb}")
+    r = pictures.compress(glb, ctx.get("say"), again=bool(inp.get("again")))
+    r["folder"] = _rel(Path(r["folder"]))
+    formats: dict = {}
+    for p in (r.get("pictures") or {}).values():
+        formats[p["format"]] = formats.get(p["format"], 0) + 1
+    return done({**{k: r[k] for k in ("folder", "encoder", "gpu_mb", "file_mb", "seconds", "fails", "kept") if k in r},
+                 "pictures": len(r.get("pictures") or {}), "formats": formats,
+                 "each": "pictures.json in the folder"}, "skin.weigh weighs them from these files")
 
 
 def _finish_test_module():

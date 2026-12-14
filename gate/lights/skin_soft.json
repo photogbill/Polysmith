@@ -1,15 +1,69 @@
 {
- "_about": "The Skin set's light: a softer key than neutral_studio, so lit skin stays out of white and its texture can be judged (under neutral_studio the lit cheek clipped to white, with the head's old colour and its new one alike). AgX tone mapping, which rolls highlights off.",
  "name": "skin_soft",
- "background": [0.30, 0.31, 0.33],
- "ambient": {"color": [1.0, 1.0, 1.0], "energy": 0.3},
- "exposure": 1.0,
+ "_about": "The Skin set's light: a softer key, so lit skin stays out of white and its texture can be judged. This file is the same light as the preset of this name in the kit's own file (polysmith/export_kits/godot/polysmith_look_presets.json), for the sets that still read presets from gate/lights: a test holds the two together. The light as it was first built (exposure 1.0: an 18% grey card read 190 under it and skin facing its key clipped to white) is kept in _moved.",
+ "background": [
+  0.3,
+  0.31,
+  0.33
+ ],
+ "ambient": {
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "energy": 0.3
+ },
  "tonemap": "agx",
  "contrast": 1.2,
- "floor": {"color": [0.42, 0.42, 0.43]},
+ "exposure": 0.71,
+ "card_level": 119.7,
+ "card_measured": "2026-12-12 (look.card)",
+ "shadow_max_distance_m": 2.0,
  "lights": [
-  {"name": "key", "azimuth_deg": 40, "elevation_deg": 35, "energy": 1.5, "color": [1.0, 0.97, 0.92], "shadow": true},
-  {"name": "fill", "azimuth_deg": -55, "elevation_deg": 15, "energy": 0.6, "color": [0.88, 0.92, 1.0], "shadow": false},
-  {"name": "rim", "azimuth_deg": 180, "elevation_deg": 35, "energy": 0.7, "color": [1.0, 1.0, 1.0], "shadow": false}
- ]
+  {
+   "name": "key",
+   "azimuth_deg": 40,
+   "elevation_deg": 35,
+   "energy": 1.5,
+   "color": [
+    1.0,
+    0.97,
+    0.92
+   ],
+   "shadow": true,
+   "shadow_blur": 0.5
+  },
+  {
+   "name": "fill",
+   "azimuth_deg": -55,
+   "elevation_deg": 15,
+   "energy": 0.6,
+   "color": [
+    0.88,
+    0.92,
+    1.0
+   ],
+   "shadow": false
+  },
+  {
+   "name": "rim",
+   "azimuth_deg": 180,
+   "elevation_deg": 35,
+   "energy": 0.7,
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "shadow": false
+  }
+ ],
+ "floor": {
+  "color": [
+   0.42,
+   0.42,
+   0.43
+  ]
+ }
 }

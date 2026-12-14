@@ -155,7 +155,9 @@ def steps() -> list[dict]:
     add("doctor", "tests", "the doctor (reads only)", [PY, "-m", "polysmith", "doctor"], no_env, 10)
     tests = sorted((ROOT / "tests").glob("test_phase*.py")) + sorted((ROOT / "tests").glob("test_buildf_*.py")) \
         + sorted((ROOT / "tests").glob("test_look_*.py")) + sorted((ROOT / "tests").glob("test_finish_*.py")) \
-        + sorted((ROOT / "tests").glob("test_worker_*.py"))   # build R
+        + sorted((ROOT / "tests").glob("test_worker_*.py")) \
+        + sorted((ROOT / "tests").glob("test_buildr_*.py")) + sorted((ROOT / "tests").glob("test_buildp_*.py"))
+    # build R's own test files (test_buildr_*) were never in this list, so the finish test did not run them: build P
     for t in tests:
         add("quick_" + t.stem.replace("test_", ""), "tests", f"quick tests, {t.name}", [PY, t.relative_to(ROOT)],
             no_env, 30)
@@ -345,9 +347,10 @@ def page(summary: dict, folder: Path, out: Path | None = None) -> Path:
         for s in shs:
             cls = "fail" if s["failing"] or "fail(s)" in s["verdict"] else "passed"
             h.append(f"<p class={cls}><b>{e(s['verdict'][:400])}</b></p>")
-            if s.get("file"):
-                h.append(f"<p><a href='{_rel(Path(s['file']))}'><img loading=lazy style='max-width:100%' "
-                         f"src='{_rel(Path(s['file']))}'></a></p>")
+            for one in (s.get("by_asset") or [s]):        # P0.7: several assets in a lane, a sheet for each, named
+                if one.get("file"):
+                    h.append(f"<p>{e(', '.join(one.get('shows') or []))}<br><a href='{_rel(Path(one['file']))}'>"
+                             f"<img loading=lazy style='max-width:100%' src='{_rel(Path(one['file']))}'></a></p>")
     except Exception as ex:  # noqa: BLE001 - the page stands without its sheets, and says so
         h.append(f"<p class=fail>The contact sheets could not be made: {e(type(ex).__name__)}: {e(str(ex))}</p>")
     h.append("<h2>Look at first</h2><ol>")

@@ -215,3 +215,51 @@ Polysmith can now:
 - rebuild a template's made mouth bag and eye cups on the fitted head, and keep its eyeballs behind the skin
 
 
+## 2026-12-13
+
+Polysmith can now:
+- list the window's operations to an assistant and the command line too, send a person's own brought workflow when one is in use for making a model, and judge a brought workflow's licence by what its owner said of it
+- stamp every record by one clock, this computer's local time, whichever shell writes it
+- name every review sheet from the asset and run it drew, with a sheet for each asset where a lane has several
+- draw the light through thin skin (an ear, a nostril, a lid) in the engine kit's own skin shader, from a thickness picture, the light's direction and the skull standing in the light's way, with no bands or lines from the shadow map, at whatever scale the file is in
+- cast hair strips' shadows in the engine kit through a hard cut-out twin with the gate's own light blur, so a game sees the shadows the gate judged, and hang hair on a rig that names its head bone its own way
+- draw the Head set through the same scene, lights and shaders as the engine kit, so its front still and the kit's are one picture, with the grey card and a still with no light
+- measure a face's outline and proportions on a still with no light, where the lamp cannot move them
+- judge a collar by its bulge and its thickness along the line from the neck to its rim, beside its rim
+- count near white on skin as unpainted, not only a bake's exact fill colour
+- tell a light preset that clips skin facing its key from skin that is itself white, and draw every older set under presets whose grey card reads middle grey
+- measure the teeth's row in a head's own file against the lips' edge: no teeth in an open mouth, teeth as points and not a row, teeth through the lips, each by name
+- write every picture of a head or a delivered person compressed for the graphics card beside the plain ones (BC7, BC5, BC4 with their mips, by the game engine's own encoder), load them in the engine kit in their place, and weigh a person from those real files
+- deliver a person from its newest stage that is not itself a delivery
+- sweep its own files clean of names and paths, with what is there on purpose said in the sweep's own list
+- run build R's and this build's own test files in the finish test and in the full test run
+- place a head's rows of teeth by the lips' line, so an open mouth shows a row above and below and a shut mouth shows none
+- judge a shut mouth for teeth standing in the slit between the lips
+- shut the lips on the P viseme without driving them through each other
+- draw the Head set's unlit still from the portrait's own camera distance, so a face's proportions are compared like for like
+- carry a body's shoulders on from its own surface up to a joined head's neck, with a hem lying on the body
+- fit a head to a portrait holding the camera level with the head, so a nod is not mistaken for a long face
+- pin a portrait's lip line onto the line seen between the head's shut lips when it is baked
+- judge a collar's line from the neck's own middle, in narrow slices, leaving its hem on the body out of the line
+- leave a collar's rim and the body's cut where they are when they lie far apart, bringing only the near rim to the body
+- lay the body's own hair left behind the collar as the back's own surface: its open top edge set on the collar's rim, its points laid on a smooth surface through the body round it, its faces turned outward, and the laid faces drawn without a relief map read at one point
+- close a collar whose rim lies on the body by pressing the band of the body under it flat beneath its hem and stitching the two edges, even where the body's cut is pinched at a point
+- dress a collar in the clothing that goes round it, not in whatever panel or emblem its column lands on, and draw it without the clothing's relief map
+- make again the shading normals of every point the mend or the yoke moves
+- see a joined body that Blender renamed (Body.001) when measuring and flattening the yoke, and flatten the yoke after the mend has laid the hair and the collar
+- draw each Body and Hands set still a second time without light, and judge black only where the surface's own colour is not black, so a figure in black clothes is not a black still
+- draw the shoulders and the collar from behind in the Body set
+- tone and fill the hands from the same tone skin.body gave the body, and read picture coordinates of exactly 1 as the sheet's far edge, so a hand's footprint is the hand
+- carry the template's own nose base, sized and placed by the skin round it, when a head is fitted to its portrait, so the nostrils are no longer open rings seen from the front
+- leave the hair framing a portrait's face (cool or very dark, outside the brows, eyes, nose and lips) out of what is baked onto a head
+- draw normals and weights shadings in Blender 5 as well as earlier versions
+- tone a hand onto a skin's colour without turning its pale texels blue-white or past white
+- give a hair mark carried from an earlier hair asset again on the new split, even where the two splits' folders share a name
+- make a body's close-up level finer where its faces turn sharply, up to its tier's budget, each new point on the curve its ends' normals describe, the old points, the hands and the collar unmoved and no seam opened
+- optionally smooth small sharp lumps on a body (a cone, a shard) where they are, leaving long creases
+- draw a joined collar in to the straight line from the neck to its rim, so it no longer domes into a shelf round the neck
+- move a body's skin onto the head's tone by scaling its pigments, so a hand made paler keeps its light texels from going white
+- judge a palm's near white only where the hand's own colour is near white too, so a pale hand's sheen under the key light is not an unpainted patch
+- take a pale skin's texels as skin when a body is toned to its head: blood to melanin is compared by factor only where the ratio is large enough to carry one, outright under it
+
+

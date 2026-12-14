@@ -149,3 +149,46 @@ The mends:
   body's start picture on the picture.edit ability (one job through the card lock). The body is then made from it
   (`generate.model`, the rig and the motions) and taken in with `body.new`; such a body keeps its own shoulders and the
   head joins at its collar.
+
+## Build P, the pass after P0: the collar, the back under it, the hands
+
+- **The back under the collar** (`body.mend`, its hair step). Where the body's hair was the only surface behind the
+  shoulders, its open top edge (cut by the join) is set on the collar's rim, the hair is relaxed as a membrane, and its
+  free points are laid on a smooth surface through the body round it (by angle round a vertical axis and height, a
+  thin-plate fit to the body within 10 cm of the hair and to the rim). Its faces are turned outward and wear a copy of
+  the clothing's material named `*_laid` without the relief map (each face reads its picture at one point). Before,
+  the edge drew in toward the neck, the back sank into a hollow and the collar's rim hung 85 mm over it.
+- **The collar on the body.** A rim that lies on the body is not moved; the band of the body above it and under the
+  collar is pressed twenty times thinner beneath the hem, and the body's cut is stitched to the rim (walked round once
+  even where it is pinched at a point). Left above the rim, that band showed through the collar in the engine.
+- **The collar's dress.** The collar takes its picture from the clothing that goes round it (the most common colour,
+  by area, within 8 cm of the rim, and faces within 20 in CIELAB of it), and its material copy drops the relief map:
+  read at one point per face, it drew the collar as a chequer of light and dark.
+- **Normals.** The mend makes the collar's shading normals again; `body.yoke` the normals of every point it moves.
+- **The yoke** is measured and flattened on a joined body Blender renamed (`Body.001`), and runs after the mend.
+- **The hands.** `hands.paint` takes, unless told otherwise, the tone `skin.body` took (its own stage's record), and a
+  picture coordinate of exactly 1 is the sheet's far edge (wrapped to 0, ten faces were drawn across the whole sheet
+  and the hands were filled and toned from a footprint that was mostly not the hands).
+
+### Build P, later the same night: the close-up level, the collar's line, the hands' tone
+
+- **`body.surface` refines the close-up level** (`polysmith/body/refine.py`). When the shape is coarse (C1), the route
+  `auto` (or `refine`) splits the faces either side of every edge where the surface turns past 12 degrees, the
+  sharpest and largest first, up to the tier's budget (60,000 at principal). Each new point lies on the cubic curve its
+  two ends' shading normals describe, let down to the straight edge where those normals part by more than 45 degrees
+  (a crease, a flap's edge, a material's border: lifted there, a belt's edge grew teeth). The old points never move;
+  an edge on a seam or a material border is split on both sides at one place; new points take their ends' normals,
+  weights (the four heaviest) and picture coordinates on their own side. The hands and the collar are held. On the
+  first subject (34,000 faces, its own mesh, not a decimated one): the shape's facets 48% to 43%, its stills as
+  before. Splitting the sharp edges alone along their length cannot round a tube; splitting the faces either side can.
+- **`soften: true`** smooths small sharp lumps first (a point standing off its neighbours' middle by more than 0.15 of
+  its edges, three rings round it, no point more than 20 mm; small lumps laid onto a quadric fitted round them; a long
+  line of sharp edges is a crease and stays). Off by default: it took the facets to 28% but pushed the body out
+  through a panel worn over it.
+- **The collar's line.** After the harmonic relax, `body.mend` draws the collar's free points in toward the neck's axis
+  to the straight line from its top ring down to its rim at their own angle (at most 40 mm). A collar laid between a
+  rim on the shoulders and a top at the neck had domed out between them (13 mm median outside the line, 17 at worst);
+  now 4 and 6 mm.
+- **The hands' tone.** `skin.body` scales melanin and blood by the ratio of the medians instead of shifting them by
+  their difference: a light texel shifted by the whole difference went past the knee toward white (13% and 9% of the
+  hands' picture near white; now none).

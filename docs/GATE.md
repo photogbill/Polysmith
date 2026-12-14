@@ -169,7 +169,7 @@ result["card"] = await look.card_still(f["target"], f["span"], [model], out_dir)
 The Skin, Person and Performance sets draw through it (build R, R0). The Thing set keeps its own scene (objects, not
 people). **What each lane changes to move its set** (the lane's own session does it; nothing retired is deleted):
 
-- *Head* (`gate\gate_head.gd`, `polysmith\head\gate_head.py`): give `gate_head.gd` the `_environment(L)` that
+- *Head*: **moved in build P (below).** What it took, kept as the example for the other two: give `gate_head.gd` the `_environment(L)` that
   `gate_skin.gd` now has (it builds `look` once and calls `look.light(L, inp["head_scale_to_file"])`, then refills
   `lights` and `env_node` from it); after `_load` of the head, `look.dress(head, inp["head"], vp)` (this retires the set's
   own materials: the kit's skin, iris and cornea shaders draw it); frame the front still with `look.face_frame(head)`
@@ -187,3 +187,87 @@ people). **What each lane changes to move its set** (the lane's own session does
   under the hair dressed by `look.dress` (the chalk heads were the set's own plain material: the kit's skin shader with
   the head's own pictures gives the hair a face to be judged on); the hair dressed by the same call (the kit's hair
   shader); `card_still`; `picture.judge_run`.
+
+## Build P, block P0: the ground under the lanes
+
+**The Head set draws through the shared scene.** `gate\gate_head.gd` lights by `look.light` at the head file's own
+scale, dresses the head (and the head on its body) with the kit's person script, frames the views on the face from the
+eyes as the kit does, draws the grey card once and judges every still by `picture.judge_run`. `look.parity` with
+`head_run` holds its front still against the kit's: 27.4 apart before (mean CIE76), 0.2 now. The set's own scene as it
+was is `gate\_moved\gate_head_own_scene_before_p0.gd.txt`, and still draws when no kit is given. `gate_skin.gd` and
+`gate_person.gd` extend this script: `look` and `file_scale_div` are declared here once. The part stills and the unlit
+stills give a surface back the kit's material when they are done (`_keep_kit_materials`). Give `look.parity` the head's
+own `.glb` (the `head` of the run's `input.json`), not the joined figure.
+
+**One more still: `front_flat`.** The front view with no light, every surface in its own colour. A face's outline and
+proportions are measured there (`polysmith\look\face.py`), because on a lit still the face finder's outline follows the
+shading: one head read 0.93 wide to high under one preset and 0.77 under another.
+
+```python
+from polysmith.look import face
+face.shape(points, portrait_points, "front_flat")        # {"proportions", "outline_overlap", "fails"}
+face.light_moves(flat_points, lit_points)                # {"moved": [...], "says": [...]}: why the lit still is not used
+face.judge(run_folder, portrait_points, detect, lit_pts=)  # the whole of it on a run; "on" says which still was judged
+```
+
+**A collar's bulge and thickness** (`polysmith\look\collar.py`), beside R0.8's rim number, which a shelf round the neck
+passes. In eight sectors round the neck: how far the collar's outer line stands outside the straight line from its top
+to its rim (over 10 mm in any sector or 6 mm in the median sector fails), and, where something lies under it, how far it
+stands over that along its own normal (over 8 mm fails; where it is the only surface there, said). `body.gate` runs it
+(`collar_shape` in its `r0.json`).
+
+```python
+from polysmith.look import collar
+collar.measure(P, F, collar_faces, others=[(head_P, head_F)])    # {"by_sector", "bulge_mm", "thickness_mm", "fails"}
+```
+
+**Near white on skin is unpainted too** (`texels.unpainted`, `near_white=True` by default). A fill colour does not stay
+exact: a tone move, a resample or a compressed picture turns pure white into (246, 241, 238). A texel counts when its
+darkest channel is 228 or more, its channels lie within 18 of each other and it is 12 or more lighter (CIELAB L) than
+the part's own tone. A part whose own tone is pale and colourless (a white shirt) is not judged for it, and says so.
+
+**Skin facing the key** (`picture.card(..., key_patch_box=)`). The shared scene's card still draws a second skin patch
+turned to face the key light squarely. The card says the camera's exposure is right; this says whether lit skin keeps
+its colour. A preset that clips it fails by name as the preset's fault, not the skin's:
+`light: skin facing the key reads [255, 247, 225] ...`. `look.card` takes a preset as a dictionary too, to judge a
+game's own or an old one. **The presets in `gate\lights\` are now the kit's own** (`neutral_studio`, `skin_soft`:
+the same lights and exposure as `polysmith_look_presets.json`; a test holds them together), so the Thing, Body, Hands
+and Hair sets, which still read them from there, draw a grey card at middle grey. As first built they read the card
+at 190 and clipped skin facing the key: those are in `gate\lights\_moved\`. Stills drawn under them before are
+about a stop and a half brighter than stills drawn now.
+
+**The teeth's row in the file** (`polysmith\look\teeth.py`, the operation `look.teeth`, and `head.gate`). On a head's
+own points, with the jaw open, on the open vowels and with the upper lip raised: the mouth's opening as a front view
+sees it (in each column, the gap in the lips' skin), how much of its width shows upper teeth (1 mm or more under the
+lip's edge), and whether any tooth stands in front of the lips. Fails by name: no upper teeth in an open mouth,
+teeth showing as points and not a row (under 45% of the width), teeth through the lips.
+
+```python
+from polysmith.look import teeth
+teeth.judge(P, shapes, upper_teeth, lower_teeth, inner_lip_ring, mm_per_unit, lips=face_skin)   # {"poses", "fails"}
+```
+
+**Review sheets say what they show** (`tools\review_sheet.py`). Every sheet carries a banner naming the asset and the
+run, read from the run's own folder; a lane with several assets gets a sheet for each as `<lane>__<asset>.jpg`.
+
+**The finish test and `test_all.bat` run build R's and build P's own test files** (`test_buildr_*`, `test_buildp_*`,
+and in `test_all` the `test_look_*`, `test_finish_*` and `test_worker_*` files): they were not in either list.
+
+
+## Build P, the pass after P0: black judged where the surface is not black
+
+**Every Body and Hands still is drawn twice.** `gate\gate_body.gd` draws each still a second time with every surface
+unlit, in its own colour, into `own_colour\<still>.png` beside it (`"own_colour_stills": false` in the input turns it
+off). `picture.check(..., own_colour=)` then counts black only over the pixels whose own colour has a channel over 40:
+a figure in black leather is not a black still, while a skin drawn black (its own colour is skin) still fails by name.
+When under 5% of the subject is left to judge, black is not judged and the still says so. The Body set's stills of the
+first subject read 7 to 33% black the old way on good pictures (`tests\fixtures\look\body_dark_clothes_*.png`; the
+same still fails the old way and passes this one).
+
+**The Body set draws the shoulders from behind** (`shoulders_close_back`): no still had shown the collar's back, where
+the body's hair had been the only surface.
+
+**A palm is judged near white on its own colour too** (build P). The Hands set's stills are drawn a second time without
+light; near white counts only where the hand's own colour is near white as well. A pale hand under the key light lost
+its warmth in the light's sheen (6% of a palm, 0% in its own colour) and failed as an unpainted patch. A grey-white
+patch painted into the picture still fails (fixture `tests/fixtures/look/hands_lit/`).

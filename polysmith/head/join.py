@@ -660,9 +660,16 @@ SHOULDER_CUT_ABOVE_JOINT_M = 0.015   # the body is cut this far above its should
 SHOULDER_REACH_M = 0.30              # ... only this far from the neck's axis (the arms are never touched)
 YOKE_ANGLES = 72
 YOKE_RINGS = 14
-YOKE_APRON_M = 0.025                 # the yoke's edge turns down this far over the cut edge
-YOKE_OUTSIDE_M = 0.002               # ... and lies this far outside the body's surface
-YOKE_TUCK_M = 0.02                   # ... and runs this far in, into the body
+YOKE_OUTSIDE_M = 0.002               # the yoke's edge and its hem lie this far outside the body's surface
+YOKE_HEM_OUTSIDE_M = 0.0008         # the hem's own points lie this far outside the body (R0.8 reads a rim over 3 mm off as a cape)
+YOKE_HEM_M = (0.010, 0.022)          # build P, P3.2: the hem's two rings, this far under the cut, on the body's own wall
+                                     # (the cut is by whole faces: its edge is toothed up to a face's size below it)
+YOKE_NECK_PULL = 0.15                # the line leaves the neck along the neck for this share of its length (more, and
+                                     # it ran steep by the neck and flat to the cut: a plate, where a trapezius runs straight)
+YOKE_WALL_PULL = 0.18                # ... and arrives at the cut along the body's own wall for this share
+YOKE_BULGE_MOST_M = 0.004            # ... less where the line would stand further than this outside the straight line
+YOKE_WALL_LEAN = (-1.5, 0.2)         # the wall's lean (radius gained per metre risen) held to this: from 56 degrees in
+                                     # from upright to 11 degrees out
 YOKE_MEET_FRONT_M = 0.018            # the yoke meets the neck this far above the neck's foot in front (at the crumpled
                                      # band the conform leaves 1.5 to 1.9 cm up: at 1.2 its ragged edge showed; higher, the neck had not widened yet) ...
 YOKE_MEET_BACK_M = 0.036             # ... and this far at the sides and behind
@@ -785,8 +792,11 @@ def shoulder_cap(body: dict, hair: np.ndarray, Q: np.ndarray, t: dict, cut_y_hea
     own neck and head, and the hair hanging round them), and hair lying over the front of the body (the clothes under it
     are the body's own; behind, the hair may be the only surface, and stays).
     The yoke: for each of YOKE_ANGLES directions round the neck, from a ring just inside the head's neck 2 cm above its
-    foot, out and down (steep by the neck, flat by the shoulder, as a trapezius runs) to the body's outer surface at the
-    cut, then a short apron down over the cut edge. It takes one colour of the body's own clothes (a single point of the
+    foot, out and down to the body's outer surface at the cut, then a hem down the body's own wall over the cut's
+    toothed edge. Build P, P3.2: the line is the shoulders' own surface carried on (the body under the yoke made again
+    from the shoulders round it): it leaves the cut in the direction the body's wall arrives there and leaves the neck
+    along the neck, one smooth line between (a cubic), so nothing stands as a shelf over the cut and no edge shows
+    where the yoke meets the body. It had run flat out to the cut and turned down and in: a lid with a rim. It takes one colour of the body's own clothes (a single point of the
     body's texture: the same material, so the same light) and the weights of the body's nearest skin or cloth."""
     P, F = body["P"], body["F"]
     h = float(np.ptp(P[:, 1]))
@@ -913,21 +923,70 @@ def shoulder_cap(body: dict, hair: np.ndarray, Q: np.ndarray, t: dict, cut_y_hea
         b_ = body_top(c + d2[i] * (r_out[i] - YOKE_OUTSIDE_M), 0.02 * k)
         if b_ is not None:
             y_out[i] = b_
-    # the rings: steep at the neck, flat at the shoulder; never into the body under them, never into the neck's own
-    # widening (kept: the template's neck flares toward the shoulders under the collar)
+    # build P, P3.2: the body's own wall under the cut, by direction: its lean (the radius gained for each metre risen,
+    # measured between a band just under the cut and one 2 to 4 cm under it), so the yoke can carry the wall on
+    nh = np.nonzero(keepv & ~hairv & (P[:, 1] <= y_cut) & (P[:, 1] > y_cut - 0.05 * k)
+                    & (np.hypot(P[:, 0] - c[0], P[:, 2] - c[1]) < lim + 0.03))[0]
+    lean = np.full(len(th), np.nan)
+    if len(nh) > 30:
+        a_w = np.arctan2(P[nh, 2] - c[1], P[nh, 0] - c[0])
+        r_w = np.hypot(P[nh, 0] - c[0], P[nh, 2] - c[1])
+        y_w = P[nh, 1]
+        for i, t0 in enumerate(th):
+            sel = np.abs((a_w - t0 + np.pi) % (2 * np.pi) - np.pi) < win
+            up_ = sel & (y_w > y_cut - 0.012 * k)
+            dn_ = sel & (y_w <= y_cut - 0.02 * k) & (y_w > y_cut - 0.04 * k)
+            if up_.sum() >= 3 and dn_.sum() >= 3:
+                ra, rb = np.percentile(r_w[up_], 90), np.percentile(r_w[dn_], 90)
+                lean[i] = (ra - rb) / max(float(np.median(y_w[up_]) - np.median(y_w[dn_])), 0.005)
+    okl = ~np.isnan(lean)
+    lean = np.interp(th, th[okl], lean[okl], period=2 * np.pi) if okl.sum() >= 3 else np.full(len(th), -0.5)
+    for _ in range(2):
+        lean = sum(np.roll(lean, s_ - 2) * kern[s_] for s_ in range(5))
+    lean = np.clip(lean, *YOKE_WALL_LEAN)
+    # the line in each direction, in the plane of (distance from the neck's middle, height): a cubic from the neck's
+    # ring to the cut's edge. It leaves the neck down the neck (a little outward) and arrives at the cut down the wall
+    N0 = np.stack([r_in, y_in], 1)
+    R0 = np.stack([r_out, y_out], 1)
+    chord = R0 - N0
+    Lc = np.maximum(np.linalg.norm(chord, axis=1), 1e-6)
+    u_n = np.array([0.25, -1.0]) / np.hypot(0.25, 1.0)                     # down the neck, a little outward
+    u_w = np.stack([lean, np.ones(len(th))], 1)
+    u_w /= np.linalg.norm(u_w, axis=1, keepdims=True)                      # up the wall
+    nrm_c = np.stack([-chord[:, 1], chord[:, 0]], 1) / Lc[:, None]         # outside the straight line: out and up
+    ts = np.linspace(0.0, 1.0, YOKE_RINGS + 1)
+    pull_w = np.full(len(th), YOKE_WALL_PULL)
+
+    def lines(pw):
+        B1 = N0 + YOKE_NECK_PULL * Lc[:, None] * u_n[None, :]
+        B2 = R0 + (pw * Lc)[:, None] * u_w
+        tt = ts[None, :, None]
+        return ((1 - tt) ** 3 * N0[:, None, :] + 3 * (1 - tt) ** 2 * tt * B1[:, None, :]
+                + 3 * (1 - tt) * tt ** 2 * B2[:, None, :] + tt ** 3 * R0[:, None, :])        # (angles, rings, 2)
+    for _ in range(8):
+        C = lines(pull_w)
+        off = ((C - N0[:, None, :]) * nrm_c[:, None, :]).sum(-1).max(1)   # how far the line stands outside the chord
+        too_far = off > YOKE_BULGE_MOST_M
+        if not too_far.any():
+            break
+        pull_w[too_far] *= 0.7
+    C = lines(pull_w)
+    bulge_made = ((C - N0[:, None, :]) * nrm_c[:, None, :]).sum(-1).max(1)
     rows = []
     for j in range(YOKE_RINGS + 1):
-        s = j / YOKE_RINGS
-        r = r_in + (r_out - r_in) * s
-        y = y_out + (y_in - y_out) * (1 - s) ** YOKE_STEEP
+        r = C[:, j, 0].copy()
+        y = C[:, j, 1].copy()
         for i in range(len(th)):
             if 0 < j < YOKE_RINGS:
+                # never into the neck's own widening (kept: the template's neck flares toward the shoulders under the
+                # collar), never under a piece of the body still standing inside the cut
                 nr = neck_radius(i, y[i])
                 if not np.isnan(nr):
                     r[i] = max(r[i], nr + 0.0015)
-                b_ = body_top(c + d2[i] * r[i], 0.015 * k)
-                if b_ is not None:
-                    y[i] = max(y[i], b_ + 0.003)
+                if j < YOKE_RINGS - 1:
+                    b_ = body_top(c + d2[i] * r[i], 0.015 * k)
+                    if b_ is not None and b_ > y_out[i] + 0.002:
+                        y[i] = max(y[i], b_ + 0.003)
         rows.append(np.stack([c[0] + d2[:, 0] * r, y, c[1] + d2[:, 1] * r], 1))
     # the head's neck under the yoke stays as it is, but where it would still stand through the yoke's surface at its
     # height it is drawn in to just inside it (hidden there either way)
@@ -954,12 +1013,46 @@ def shoulder_cap(body: dict, hair: np.ndarray, Q: np.ndarray, t: dict, cut_y_hea
                 f_ = (rr - 0.003) / max(r_l[k_], 1e-9)
                 Qn[low[k_], 0] = c[0] + (Q[low[k_], 0] - c[0]) * f_
                 Qn[low[k_], 2] = c[1] + (Q[low[k_], 2] - c[1]) * f_
-    # the edge tucked in: from the outer ring down and inward into the body, over the cut edge (an apron hung straight
-    # down outside the body read as a ledge, the yoke as a cape)
-    last = rows[-1].copy()
-    last[:, 1] -= YOKE_APRON_M * k
-    last[:, [0, 2]] = c + d2 * np.maximum(r_out - YOKE_TUCK_M * k, r_in)[:, None]
-    rows.append(last)
+    # the hem: two rings down the body's own wall under the cut, each point laid just outside the body's surface where
+    # it is (the nearest point of the kept body, the hair left out where anything else is near), so the cut's toothed
+    # edge is covered and the hem's own edge lies on the body (an apron hung straight down stood off it as a ledge;
+    # tucked into the body, its edge stood 10 mm inside the surface and R0.8 read it as a cape)
+    kf = np.nonzero(~drop & (cen[:, 1] <= y_cut + 0.002) & (cen[:, 1] > y_cut - 0.08 * k)
+                    & (np.hypot(cen[:, 0] - c[0], cen[:, 2] - c[1]) < lim + 0.05))[0]
+    hem_on = 0
+    if len(kf):
+        rng = np.random.default_rng(5)
+        wts = rng.dirichlet(np.ones(3), size=(len(kf), 6))
+        S_all = np.einsum("fkc,fcd->fkd", wts, P[F[kf]]).reshape(-1, 3)
+        S_hair = np.repeat(hair[kf], 6)
+        trees = [(cKDTree(S_all[~S_hair]), S_all[~S_hair])] if (~S_hair).sum() > 10 else []
+        trees.append((cKDTree(S_all), S_all))
+    else:
+        trees = []
+    prev = rows[-1]
+    for depth in YOKE_HEM_M:
+        ring = prev.copy()
+        yh = y_out - depth * k
+        rh = r_out - lean * depth * k                                    # the wall carried down by its own lean
+        ring[:, 0], ring[:, 1], ring[:, 2] = c[0] + d2[:, 0] * rh, yh, c[1] + d2[:, 1] * rh
+        # the ring kept under the one over it, then each point laid on the body where the body is (last: a ring
+        # smoothed after it was laid stood up to 13 mm off the surface again)
+        ring[:, 1] = np.minimum(ring[:, 1], prev[:, 1] - 0.004 * k)
+        for i in range(len(th)):
+            for tree_, pts_ in trees:
+                dd, jj = tree_.query(ring[i])
+                if dd < 0.04 * k:
+                    # in its own direction (two points laid on one point of the body would close up into a hole), and
+                    # looked up again from where it lands, three times, so it ends on the body in that direction
+                    for _ in range(3):
+                        sp = pts_[jj]
+                        rr = float(np.hypot(sp[0] - c[0], sp[2] - c[1])) + YOKE_HEM_OUTSIDE_M
+                        ring[i] = [c[0] + d2[i, 0] * rr, min(sp[1], prev[i, 1] - 0.002 * k), c[1] + d2[i, 1] * rr]
+                        dd, jj = tree_.query(ring[i])
+                    hem_on += 1
+                    break
+        rows.append(ring)
+        prev = ring
     V = np.concatenate(rows)
     n = len(th)
     Fy = []
@@ -1010,4 +1103,10 @@ def shoulder_cap(body: dict, hair: np.ndarray, Q: np.ndarray, t: dict, cut_y_hea
             "hair_over_clothes_dropped": int((over & ~above & ~front_hair).sum()),
             "neck_radius_m": [round(float(r_in.min()), 4), round(float(r_in.max()), 4)],
             "outer_radius_m": [round(float(r_out.min()), 4), round(float(r_out.max()), 4)],
-            "shoulder_drop_m": round(float(np.median(y_in - y_out)), 4)}
+            "shoulder_drop_m": round(float(np.median(y_in - y_out)), 4),
+            "profile": {"line": "a cubic from the neck's ring to the cut, leaving the cut along the body's own wall",
+                        "wall_lean": [round(float(lean.min()), 2), round(float(lean.max()), 2)],
+                        "outside_the_straight_line_mm": round(float(bulge_made.max() * 1000), 1),
+                        "wall_pull_least": round(float(pull_w.min()), 3)},
+            "hem": {"rings_under_the_cut_m": list(YOKE_HEM_M), "points_on_the_body": int(hem_on),
+                    "points": int(2 * len(th))}}

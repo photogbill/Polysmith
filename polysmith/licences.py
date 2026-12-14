@@ -29,6 +29,13 @@ def check(keys, ledger: dict | None = None) -> dict:
     for k in keys:
         if not k:
             continue
+        if k.startswith("workflow:"):                  # a brought workflow: its own record says what its owner said
+            from .comfy import byow
+            st = byow.ledger_state(k)
+            lines.append(f"{k}: a brought workflow, {st}")
+            if st != "ok":
+                blocked.append((k, st))
+            continue
         e = led["by_key"].get(k)
         if e is None:
             blocked.append((k, "not in the ledger"))

@@ -347,7 +347,8 @@ def r0_measures(rec: dict, s: Skinned, model: Path, set_name: str, res: dict, ou
         for x in stills:
             if any(k in x["name"] for k in skip):
                 continue
-            c = pic.check(x["file"], x["name"])
+            oc = x.get("own_colour") or ""
+            c = pic.check(x["file"], x["name"], own_colour=oc if oc and Path(oc).is_file() else None)
             shares.append({k: c.get(k) for k in ("name", "black_share", "clipped_share")})
             f02 += c.get("fails", [])
     except ImportError:
@@ -406,6 +407,17 @@ def r0_measures(rec: dict, s: Skinned, model: Path, set_name: str, res: dict, ou
         r0["collar"] = col
         r0["fails"] += col.get("fails", [])
         others, floor = _head_parts(b["g"])
+        # build P, P0.5: the collar's bulge and thickness along the line from the neck to its rim (the shared measure,
+        # polysmith/look/collar.py), beside the rim number, which a shelf round the neck passes
+        try:
+            from ..look import collar as look_collar
+            cfm = lb.find_collar(b["P"], b["F"], None if neck is None else np.asarray(neck, float), fm=b["M"],
+                                 mat_names=[m.get("name", "") for m in mats])
+            shelf = look_collar.measure(b["P"], b["F"], cfm, others)
+            r0["collar_shape"] = shelf
+            r0["fails"] += shelf.get("fails", [])
+        except Exception as e:  # noqa: BLE001 - said, the rim number still stands
+            r0["collar_shape"] = {"error": f"{type(e).__name__}: {e}"}
         te = lb.torn_edges(b["P"], b["F"], others, head_floor_y=floor)
         r0["torn"] = te
         r0["fails"] += te["fails"]

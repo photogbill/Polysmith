@@ -204,8 +204,16 @@ def bake(t: dict, P: np.ndarray, tier: str, portrait: np.ndarray | None, pcam: d
         # a soft gate over the portrait: its skin and face oval, feathered, and fading out near the picture's edges
         from scipy.ndimage import gaussian_filter, zoom
         q = 4
-        gsrc = np.ones((hgt, wid), np.float32) if portrait_skin is None else \
-            (portrait_skin["oval"] | portrait_skin["skin"]).astype(np.float32)
+        if portrait_skin is None:
+            gsrc = np.ones((hgt, wid), np.float32)
+        elif portrait_skin.get("features") is not None and portrait_skin.get("hair_like") is not None:
+            # build P, P1.1: the oval less what is hair by its colour (cool or very dark) outside the face's own
+            # features: the oval whole took the hair over the temples, and its violet was baked onto one temple and
+            # drawn as a hard step on the three-quarter. (Skin by colour alone also dropped the cheek in shadow.)
+            hair = portrait_skin["hair_like"] & ~portrait_skin["skin"] & ~portrait_skin["features"]
+            gsrc = ((portrait_skin["oval"] & ~hair) | portrait_skin["skin"]).astype(np.float32)
+        else:
+            gsrc = (portrait_skin["oval"] | portrait_skin["skin"]).astype(np.float32)
         small = gsrc[::q, ::q]
         small = gaussian_filter(small, 0.012 * max(hgt, wid) / q)
         gate = np.clip(zoom(small, (hgt / small.shape[0], wid / small.shape[1]), order=1)[:hgt, :wid] * 1.6, 0, 1)
@@ -396,6 +404,42 @@ def bake(t: dict, P: np.ndarray, tier: str, portrait: np.ndarray | None, pcam: d
                "relief_mm_p95": round(float(np.percentile(np.abs(height[good]), 95)) * 1000, 3) if good.any() else 0}
     return {"base": np.clip(np.round(base), 0, 255).astype(np.uint8), "normal": normal, "weight": wmap,
             "have": have, "numbers": numbers, "texels": tx}
+
+
+def hair_like(pic: np.ndarray) -> np.ndarray:
+    """Build P, P1.1: pixels whose colour no skin has in a portrait: cool (CIELAB b* under -2, the violet, blue and
+    grey of dyed or dark hair) or very dark (L* under 22)."""
+    from ..look.texels import srgb_to_lab
+    lab = srgb_to_lab(np.asarray(pic)[..., :3].astype(np.uint8))
+    return (lab[..., 2] < -2.0) | (lab[..., 0] < 22.0)
+
+
+def feature_mask(p2: np.ndarray, shape) -> np.ndarray:
+    """Build P, P1.1: the face's own features on the portrait, whatever their colour: each brow, eye, the lips and the
+    nose's base as the hull of its landmarks, grown by a twentieth of the face's width."""
+    from PIL import Image, ImageDraw
+    from scipy.spatial import ConvexHull
+    from . import landmarks as lmk
+    from .skin import BROWS, LIPS_OUTER
+    h, w = shape
+    img = Image.new("L", (w, h), 0)
+    dr = ImageDraw.Draw(img)
+    groups = [BROWS[:10], BROWS[10:], lmk.EYE_L_RING, lmk.EYE_R_RING, LIPS_OUTER,
+              [1, 2, 98, 327, 79, 309, 64, 294, 20, 250, 60, 290, 4, 5, 195]]
+    for g in groups:
+        q = np.asarray(p2, float)[g]
+        q = q[np.isfinite(q).all(1)]
+        if len(q) < 3:
+            continue
+        try:
+            hull = q[ConvexHull(q).vertices]
+        except Exception:  # noqa: BLE001 - points in a line: no hull, nothing drawn
+            continue
+        dr.polygon([tuple(x) for x in hull], fill=255)
+    m = np.asarray(img) > 0
+    fw = float(np.ptp(np.asarray(p2, float)[lmk.FACE_OVAL][:, 0]))
+    from scipy.ndimage import binary_dilation
+    return binary_dilation(m, iterations=max(1, int(0.05 * fw)))
 
 
 def eye_openings(p2: np.ndarray, shape) -> np.ndarray:

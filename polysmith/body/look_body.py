@@ -31,6 +31,7 @@ from __future__ import annotations
 from collections import defaultdict
 
 import numpy as np
+from pathlib import Path
 
 # ------------------------------------------------------------------------------------------------ limits
 COLLAR_RIM_MM = 3.0          # R0.8: the collar's lower rim lies on the body within this, in every sector (median)
@@ -82,6 +83,15 @@ def skin_pixels(a: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     near = binary_dilation(warm, iterations=4)
     clip = (a.min(-1) >= 250) & near
     return warm | clip, clip
+
+
+def uv_tile(u):
+    """A picture coordinate inside its own tile: kept as it is from 0 to 1 (an edge at exactly 1 stays the sheet's far
+    edge), wrapped only outside. Build P: wrapped always, the right hand's edge at u = 1 became 0, ten of its faces
+    were drawn across the whole sheet, and hands.paint measured and filled the hands from a footprint that was mostly
+    not the hands (13 to 17% of them left near white)."""
+    u = np.asarray(u, float)
+    return np.where((u >= 0.0) & (u <= 1.0), u, u % 1.0)
 
 
 # ------------------------------------------------------------------------------------------------ R0.2
@@ -143,9 +153,20 @@ def hands_stills(paths: list) -> dict:
         hand, white, skin = hand_pixels(a)
         if hand.sum() < 2000:
             continue
+        # build P: an unpainted texel is grey-white whatever the light, so where the still was drawn a second time
+        # without light (own_colour/), near white counts only where the hand's own colour is near white too. A pale
+        # hand under the set's key light lost its warmth in the light's sheen (6% of a palm, its own colour 0%)
+        own = Path(str(p)).parent / "own_colour" / Path(str(p)).name
+        by_own = False
+        if own.is_file():
+            u = _img(own)
+            if u.shape == a.shape:
+                warm_u = u[..., 0].astype(float) - u[..., 2].astype(float)
+                white = white & (u.max(-1) > 170) & (warm_u < 10)
+                by_own = True
         share = float(white.sum() / hand.sum())
         L = lab(a[skin]) if skin.sum() > 200 else None
-        row = {"still": nm, "hand_px": int(hand.sum()), "near_white_share": round(share, 4),
+        row = {"still": nm, "hand_px": int(hand.sum()), "near_white_share": round(share, 4), "by_own_colour": by_own,
                "skin_lab": None if L is None else np.round(np.median(L, 0), 1).tolist()}
         rows.append(row)
         parts = nm.split("_")
@@ -177,8 +198,8 @@ def _face_samples(UV: np.ndarray, F: np.ndarray, k: int = 6) -> np.ndarray:
 
 def _sample(img: np.ndarray, uv: np.ndarray) -> np.ndarray:
     H, W = img.shape[:2]
-    x = np.clip((uv[..., 0] % 1.0) * W, 0, W - 1).astype(int)
-    y = np.clip((uv[..., 1] % 1.0) * H, 0, H - 1).astype(int)
+    x = np.clip(uv_tile(uv[..., 0]) * W, 0, W - 1).astype(int)
+    y = np.clip(uv_tile(uv[..., 1]) * H, 0, H - 1).astype(int)
     return img[y, x]
 
 
@@ -339,7 +360,10 @@ def collar(P: np.ndarray, F: np.ndarray, fm: np.ndarray, mats: list, neck, texs:
     loops, w, Pw = boundary_loops(P, F[cf])
     if not loops:
         return {"measured": False, "why": "the collar has no open edge", "fails": []}
-    rim = min(loops, key=lambda d: d["centre"][1])      # its lower ring (the upper one sits inside the neck)
+    # build P: the rim is a ring round the neck, not a nick in the collar: the lowest of its long open edges (a
+    # three-point hole in a hem was taken for the rim, and the mend moved it 76 mm)
+    long_ = [d for d in loops if d.get("length_m", 0.0) >= 0.25] or loops
+    rim = min(long_, key=lambda d: d["centre"][1])      # its lower ring (the upper one sits inside the neck)
     rest_f = ~cf
     t = cKDTree(_surface_points(P, F[rest_f]))           # the body's own surface: every face but the collar's
     d, _ = t.query(rim["P"])

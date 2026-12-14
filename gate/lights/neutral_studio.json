@@ -1,13 +1,68 @@
 {
- "_about": "A neutral studio: a warm key with shadows, a cool fill, a rim from behind, a mid-grey floor. A game adds its own presets as files in local/gate_lights/<name>.json in the same form; the gate judges a model under the light it will be seen in.",
  "name": "neutral_studio",
- "background": [0.30, 0.31, 0.33],
- "ambient": {"color": [1.0, 1.0, 1.0], "energy": 0.35},
- "exposure": 1.0,
- "floor": {"color": [0.42, 0.42, 0.43]},
+ "_about": "A neutral studio: a warm key with shadows, a cool fill, a rim from behind (filmic, as the gate's first preset). This file is the same light as the preset of this name in the kit's own file (polysmith/export_kits/godot/polysmith_look_presets.json), for the sets that still read presets from gate/lights: a test holds the two together. The light as it was first built (exposure 1.0: an 18% grey card read 190 under it and skin facing its key clipped to white) is kept in _moved.",
+ "background": [
+  0.3,
+  0.31,
+  0.33
+ ],
+ "ambient": {
+  "color": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "energy": 0.35
+ },
+ "tonemap": "filmic",
+ "exposure": 0.35,
+ "card_level": 121.7,
+ "card_measured": "2026-12-12 (look.card)",
+ "shadow_max_distance_m": 4.0,
  "lights": [
-  {"name": "key", "azimuth_deg": 40, "elevation_deg": 45, "energy": 2.4, "color": [1.0, 0.97, 0.92], "shadow": true},
-  {"name": "fill", "azimuth_deg": -60, "elevation_deg": 20, "energy": 0.6, "color": [0.85, 0.90, 1.0], "shadow": false},
-  {"name": "rim", "azimuth_deg": 180, "elevation_deg": 35, "energy": 1.1, "color": [1.0, 1.0, 1.0], "shadow": false}
- ]
+  {
+   "name": "key",
+   "azimuth_deg": 40,
+   "elevation_deg": 45,
+   "energy": 2.4,
+   "color": [
+    1.0,
+    0.97,
+    0.92
+   ],
+   "shadow": true,
+   "shadow_blur": 0.5
+  },
+  {
+   "name": "fill",
+   "azimuth_deg": -60,
+   "elevation_deg": 20,
+   "energy": 0.6,
+   "color": [
+    0.85,
+    0.9,
+    1.0
+   ],
+   "shadow": false
+  },
+  {
+   "name": "rim",
+   "azimuth_deg": 180,
+   "elevation_deg": 35,
+   "energy": 1.1,
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "shadow": false
+  }
+ ],
+ "floor": {
+  "color": [
+   0.42,
+   0.42,
+   0.43
+  ]
+ }
 }

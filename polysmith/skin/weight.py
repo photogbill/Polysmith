@@ -8,6 +8,10 @@ take uncompressed. A picture whose sides are not multiples of four is said (the 
 
     role_of(name, slot) -> "colour" | "normal" | "mask" | "packed"
     weigh(glb) -> {"pictures": [...], "gpu_mb", "uncompressed_mb", ...}
+
+Build P, P0.10: when the file has its pictures compressed beside it (<name>_pictures, polysmith/export_kits/pictures.py),
+each picture is weighed from its real compressed file (the bytes the card holds, every mip) and `how` says so; a
+picture with no compressed twin keeps the arithmetic, and is named in `not_compressed`.
 """
 from __future__ import annotations
 
@@ -54,7 +58,18 @@ def weigh(glb: Path, tier: str = "principal") -> dict:
             names.setdefault(int(idx), (k, ""))
     for k, idx in (((g.j.get("extras") or {}).get("polysmith_skin") or {}).get("pictures") or {}).items():
         names.setdefault(int(idx), (k, ""))
-    rows, gpu, raw = [], 0.0, 0.0
+    real, real_of_image = None, {}
+    try:
+        from ..export_kits import pictures as PX
+        real = PX.index_of(Path(glb))
+        if real:
+            texs = g.j.get("textures", [])
+            for ti, row in real["pictures"].items():
+                if int(ti) < len(texs) and "same_as" not in row:
+                    real_of_image.setdefault(texs[int(ti)].get("source"), row)
+    except Exception as e:  # noqa: BLE001 - weighed by arithmetic, said
+        LOG.info("weight %s: the compressed pictures were not read (%s)", glb, e)
+    rows, gpu, raw, plain = [], 0.0, 0.0, []
     for i, _im in enumerate(g.j.get("images", [])):
         try:
             w, h = Image.open(io.BytesIO(g.image_bytes(i))).size
@@ -65,15 +80,24 @@ def weigh(glb: Path, tier: str = "principal") -> dict:
         role = role_of(nm.split(".")[-1] if slot == "" else nm, slot)
         g_mb = w * h * BYTES_PER_TEXEL[role] * MIPS / 2 ** 20
         r_mb = w * h * 4 * MIPS / 2 ** 20
+        fmt, measured = FORMAT[role], False
+        rr = real_of_image.get(i)
+        if rr is not None:
+            g_mb, fmt, measured = rr["gpu_bytes"] / 2 ** 20, rr["format"], True
+        elif real is not None:
+            plain.append(nm)
         gpu += g_mb
         raw += r_mb
-        rows.append({"image": i, "name": nm, "size": [w, h], "role": role, "format": FORMAT[role],
+        rows.append({"image": i, "name": nm, "size": [w, h], "role": role, "format": fmt,
                      "gpu_mb": round(g_mb, 2), "uncompressed_mb": round(r_mb, 2),
-                     "blocks_ok": w % 4 == 0 and h % 4 == 0})
+                     "blocks_ok": w % 4 == 0 and h % 4 == 0, "from_the_file": measured})
     budget = BUDGET_MB.get(tier)
     out = {"file": str(glb), "tier": tier, "pictures": rows, "gpu_mb": round(gpu, 1), "uncompressed_mb": round(raw, 1),
            "budget_mb": budget, "within_budget": budget is None or gpu <= budget,
            "file_mb": round(Path(glb).stat().st_size / 2 ** 20, 1),
-           "how": "each picture as the engine's importer compresses it for the card (VRAM compressed), with its mips"}
+           "how": ("each picture weighed from its real compressed file beside the model (" + str(real.get("encoder")) + ")"
+                   if real else "each picture as the engine's importer compresses it for the card (VRAM compressed), "
+                   "with its mips: arithmetic, no compressed pictures lie beside this file"),
+           "compressed_files": bool(real), "not_compressed": plain}
     LOG.info("weight %s: %d pictures, %.1f MB on the card (%.1f uncompressed), budget %s", glb, len(rows), gpu, raw, budget)
     return out

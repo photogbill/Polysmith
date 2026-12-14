@@ -20,13 +20,19 @@ from __future__ import annotations
 
 import numpy as np
 
+from .. import log
 from . import landmarks as lmk
 from . import template as tm
+
+LOG = log.get("polysmith.head.shapes")
 
 # Oculus/Meta viseme set as ARKit mixes (made by rule)
 VISEMES = {
     "viseme_sil": {},
-    "viseme_PP": {"mouthClose": 0.6, "mouthPress_L": 0.5, "mouthPress_R": 0.5, "jawOpen": 0.05},
+    # build P: mouthClose is jawOpen's own counterpart (it shuts the lips over a jaw that is open by the same weight) and
+    # is never given more weight than jawOpen has: at 0.6 over a jaw open 0.05 it drove the lips 10 mm through each other
+    # on the template as it ships (15 mm on a fitted head), the "smeared, swollen" shut-lip shape
+    "viseme_PP": {"mouthClose": 0.05, "mouthPress_L": 0.5, "mouthPress_R": 0.5, "jawOpen": 0.05},
     "viseme_FF": {"mouthRollLower": 0.55, "mouthUpperUp_L": 0.25, "mouthUpperUp_R": 0.25, "jawOpen": 0.1},
     "viseme_TH": {"jawOpen": 0.2, "tongueOut": 0.35, "mouthUpperUp_L": 0.1, "mouthUpperUp_R": 0.1},
     "viseme_DD": {"jawOpen": 0.25, "mouthStretch_L": 0.15, "mouthStretch_R": 0.15},
@@ -309,6 +315,150 @@ def seat_teeth(t: dict, P: np.ndarray, tpl_vid, scale: float = 1.0) -> tuple[np.
     k = 1000.0 / max(scale, 1e-9)                         # millimetres at real size (the fitted head is at the target's)
     return P, {"lip_to_incisors_mm": round(gap * k, 2), "template_gap_mm": round(base * k, 2),
                "moved_back_mm": round(moved * k, 2)}
+
+
+# build P, P1/P7: the teeth's rows by the lips' line
+ROWS = {
+    "hidden_mm": 0.3,       # at rest each row's edge stays this far behind its own lip's edge: lips that do not quite
+                            # seal (a slit under a millimetre) must show the mouth's dark, not a white line (build P:
+                            # 1.2 was tried for the tips seen in the refitted head's slit; they stayed, and a half-open
+                            # mouth then showed the upper row on 43% of its width, not a row: taken back)
+    "most_teeth_mm": 4.0,   # a row never comes toward the opening further than this as the jaw opens
+    "show_mm": 5.0,         # with the jaw full open the upper row clears its lip by this much (a shape is played at
+                            # part weight too: the open vowels hold the jaw 0.4 to 0.6 open and must still show a row)
+    "show_lower_mm": 3.5,   # and the lower row its lip by this much
+    "lip_over_mm": 2.5,     # a lip is put back at most this far past where it rests against its row
+    "near_mm": 6.0,         # a lip's skin this near its inner line moves whole with the correction
+    "far_mm": 20.0,         # and none of it beyond this
+}
+
+
+def _upper_half(t: dict, ids: np.ndarray) -> np.ndarray:
+    """Which of the gums-and-tongue points go with the upper teeth (the fit's own split: above the teeth's middle on the
+    template as it ships)."""
+    T = t["P"]
+    return ids[T[ids, 1] >= float(np.median(T[t["parts"]["teeth"], 1]))]
+
+
+def rows_by_lips(t: dict, P: np.ndarray, shapes: dict, tpl_vid, mm_per_unit: float, limits: dict | None = None):
+    """The teeth placed by the lips' line so an open mouth shows a row (build R's ruling). Measured in the file by the
+    shared measure (look/teeth.py), no still read. What is done, each said in millimetres:
+
+    1. at rest a row only ever goes away from the lips' line: an edge that stands past its own lip's edge (the upper
+       row's under the upper lip, the lower row's over the lower) is drawn back to sit `hidden_mm` behind it (lips
+       that do not quite seal then show the mouth's dark, not teeth). A row that sits further back is left where
+       the fit put it;
+    2. jawOpen is a turn of the jaw, but a carried shape moves each point by its own neighbourhood's size, so the lips
+       came away from the teeth they frame: the upper lip was drawn down over the upper row and the lower lip stood up
+       over the lower. In jawOpen the lips' own skin (and the mouth's lining with it) is put back by what each row
+       lacks to clear its lip (`show_mm`, `show_lower_mm`), never more than `lip_over_mm` past where the lip rests;
+    3. what a row still lacks after that, it comes toward the opening by as the jaw opens (in jawOpen itself, with its
+       gum, never more than `most_teeth_mm`): at rest it stays hidden, open it shows.
+
+    mouthClose, which shuts the lips over an open jaw, has the same correction taken from it.
+
+    Returns (P, shapes, what was done). P and shapes["jawOpen"] are new arrays; the visemes are mixes of jawOpen and
+    are made after this."""
+    from ..look import teeth as lt
+    L = {**ROWS, **(limits or {})}
+    P = np.asarray(P, float).copy()
+    parts = t["parts"]
+    if "teeth_upper" not in parts or "jawOpen" not in shapes:
+        return P, shapes, {"done": False, "why": "the template has no upper and lower teeth named, or no jawOpen"}
+    up, lo, face = np.asarray(parts["teeth_upper"]), np.asarray(parts["teeth_lower"]), np.asarray(parts["face"])
+    ring = np.asarray(tpl_vid)[lmk.LIPS_INNER]
+    if (ring < 0).any():
+        return P, shapes, {"done": False, "why": "the lips' inner line is not all on the template"}
+    k = float(mm_per_unit)
+    gt = np.asarray(parts["gums_tongue"])
+    upper_gt = _upper_half(t, gt)
+    upper_all = np.r_[up, upper_gt]
+    lower_all = np.r_[lo, np.setdiff1d(gt, upper_gt)]
+
+    def read(Q, nm):
+        return lt.row(Q, up, lo, ring, k, nm, {"open_mm": -1.0}, lips=face)
+    res = {"done": True, "limits": L}
+    r0 = read(P, "rest")
+    # by the column that stands furthest past the lip (the one that would show first in a slit), not the middle one
+    raise_ = float(max(r0["upper_edge_under_lip_most_mm"] + L["hidden_mm"], 0.0))
+    if raise_ > 0:
+        P[upper_all, 1] += raise_ / k
+    sink = float(max(r0["lower_edge_over_lip_most_mm"] + L["hidden_mm"], 0.0))
+    if sink > 0:
+        P[lower_all, 1] -= sink / k
+    r1 = read(P, "rest") if (raise_ > 0 or sink > 0) else r0
+    res["upper_row_at_rest"] = {"edge_under_lip_mm": {"before": r0["upper_edge_under_lip_mm"],
+                                                      "after": r1["upper_edge_under_lip_mm"]},
+                                "raised_mm": round(raise_, 2)}
+    res["lower_row_at_rest"] = {"edge_over_lip_mm": {"before": r0["lower_edge_over_lip_mm"],
+                                                     "after": r1["lower_edge_over_lip_mm"]},
+                                "lowered_mm": round(sink, 2)}
+    D0 = np.asarray(shapes["jawOpen"], float)
+    D = D0.copy()
+    o0 = read(P + D, "jaw_open")
+    # how far each lip moved against its own row in the shape as it arrives
+    lo_rest, up_rest = r1["lower_edge_over_lip_mm"], r1["upper_edge_under_lip_mm"]
+    came_up = max(up_rest - o0["upper_edge_under_lip_mm"], 0.0)
+    came_lo = max(lo_rest - o0["lower_edge_over_lip_mm"], 0.0)
+    lift = float(np.clip(L["show_mm"] - o0["upper_edge_under_lip_mm"], 0.0, came_up + L["lip_over_mm"]))
+    drop = float(np.clip(L["show_lower_mm"] - o0["lower_edge_over_lip_mm"], 0.0, came_lo + L["lip_over_mm"]))
+    if lift > 0 or drop > 0:
+        ids = np.r_[face, np.asarray(parts.get("mouth_socket", np.zeros(0, np.int64)), np.int64)]
+        n = len(ring)
+        half = n // 2
+        upl, lol = P[ring[: half + 1]], P[np.r_[ring[half:], ring[:1]]]
+
+        def dist(X, line):
+            return np.sqrt(((X[:, None, :] - line[None, :, :]) ** 2).sum(-1)).min(1)
+        x0, x1 = sorted((float(P[ring[0], 0]), float(P[ring[half], 0])))
+        mid, hw = (x0 + x1) / 2, max((x1 - x0) / 2, 1e-9)
+        box = ids[(np.abs(P[ids, 0] - mid) < hw + L["far_mm"] / k)
+                  & (np.abs(P[ids, 1] - float(P[ring, 1].mean())) < (L["far_mm"] + 12.0) / k)]
+        X = P[box]
+        du, dl = dist(X, upl) * k, dist(X, lol) * k
+        # which lip a point is of is read with the jaw open, where the two stand apart (shut, the lower lip's top
+        # lies as near the upper lip's inner line as its own)
+        Q = P + D
+        of_upper = dist(Q[box], Q[ring[: half + 1]]) <= dist(Q[box], Q[np.r_[ring[half:], ring[:1]]])
+
+        def fall(d):
+            u = np.clip((d - L["near_mm"]) / (L["far_mm"] - L["near_mm"]), 0.0, 1.0)
+            return 1.0 - u * u * (3 - 2 * u)
+        # nothing at the corners, where the two lips are one skin: whole across the middle 70%, none at the corner
+        cu = np.clip((np.abs(X[:, 0] - mid) / hw - 0.7) / 0.3, 0.0, 1.0)
+        corner = 1.0 - cu * cu * (3 - 2 * cu)
+        w_up = np.where(of_upper, fall(du), 0.0) * corner
+        w_lo = np.where(~of_upper, fall(dl), 0.0) * corner
+        D[box, 1] += (w_up * lift - w_lo * drop) / k
+    o1 = read(P + D, "jaw_open")
+    down = float(np.clip(L["show_mm"] - o1["upper_edge_under_lip_mm"], 0.0, L["most_teeth_mm"]))
+    if down > 0.05:
+        D[upper_all, 1] -= down / k
+    else:
+        down = 0.0
+    rise = float(np.clip(L["show_lower_mm"] - o1["lower_edge_over_lip_mm"], 0.0, L["most_teeth_mm"]))
+    if rise > 0.05:
+        D[lower_all, 1] += rise / k
+    else:
+        rise = 0.0
+    o2 = read(P + D, "jaw_open") if (down > 0 or rise > 0) else o1
+    res["jaw_open"] = {"upper_lip_put_back_mm": round(lift, 2), "lower_lip_put_back_mm": round(drop, 2),
+                       "upper_lip_had_come_down_mm": round(came_up, 2), "lower_lip_had_come_up_mm": round(came_lo, 2),
+                       "upper_row_comes_down_mm": round(down, 2), "lower_row_comes_up_mm": round(rise, 2),
+                       "upper_row_under_lip_mm": {"before": o0["upper_edge_under_lip_mm"], "after": o2["upper_edge_under_lip_mm"]},
+                       "lower_row_over_lip_mm": {"before": o0["lower_edge_over_lip_mm"], "after": o2["lower_edge_over_lip_mm"]},
+                       "upper_shows_share": {"before": o0["upper_shows_share"], "after": o2["upper_shows_share"]},
+                       "lower_shows_share": {"before": o0["lower_shows_share"], "after": o2["lower_shows_share"]}}
+    out = dict(shapes)
+    out["jawOpen"] = D
+    if "mouthClose" in shapes:
+        # mouthClose shuts the lips over the open jaw: what was added to jawOpen is taken from it, so the two together
+        # still bring the lips (and the upper row) to where they were
+        out["mouthClose"] = np.asarray(shapes["mouthClose"], float) - (D - D0)
+        res["mouth_close"] = "kept as jawOpen's counterpart (the correction taken from it)"
+    LOG.info("rows_by_lips: upper row raised %.2f mm at rest; jawOpen upper lip back %.2f mm, lower %.2f mm, upper row down "
+             "%.2f mm; upper shows %s -> %s", raise_, lift, drop, down, o0["upper_shows_share"], o2["upper_shows_share"])
+    return P, out, res
 
 
 # ------------------------------------------------------------------------------------------------ checks

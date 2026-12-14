@@ -33,7 +33,8 @@ def test_pictures():
 
 def test_shader_parameters():
     src = _src("polysmith_person.gd")
-    blocks = {"polysmith_skin.gdshader": "sm", "polysmith_iris.gdshader": "im", "polysmith_hair.gdshader": "hm"}
+    blocks = {"polysmith_skin.gdshader": "sm", "polysmith_iris.gdshader": "im", "polysmith_hair.gdshader": "hm",
+              "polysmith_hair_shadow.gdshader": "twin_mat"}          # build P: the strips' shadow twin
     bad = []
     for shader, var in blocks.items():
         u = _uniforms(shader)

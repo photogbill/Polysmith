@@ -193,7 +193,7 @@ class Rules(unittest.TestCase):
 
     def test_extension_file_and_settings_entry(self):
         from polysmith.connector import bundle, claude_settings
-        out = bundle.build(TMP / "x.mcpb", "D:\\Polysmith", True)
+        out = bundle.build(TMP / "x.mcpb", "E:\\Tools\\Polysmith", True)
         import zipfile
         with zipfile.ZipFile(out) as z:
             m = json.loads(z.read("manifest.json"))

@@ -6,6 +6,11 @@ For each lane (the whole figure first, then the head, skin, hands, body, hair, p
 picture: the portrait beside the same view, then the close-ups, the failing views first, each framed red when it fails
 (R0.2's picture measure, or a fail of the run that names it), with its name under it; and one line of verdict. The page
 (tools/finish_test.py) opens on these sheets before any table. Used as a module: `sheets(rows, out_dir)`.
+
+Build P, P0.7: a sheet says what it shows. Every sheet carries a banner naming the asset and the run it drew, read from
+the run's own folder (work/<asset>/gate/<run>), never from the order it was asked for; a row that names another asset
+than its folder is drawn under the folder's name and the difference is said. A lane with several assets (four
+subjects' hair) gets one sheet for each asset as well, named `<lane>__<asset>.jpg`, so no sheet can carry another's name.
 """
 from __future__ import annotations
 
@@ -85,12 +90,41 @@ def _tile(img_path: Path | None, label: str, bad: bool, portrait: bool = False):
     return t
 
 
-def sheet(lane: str, runs: list[dict], out_dir: Path) -> dict:
+BANNER = 26
+
+
+def asset_of(g: dict) -> tuple[str, str]:
+    """(the asset a run's folder belongs to, what to say when the row named another). A gate run lives in
+    work/<asset>/gate/<run>: the folder is the witness, not the row's own word."""
+    said = str(g.get("asset") or "")
+    run = Path(g["folder"])
+    if run.parent.name == "gate" and run.parent.parent.name and run.parent.parent.name != said:
+        real = run.parent.parent.name
+        return real, (f"asked for as {said!r}, drawn from {real!r}'s own folder" if said else "")
+    return said, ""
+
+
+def _banner(sh, text: str):
+    from PIL import Image, ImageDraw
+    out = Image.new("RGB", (sh.size[0], sh.size[1] + BANNER), (36, 40, 48))
+    out.paste(sh, (0, BANNER))
+    ImageDraw.Draw(out).text((8, 7), text[:200], fill=(230, 230, 230))
+    return out
+
+
+def sheet(lane: str, runs: list[dict], out_dir: Path, name: str = "") -> dict:
     """One lane's sheet from its gate runs (each {"asset", "run", "folder", "fails", "stills", "portrait"}), the
     newest run of each asset; returns {"lane", "file", "verdict", "failing", "runs"}."""
     from PIL import Image
-    tiles, failing, verdict_bits = [], [], []
+    tiles, failing, verdict_bits, shown, notes = [], [], [], [], []
+    several = len({asset_of(g)[0] for g in runs}) > 1
     for g in runs:
+        g = dict(g)
+        g["asset"], note = asset_of(g)
+        if note:
+            notes.append(note)
+        shown.append(f"{g['asset']} ({g.get('run', Path(g['folder']).name)})")
+        tag = f"{g['asset']}: " if several else ""
         run = Path(g["folder"])
         stills = [Path(s) for s in g.get("stills") or sorted(run.glob("*.png"))]
         stills = [s for s in stills if not s.name.startswith("_") and "beside_portrait" not in s.name]
@@ -102,11 +136,11 @@ def sheet(lane: str, runs: list[dict], out_dir: Path) -> dict:
         if por:
             tiles.append(_tile(Path(por), f"{g['asset']}: the portrait", False, portrait=True))
         if front is not None:
-            tiles.append(_tile(front, f"{front.stem}" + ("  FAILS" if front.stem in bad else ""), front.stem in bad))
+            tiles.append(_tile(front, f"{tag}{front.stem}" + ("  FAILS" if front.stem in bad else ""), front.stem in bad))
         rest = [s for s in stills if s != front]
         rest.sort(key=lambda s: (s.stem not in bad, s.stem))           # the failing views first
         for s in rest:
-            tiles.append(_tile(s, s.stem + ("  FAILS" if s.stem in bad else ""), s.stem in bad))
+            tiles.append(_tile(s, tag + s.stem + ("  FAILS" if s.stem in bad else ""), s.stem in bad))
         n_f = len(fails) + sum(1 for k in bad if not any(k in f for f in fails))
         verdict_bits.append(f"{g['asset']}: " + (f"{n_f} fail(s): " + "; ".join((fails + [w for v in bad.values() for w in v])[:2])
                                                  if n_f else "the numbers pass and every still is a picture"))
@@ -118,10 +152,16 @@ def sheet(lane: str, runs: list[dict], out_dir: Path) -> dict:
     for i, t in enumerate(tiles):
         sh.paste(t, ((i % COLS) * TILE[0], (i // COLS) * TILE[1]))
     out_dir.mkdir(parents=True, exist_ok=True)
-    f = out_dir / f"{lane}.jpg"
+    f = out_dir / f"{name or lane}.jpg"
+    sh = _banner(sh, f"{lane}: " + ", ".join(shown) + ("   [" + "; ".join(notes) + "]" if notes else ""))
     sh.save(f, quality=86)
     v = f"{lane}: " + " | ".join(verdict_bits)
-    return {"lane": lane, "file": str(f), "verdict": v, "failing": failing, "runs": len(runs)}
+    return {"lane": lane, "file": str(f), "verdict": v, "failing": failing, "runs": len(runs), "shows": shown,
+            "notes": notes}
+
+
+def _safe(s: str) -> str:
+    return "".join(c if c.isalnum() or c in "._-" else "_" for c in str(s))[:80] or "asset"
 
 
 def sheets(rows: list[dict], out_dir: Path, kit_stills: list[Path] | None = None) -> list[dict]:
@@ -129,7 +169,7 @@ def sheets(rows: list[dict], out_dir: Path, kit_stills: list[Path] | None = None
     drawn (the older ones are on the page below)."""
     newest: dict = {}
     for g in rows:
-        key = (g["asset"], g["set"])
+        key = (asset_of(g)[0], g["set"])
         if key not in newest or g["run"] > newest[key]["run"]:
             newest[key] = g
     by_lane: dict = {}
@@ -142,7 +182,13 @@ def sheets(rows: list[dict], out_dir: Path, kit_stills: list[Path] | None = None
     out = []
     for lane in LANE_ORDER + sorted(k for k in by_lane if k not in LANE_ORDER):
         if lane in by_lane:
-            out.append(sheet(lane, sorted(by_lane[lane], key=lambda g: g["asset"]), out_dir))
+            runs = sorted(by_lane[lane], key=lambda g: asset_of(g)[0])
+            one = sheet(lane, runs, out_dir)
+            assets = sorted({asset_of(g)[0] for g in runs})
+            if len(assets) > 1:                        # P0.7: a sheet for each asset, named from the asset it drew
+                one["by_asset"] = [sheet(lane, [g for g in runs if asset_of(g)[0] == a], out_dir,
+                                         name=f"{lane}__{_safe(a)}") for a in assets]
+            out.append(one)
     return out
 
 
@@ -157,7 +203,9 @@ def main(argv: list[str]) -> int:
                      "stills": sorted(p for p in f.glob("*.png"))})
     for s in sheets(rows, out):
         print(s["verdict"])
-        print("   ", s["file"])
+        print("   ", s["file"], "shows", ", ".join(s.get("shows") or []))
+        for a in s.get("by_asset") or []:
+            print("   ", a["file"], "shows", ", ".join(a.get("shows") or []))
     return 0
 
 

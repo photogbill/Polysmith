@@ -66,8 +66,10 @@ def _body_surface_measure(inp, who, ctx):
     "or at a material's border; route remesh (Blender): an even mesh at the tier's triangle budget, the full model's "
     "relief baked into a normal map and its colour carried, weights by nearest surface. The hands and the head are "
     "never touched. A body already smooth (C1 passes) is measured and left alone. A new stage; a checkpoint first.",
-    {"asset": "required", "route": "optional: auto (default: normals, and smoothing when the shape is coarse) | normals "
-     "| smooth | remesh", "tier": "optional (default the asset's)"}, long=True)
+    {"asset": "required", "route": "optional: auto (default: normals, and, when the shape is coarse, the close-up level "
+     "made finer up to the tier's budget, its old points kept) | normals | refine | smooth | remesh", "soften": "optional: "
+     "true also smooths small sharp lumps first (off: it can push a body out through a panel worn over it)",
+     "tier": "optional (default the asset's)"}, long=True)
 def _body_surface(inp, who, ctx):
     import numpy as np
     from .body import surface as su
@@ -77,7 +79,7 @@ def _body_surface(inp, who, ctx):
     before = _measure(src)
     route = str(inp.get("route") or "auto")
     tier = str(inp.get("tier") or rec.get("tier") or "principal")
-    if not before["facets"]["fails"] and route in ("normals", "auto", "smooth"):
+    if not before["facets"]["fails"] and route in ("normals", "auto", "smooth", "refine"):
         return done({"asset": rec["id"], "left_alone": True, "why": "the body is smooth already (C1 passes)",
                      "measured": before})
     tools = ["polysmith", "polysmith_body_surface"] + (["blender"] if route == "remesh" else [])
@@ -92,10 +94,16 @@ def _body_surface(inp, who, ctx):
                        minutes=60, say=say)
             if not (d / "model.glb").is_file():
                 raise store.StoreError(f"Blender wrote no model (see {_rel(d / '_run' / 'blender.log')}): {str(r)[:300]}")
+        elif route in ("refine", "auto") and any("shape" in f for f in before["facets"]["fails"]):
+            # build P: the shape is coarse (the subject's own mesh, not a decimated one): its small sharp lumps smoothed
+            # where they are, then the close-up level made finer where its faces turn sharpest, up to the tier's
+            # budget (polysmith/body/refine.py). The hands held, the other levels and meshes kept as they are.
+            res_refine = _refine(src, d / "model.glb", TIER_FACES.get(tier, 60000), say, soften=bool(inp.get("soften")))
+            (d / "refine.json").write_text(json.dumps(res_refine, indent=1, default=str), encoding="utf-8")
         else:
             b = su.body_prims(src)
             P_new = None
-            if route in ("smooth", "auto") and any("shape" in f for f in before["facets"]["fails"]):
+            if route == "smooth" and any("shape" in f for f in before["facets"]["fails"]):
                 # the shape is coarse or crumpled: smoothed without shrinking (Taubin), the hands (template parts,
                 # weighted to the hand's and fingers' bones) held, until the shape's facets pass or ten passes
                 keep = _hand_vertices(src, b)
@@ -120,6 +128,36 @@ def _body_surface(inp, who, ctx):
         raise
     return done({"asset": rec["id"], "stage": d.name, **res, "axes": AXES},
                 "body.gate (the close-ups of the chest, shoulders and forearm)")
+
+
+def _refine(src, out, budget: int, say, soften: bool = False) -> dict:
+    import numpy as np
+    from .body import glbedit, mend, refine as rf
+    from .ops_body import _prims_of, _skinned
+    s = _skinned(src)
+    B, rest, _ = mend.merge(_prims_of(s))
+    names = s.bone_names()
+    handish = np.array([("Hand" in n) for n in names] + [False])
+    held = (B["W"] * handish[np.clip(B["J"], 0, len(handish) - 1)]).sum(1) > 0.5
+    # the collar body.mend laid (a material named *_collar) is held too: its curves lifted outward, it bulged 3 mm more
+    mats_ = s.g.j.get("materials", [])
+    collar_m = [i for i, m in enumerate(mats_) if "_collar" in str(m.get("name", ""))]
+    if collar_m:
+        held[np.unique(B["F"][np.isin(B["fm"], collar_m)])] = True
+    soft = None
+    if soften:
+        # off by default (build P): on the first subject it took the shape's facets from 42% to 28% but moved the body
+        # under a panel worn over it out through the panel's lower edge (a row of dark teeth), and left the brooch's
+        # cone and the shard at the breastbone looking as they did
+        soft = rf.soften_spikes(B, held)
+        say(f"body.surface: {soft['spikes']} small sharp lumps smoothed ({soft['points_smoothed']} points, median "
+            f"{soft['moved_mm_median']} mm, at most {soft['moved_mm_max']} mm)")
+    fin = rf.refine(B, budget, held)
+    say(f"body.surface: {fin['split_edges']} edges split, {fin['faces_before']} -> {fin['faces_after']} faces "
+        f"(budget {budget})")
+    mats = json.loads(json.dumps(s.g.j.get("materials", [])))
+    glbedit.write(src, out, mend.split(B) + rest, materials=mats)
+    return {"spikes": soft, "refine": fin}
 
 
 def _hand_vertices(src, b):
@@ -174,19 +212,43 @@ def _body_yoke(inp, who, ctx):
             if "mesh" not in n:
                 continue
             nm = n.get("name") or g.j["meshes"][n["mesh"]].get("name") or ""
-            if nm.split("_LOD")[0] in ("Body", "Head"):
+            if {su.mesh_base_name(x).split("_LOD")[0] for x in (nm, g.j["meshes"][n["mesh"]].get("name"))} & {"Body", "Head"}:
                 for pi, prim in enumerate(g.j["meshes"][n["mesh"]]["primitives"]):
                     prims.append((f"{nm}#{pi}", prim))
         meshes = {key: g.accessor(prim["attributes"]["POSITION"]).astype(np.float64) for key, prim in prims}
         r = su.flatten_yoke(meshes, neck, sh_y, top)
+        renormed = 0
         for key, prim in prims:
+            P0 = meshes[key]
             Q = r["meshes"][key].astype(np.float32)
             prim["attributes"]["POSITION"] = g.add_accessor(Q, "VEC3", 34962, minmax=True)
+            # build P: the moved points' shading normals made again from the moved surface (positions welded); left as
+            # they were, the flattened yoke shaded as the funnel it had been, in alternating light and dark teeth
+            moved = np.linalg.norm(Q - P0, axis=1) > 1e-6
+            if moved.any() and "NORMAL" in prim["attributes"] and "indices" in prim:
+                F = g.accessor(prim["indices"]).astype(np.int64).reshape(-1, 3)
+                from .body import look_body as lb
+                w = lb.weld(Q.astype(np.float64), 1e-4)
+                Pw = np.zeros((int(w.max()) + 1, 3))
+                Pw[w] = Q
+                Fw = w[F]
+                fn = np.cross(Pw[Fw[:, 1]] - Pw[Fw[:, 0]], Pw[Fw[:, 2]] - Pw[Fw[:, 0]])
+                Nw = np.zeros_like(Pw)
+                for k in range(3):
+                    np.add.at(Nw, Fw[:, k], fn)
+                N = g.accessor(prim["attributes"]["NORMAL"]).astype(np.float32).copy()
+                Nm = Nw[w[moved]]
+                ok = np.linalg.norm(Nm, axis=1) > 1e-12
+                idx = np.nonzero(moved)[0][ok]
+                N[idx] = (Nm[ok] / np.linalg.norm(Nm[ok], axis=1, keepdims=True)).astype(np.float32)
+                prim["attributes"]["NORMAL"] = g.add_accessor(N, "VEC3", 34962)
+                renormed += int(len(idx))
         g.save(d / "model.glb")
         after = _measure(d / "model.glb")
         res = {"moved_points": r["moved"], "scale_min": r.get("scale_min"), "yoke_before": (before.get("yoke") or {}).get("flare"),
                "yoke_after": (after.get("yoke") or {}).get("flare"), "fails_after": after.get("fails"),
-               "said": "normals are the model's own (body.surface makes them again after the levels)"}
+               "normals_made_again": renormed,
+               "said": "the moved points' normals made again from the moved surface (build P)"}
         store.finish_stage(rec, st, ctx.get("run_id", ""), res)
     except Exception:
         store.move_aside(rec["id"], d, "failed_" + d.name)

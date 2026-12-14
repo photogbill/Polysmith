@@ -18,7 +18,6 @@ extends "res://gate_head.gd"
 ## hand_right_close) so Polysmith can hold the hands' tone against the face's.
 
 var people: Array = []
-var look                              # the kit's shared scene (R0.3)
 
 
 func _environment(L: Dictionary) -> void:

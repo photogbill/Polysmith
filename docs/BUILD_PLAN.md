@@ -1799,6 +1799,11 @@ marks recorded; the whole of "Done when" on a computer that has never seen RPG_F
 - A read operation writes a run folder each time it is called, so a window that polls would fill `logs\runs\`: the job
   tray reads the queue directly and the counts are asked when the page changes, not on a timer.
 
+*Build P, block P0 (2026-12-13).* The five edits that waited are in: the connector and the command line load the window's
+operations, `generate.model` sends a brought workflow in use, `licences.check` reads its state, the three ledger
+entries are entered (one read again at its source), the test's sample path is neutral; the sweep prints no finding.
+Note: `docs\BUILD_PASS.md`.
+
 ### Phase 8 · Skin
 
 A lane of its own (operations `skin.*` in `polysmith\ops_skin.py`, code in `polysmith\skin\`, page `docs\SKIN.md`, gate set
@@ -2021,6 +2026,13 @@ thin picture is 0; the engine divides by it under lights without shadows): fixed
 the lids' patches are carried in; the rule's roughness is drawn; skin.body moves the shade too (no white texels); the
 pack is weighed on the card (108.7 MB of 256). Still open: the ear's red lines (R2.4), face to hand under one light, the
 made-up head's likeness (mostly the head's). Full note under Build R.
+
+*Build P, block P0 (2026-12-13).* The kit's skin shader computes the light through thin skin itself (the ear's red
+lines: 0.76% to 0.36%, limit 0.5%), and a head's or a person's pictures are written compressed for the card beside
+the plain ones by the engine's own encoder (a packed head: 112.7 MB on the card from the real files, 482.7 plain).
+Note: `docs\BUILD_PASS.md`.
+
+- After P0 (2026-12-13): the teeth's rows placed by the lips' line and the shut-lip viseme mended (`head.shapes`); the Head set's unlit still drawn from the portrait's own camera distance; the join's yoke a line carried on from the shoulders. Nose to lip and the collar's number still fail: see the note at the foot of `BUILD_PASS.md`.
 
 ### Review builds (2026-12-11): proportion, hair likeness, the body at take-in, the gate
 
@@ -3149,6 +3161,19 @@ scene draws the backlit ear with shadow-map bands and edge lines (R0). (c) R1's 
 staring, outline 88%. (d) `docs\BUILD_PLAN.md` lines 924, 1742 and 1764 trip `tools\sweep.py` (not this block's). (e) The
 joined figure shows a pale disc on the chest under the collar in `neck_join` (the body lane's).
 
+### Build P (2026-12-13): a person passes
+
+Cut after builds F, R and S were read against their own Done notes and the newest engine runs of every lane:
+everything still open, in one place. The ground under the lanes (P0), the head on the first template (P1), the second
+template's eyes (P2), the body, its shoulders and hands (P3), hair (P4), skin (P5), build S's blocks S1 and S2 (P6),
+Phase 6 in the engine (P7), the whole person (P8), and Phase 7's release with the forge's queue (P9). It is its own
+file: `docs\BUILD_PASS.md`. Its Done notes go at the foot of that file, with one line under each phase they touch.
+
+*Block P0, the ground under the lanes: done 2026-12-13.* The Head set draws through the shared scene (its front still
+0.2 from the kit's, was 27.4); five measures the lanes found missing, each with its fixture; the older sets' light
+presets brought to the kit's own (they clipped skin facing the key); one clock; the sweep clean. Its note is at the
+foot of `docs\BUILD_PASS.md`.
+
 ### What can run side by side
 
 Phase 5 does not depend on Phases 2 to 4 and can be built in parallel after Phase 1. Phase 3's shell (R1,
@@ -3235,3 +3260,7 @@ target), 4b (the body measured and corrected at take-in), G (the gate's own chec
 
 **2026-12-12, build F.** Section 12 gained build F (`docs\BUILD_FINISH.md`): everything between the lanes as
 built and one principal person finished, found by reading the newest engine stills of every lane.
+
+**2026-12-13, build P.** Section 12 gained build P (`docs\BUILD_PASS.md`): every "Done when" not yet met and every
+line left under "Not built" or "Not run" by builds F, R and S and Phases 0, 6, 7 and 8, ordered so that one principal
+person passes the Person set and Polysmith is released.

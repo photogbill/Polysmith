@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 import os
 import shutil
 
@@ -68,13 +69,18 @@ def _load(aid):
     "body), the performance (perform.json, its sound) and delivery.json. A new stage.",
     {"asset": "required: a person asset whose head is joined", "skin_asset": "optional (default <head>_skin, newest)",
      "hair_asset": "optional (default hair_<head>, newest)", "perform_from": "optional: an asset with perform.* stages "
-     "(default the head asset)"}, long=True)
+     "(default the head asset)", "plain_pictures": "optional: true leaves every picture plain (by default the person's "
+     "and the hair's are also written compressed for the card, build P)"}, long=True)
 def _person_deliver(inp, who, ctx):
     from .geom.meshio import Glb
     say = ctx.get("say") or (lambda m: None)
     rec = store.load(_asset(inp))
     hid = (rec.get("person") or {}).get("head_asset")
-    src_s, src = _newest_stage_with(rec)
+    # the newest stage that is not itself a delivery: delivering a delivery carried the skin's pictures twice (seen in
+    # build P: 122 MB on the card became 202)
+    src_s = next((s for s in reversed(store.live_stages(rec)) if s.get("op") != "person.deliver"
+                  and (store.stage_dir(rec, s) / "model.glb").is_file()), None)
+    src = store.stage_dir(rec, src_s) if src_s else None
     if src is None:
         raise store.StoreError(f"{rec['id']} has no stage with a model to deliver")
     join_s = next((s for s in reversed(store.live_stages(rec)) if s.get("op") == "body.join_head"), None)
@@ -154,9 +160,44 @@ def _person_deliver(inp, who, ctx):
                 res["files"].append("line.wav")
             res["perform"] = f"{pf['id']} {pd.name}"
         res["file_mb"] = round((d / "model.glb").stat().st_size / 2 ** 20, 1)
+        # build P, P0.10: the pictures compressed for the card beside the plain ones, the person's and the hair's, and
+        # the whole weighed as the card holds it from those files (plain where the engine is not here, said)
+        if not inp.get("plain_pictures"):
+            from .export_kits import pictures as PX
+            comp = {}
+            for f in ("model.glb", "hair.glb"):
+                if not (d / f).is_file():
+                    continue
+                try:
+                    cr = PX.compress(d / f, say)
+                    comp[f] = {"folder": Path(cr["folder"]).name, "gpu_mb": cr.get("gpu_mb"), "fails": cr["fails"]}
+                    if not cr["fails"]:
+                        res["files"].append(Path(cr["folder"]).name + "/")
+                    else:
+                        res["said"].append(f"{f}: its pictures stay plain ({'; '.join(cr['fails'][:2])})")
+                except Exception as e:  # noqa: BLE001 - delivered with plain pictures, said
+                    comp[f] = {"why": f"{type(e).__name__}: {e}"}
+                    res["said"].append(f"{f}: its pictures stay plain ({type(e).__name__}: {e})")
+            res["compressed"] = comp
+        try:
+            from .skin import weight as WT
+            tier = str(rec.get("tier") or "principal")
+            wm = WT.weigh(d / "model.glb", tier)
+            wh = WT.weigh(d / "hair.glb", tier) if (d / "hair.glb").is_file() else None
+            total = round(wm["gpu_mb"] + (wh["gpu_mb"] if wh else 0.0), 1)
+            (d / "weight.json").write_text(json.dumps({"person": wm, "hair": wh, "gpu_mb": total,
+                                                       "budget_mb": wm["budget_mb"]}, indent=1), encoding="utf-8")
+            res["on_the_card"] = {"gpu_mb": total, "person_mb": wm["gpu_mb"], "hair_mb": wh["gpu_mb"] if wh else None,
+                                  "budget_mb": wm["budget_mb"], "within_budget": wm["budget_mb"] is None or
+                                  total <= wm["budget_mb"], "from_the_files": bool(wm.get("compressed_files")) and
+                                  (wh is None or bool(wh.get("compressed_files")))}
+            res["files"].append("weight.json")
+        except Exception as e:  # noqa: BLE001 - said, the delivery stands
+            res["said"].append(f"not weighed ({type(e).__name__}: {e})")
         (d / "delivery.json").write_text(json.dumps({"files": res["files"], "contract": "docs/KIT.md",
                                                     "kit": "polysmith/export_kits/godot", **{k: res.get(k) for k in
-                                                    ("skin", "hair", "perform")}}, indent=1), encoding="utf-8")
+                                                    ("skin", "hair", "perform", "compressed", "on_the_card")}},
+                                                   indent=1), encoding="utf-8")
         res["files"].append("delivery.json")
         for m in res["said"]:
             say("person.deliver: " + m)

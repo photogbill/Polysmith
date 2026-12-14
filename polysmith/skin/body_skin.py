@@ -46,12 +46,24 @@ def _lab(rgb):
     return srgb_to_lab(np.clip(np.asarray(rgb, float), 0, 255).astype(np.uint8))
 
 
+RATIO_BAND = 0.7        # blood to melanin within this factor (in log) of the head's
+RATIO_NEAR = 0.06       # ... or, where a ratio is under the floor, within this much of it outright
+RATIO_FLOOR = 0.02      # under this a ratio is too small for a factor to mean anything
+
+
 def skin_pixels(p: dict, tone: dict) -> np.ndarray:
+    """Build Q: the ratio band is a factor only where both ratios are large enough to carry one. A pale skin's blood
+    term is near zero (0.03 over 0.8), so its ratio to another pale skin's was a factor of six and no texel of a pale
+    hand was taken; and two ratios under the floor were both clamped and always agreed. Near the floor the ratios are
+    compared outright instead."""
     r_head = tone["blood"] / max(abs(tone["melanin"]), 1e-6)
     mel = p["melanin"]
     ratio = p["blood"] / np.maximum(np.abs(mel), 1e-6)
-    return (mel > 0.35 * tone["melanin"]) & (mel < 2.8 * tone["melanin"]) & \
-        (np.abs(np.log(np.maximum(ratio, 1e-3) / max(r_head, 1e-3))) < 0.7) & (p["shade"] < tone["shade"] + 1.2)
+    near = np.abs(ratio - r_head) < RATIO_NEAR
+    if r_head > RATIO_FLOOR:                               # a factor where the texel's ratio can carry one, else outright
+        by_factor = np.abs(np.log(np.maximum(ratio, 1e-3) / r_head)) < RATIO_BAND
+        near = np.where(ratio > RATIO_FLOOR, by_factor, near)
+    return (mel > 0.35 * tone["melanin"]) & (mel < 2.8 * tone["melanin"]) & near & (p["shade"] < tone["shade"] + 1.2)
 
 
 OD_KNEE = 0.04          # optical density below which a channel is eased toward white, never past it
@@ -89,7 +101,18 @@ def retone_pixels(a: np.ndarray, tone: dict, min_px: int = 200):
     before = np.median(a[..., :3][sk], 0)
     shift = {k: tone[k] - float(np.median(p[k][sk])) for k in ("melanin", "blood", "shade")}
     wgt = eased_mask(sk)
-    rgb = compose_held({k: p[k] + shift[k] * wgt for k in ("melanin", "blood", "shade")})
+    # build P: melanin and blood scaled by the ratio of the medians, not moved by their difference (shade, which can be
+    # either sign, is still moved): a texel already light, moved by the median's whole difference, went past the knee
+    # toward white, and a hand made paler this way had 13 to 15% of its picture near white (its knuckles' and fingers'
+    # light flecks, where its own picture had none)
+    new = {}
+    for k in ("melanin", "blood", "shade"):
+        med = float(np.median(p[k][sk]))
+        if k != "shade" and med > 0.05 and tone[k] > 0.0:
+            new[k] = p[k] * (1.0 + (tone[k] / med - 1.0) * wgt)
+        else:
+            new[k] = p[k] + shift[k] * wgt
+    rgb = compose_held(new)
     nw = lambda x: float(((x.min(-1) >= 235) & (x.max(-1) - x.min(-1) < 18)).mean())     # noqa: E731
     white_before = nw(a[..., :3][sk])
     a[..., :3] = a[..., :3] * (1 - wgt[..., None]) + rgb * wgt[..., None]

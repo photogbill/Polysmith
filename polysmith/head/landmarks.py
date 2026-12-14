@@ -247,6 +247,43 @@ def contour_vertices(t: dict) -> dict:
     return out
 
 
+def lips_seen_line(t: dict, P: np.ndarray, vid) -> dict:
+    """Build P, P1.4: where a picture's inner-lip points belong on the head: the line seen between shut lips. The
+    template's own inner-lip points sit on the skin's edge, some 5 mm inside the mouth and above (below) the line the
+    lips meet on; a face finder puts its inner-lip points on the line that is seen. For each inner-lip point but the two
+    corners: in its own column, the upper lip's lowest skin (the lower lip's highest). {landmark: point}."""
+    vid = np.asarray(vid)
+    ring = vid[LIPS_INNER]
+    if (ring < 0).any():
+        return {}
+    face = np.asarray(t["parts"]["face"])
+    half = len(LIPS_INNER) // 2
+    up, lo = P[ring[: half + 1]], P[np.r_[ring[half:], ring[:1]]]
+    width = abs(float(P[ring[half], 0] - P[ring[0], 0]))
+    if width <= 0:
+        return {}
+
+    def at(line, x):
+        o = np.argsort(line[:, 0])
+        return float(np.interp(x, line[o, 0], line[o, 1]))
+    out = {}
+    for i, k in enumerate(LIPS_INNER):
+        if i in (0, half):
+            continue
+        x = float(P[ring[i], 0])
+        y_u, y_l = at(up, x), at(lo, x)
+        if y_u <= y_l:
+            continue
+        yc = 0.5 * (y_u + y_l)
+        col = face[(np.abs(P[face, 0] - x) < 0.02 * width) & (P[face, 1] > y_l - 0.1 * width) & (P[face, 1] < y_u + 0.1 * width)]
+        side = col[P[col, 1] > yc] if i < half else col[P[col, 1] < yc]
+        if not len(side):
+            continue
+        j = side[np.argmin(P[side, 1])] if i < half else side[np.argmax(P[side, 1])]
+        out[int(k)] = P[j].copy()
+    return out
+
+
 def interocular(pts: np.ndarray) -> float:
     """The distance between the eyes (the middles of the two eye-corner pairs): the unit of the landmark error."""
     l = (pts[NAMED["eye_L_outer"]] + pts[NAMED["eye_L_inner"]]) / 2

@@ -91,11 +91,15 @@ def _body_mend(inp, who, ctx):
             marks = mend.worn_pieces(s, B, hair_rgb, sayl)
             res["worn_pieces"] = marks
         if "hair" in steps:
-            res["hair"] = mend.hair_off(B, s, hair_rgb, hands_m, sayl)
-            cf = lb.find_collar(B["P"], B["F"], neck, fm=B["fm"], mat_names=names)
+            nf = len(B["F"])
+            res["hair"] = mend.hair_off(B, s, hair_rgb, hands_m, sayl, collar_f=cf, mats=mats)
+            # build P: the hair's top edge now lies on the collar's rim, so the collar is no longer a piece of its own
+            # by position; its faces are the same faces unless the hair's were dropped
+            if len(B["F"]) != nf:
+                cf = lb.find_collar(B["P"], B["F"], neck, fm=B["fm"], mat_names=names)
         collar_f = cf
         if "collar" in steps:
-            r = mend.lay_collar(B, cf, mats, sayl)
+            r = mend.lay_collar(B, cf, mats, sayl, C=mend.face_colours(B, s))
             collar_f = r.pop("_collar_f", cf)
             res["collar"] = r
         if "holes" in steps:
@@ -180,7 +184,7 @@ def _hands_paint(inp, who, ctx):
                 fp = Image.new("L", (W, H), 0)
                 dr = ImageDraw.Draw(fp)
                 for tri in s.F[fs]:
-                    dr.polygon([(float(s.UV[v, 0] % 1.0) * W, float(s.UV[v, 1] % 1.0) * H) for v in tri], fill=255)
+                    dr.polygon([(float(lb.uv_tile(s.UV[v, 0])) * W, float(lb.uv_tile(s.UV[v, 1])) * H) for v in tri], fill=255)
                 foot = binary_dilation(np.asarray(fp) > 0, iterations=3)
                 px = a[foot]
                 bad_px = lb.unpainted(px)
@@ -202,8 +206,7 @@ def _hands_paint(inp, who, ctx):
                 L2 = lb.lab(a[foot])
                 med2 = np.median(L2, 0)
                 if target_lab is not None:
-                    shift = target_lab - med2
-                    a[foot] = _lab_to_rgb(L2 + shift)
+                    a[foot] = _lab_to_rgb(tone_onto(L2, med2, target_lab))
                 report["pictures"].append({"texture": ti, "side": side, "footprint_texels": int(foot.sum()),
                                            "filled_texels": n_bad, "filled_share": round(n_bad / max(int(foot.sum()), 1), 4),
                                            "median_lab_before": np.round(med, 1).tolist(),
@@ -216,7 +219,7 @@ def _hands_paint(inp, who, ctx):
             allfp = Image.new("L", (W, H), 0)
             dr2 = ImageDraw.Draw(allfp)
             for tri in s.F[use]:
-                dr2.polygon([(float(s.UV[v, 0] % 1.0) * W, float(s.UV[v, 1] % 1.0) * H) for v in tri], fill=255)
+                dr2.polygon([(float(lb.uv_tile(s.UV[v, 0])) * W, float(lb.uv_tile(s.UV[v, 1])) * H) for v in tri], fill=255)
             inside = binary_dilation(np.asarray(allfp) > 0, iterations=2)
             if inside.any():
                 _, (py, px_) = distance_transform_edt(~inside, return_indices=True)
@@ -253,7 +256,11 @@ def _head_tone_lab(rec, inp, say):
     try:
         from .ops_skin_layers import _tone_source
         from .skin import body_skin as bs, layers as L
-        trec = store.load(str(inp["tone_from"])) if inp.get("tone_from") else _tone_source(rec)
+        # build P: unnamed, the tone the body was given by skin.body (its own stage says which asset), and only then the
+        # person's head's skin asset: the newest skin asset of the head had been taken, another tone than the body's
+        # (colourless, b* 2), and the hands came out paler and greyer than the arms, 13 to 17% of them near white
+        named = inp.get("tone_from") or _skin_body_tone_from(rec)
+        trec = store.load(str(named)) if named else _tone_source(rec)
         tone = bs.head_tone(trec)
         rgb = L.compose({k: np.array([tone[k]]) for k in ("melanin", "blood", "shade")})[0]
         lab = lb.lab(np.asarray(rgb, float)[None])[0]
@@ -262,6 +269,34 @@ def _head_tone_lab(rec, inp, say):
     except Exception as e:  # noqa: BLE001
         say(f"hands.paint: no head tone ({type(e).__name__}: {e}); the hands are filled but keep their own tone")
         return None, f"none ({type(e).__name__}: {e})"
+
+
+def tone_onto(L2, med2, target_lab):
+    """Build P: texels in CIELAB moved so their median lands on target_lab. Lightness by the difference (made brighter,
+    eased toward white so a light texel is not pushed past it); the colour scaled about grey by the chromas' ratio, its
+    hue kept, then the median's own small turn of hue, given in proportion to each texel's chroma. A plain shift of a*
+    and b* turned every pale, low-chroma texel (a highlight, a nail) grey or blue-white, and hands toned from b* 27 to
+    15 came out 13 to 28% near white."""
+    import numpy as np
+    L2 = np.asarray(L2, float)
+    med2, target_lab = np.asarray(med2, float), np.asarray(target_lab, float)
+    L3 = L2.copy()
+    dL = float(target_lab[0] - med2[0])
+    ease = np.clip((100.0 - L2[:, 0]) / max(100.0 - med2[0], 1e-6), 0, 1) if dL > 0 else 1.0
+    L3[:, 0] += dL * ease
+    c_med = float(np.hypot(med2[1], med2[2]))
+    k = float(np.hypot(target_lab[1], target_lab[2])) / max(c_med, 1e-6)
+    L3[:, 1:] *= k
+    L3[:, 1:] += (target_lab[1:] - med2[1:] * k) * np.clip(np.hypot(L2[:, 1], L2[:, 2]) / max(c_med, 1e-6), 0, 1)[:, None]
+    return L3
+
+
+def _skin_body_tone_from(rec) -> str | None:
+    """The asset skin.body took its tone from, by its newest stage's own record (None if it named none)."""
+    for st in reversed(rec.get("stages") or []):
+        if st.get("op") == "skin.body":
+            return (st.get("params") or {}).get("tone_from") or None
+    return None
 
 
 def _lab_to_rgb(L):

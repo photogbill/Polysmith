@@ -16,7 +16,9 @@ stills, beside the portrait, after the face's points are found in both (MediaPip
                       the temples and the jaw; the seam).
 
 The shared helpers for these (polysmith\\look\\) were not written when this file was; the measures live here, in the
-head's own lane, to be folded into the shared ones later. Every number and every reason is returned and logged.
+head's own lane. Build P, P0: R0.2 is now the shared picture.check on the face's skin, and the outline and the
+proportions are the shared polysmith\\look\\face.py, judged on the run's still without light (front_flat) when it drew
+one. Every number and every reason is returned and logged.
 """
 from __future__ import annotations
 
@@ -64,11 +66,7 @@ def to_lab(rgb: np.ndarray) -> np.ndarray:
 
 
 def polygon_mask(shape, pts) -> np.ndarray:
-    from PIL import Image, ImageDraw
-    im = Image.new("L", (int(shape[1]), int(shape[0])), 0)
-    if len(pts) >= 3:
-        ImageDraw.Draw(im).polygon([tuple(map(float, p)) for p in pts], fill=1)
-    return np.asarray(im, bool)
+    return look_face.polygon_mask(shape, pts)
 
 
 def disc_mask(shape, c, r) -> np.ndarray:
@@ -111,42 +109,11 @@ def masks(shape, p: np.ndarray) -> dict:
             "iris_L": disc_mask(shape, p[IRIS_L], 0.11 * io), "iris_R": disc_mask(shape, p[IRIS_R], 0.11 * io)}
 
 
-def ratios(p: np.ndarray) -> dict:
-    d = lambda a, b: float(np.linalg.norm(p[a] - p[b]))
-    io = d(33, 263)
-    return {"width_to_height": d(234, 454) / d(10, 152), "jaw_to_cheek": d(172, 397) / d(234, 454),
-            "nose_to_lip": d(2, 13) / io, "lip_to_chin": d(14, 152) / io}
-
-
-RATIO_WORDS = {"width_to_height": ("narrower", "wider"), "jaw_to_cheek": ("narrower in the jaw", "wider in the jaw"),
-               "nose_to_lip": ("shorter from nose to lip", "longer from nose to lip"),
-               "lip_to_chin": ("shorter from lip to chin", "longer from lip to chin")}
-
-
-def similarity_2d(A: np.ndarray, B: np.ndarray):
-    """s, R, t taking A onto B (Umeyama, 2D)."""
-    ma, mb = A.mean(0), B.mean(0)
-    a, b = A - ma, B - mb
-    U, S, Vt = np.linalg.svd(b.T @ a / len(A))
-    D = np.eye(2)
-    if np.linalg.det(U @ Vt) < 0:
-        D[1, 1] = -1
-    R = U @ D @ Vt
-    s = float(np.trace(np.diag(S) @ D) / (a ** 2).sum(1).mean())
-    return s, R, mb - s * R @ ma
-
-
-def outline_overlap(p: np.ndarray, q: np.ndarray, size: int = 600) -> float:
-    """The face outlines' overlap (intersection over union) after p is laid onto q by the eye corners."""
-    eyes = [33, 133, 362, 263]
-    s, R, t = similarity_2d(p[eyes], q[eyes])
-    pa = (s * p[lmk.FACE_OVAL] @ R.T) + t
-    qa = q[lmk.FACE_OVAL]
-    lo = np.minimum(pa.min(0), qa.min(0))
-    k = (size - 1) / max(float((np.maximum(pa.max(0), qa.max(0)) - lo).max()), 1e-9)
-    A = polygon_mask((size, size), (pa - lo) * k)
-    B = polygon_mask((size, size), (qa - lo) * k)
-    return float((A & B).sum() / max((A | B).sum(), 1))
+# build P, P0.5: the outline and the proportions are the shared measure's (polysmith/look/face.py), judged on the
+# still without light; the names stay here for the lane's own callers
+from ..look.face import RATIO_WORDS, outline_overlap, ratios, similarity_2d  # noqa: E402,F401
+from ..look import face as look_face  # noqa: E402
+from ..look import picture as look_picture  # noqa: E402
 
 
 def iris_share(p: np.ndarray) -> dict:
@@ -233,13 +200,11 @@ def judge_still(name: str, rgb: np.ndarray, p: np.ndarray, portrait: np.ndarray 
     lab = to_lab(rgb)
     skin = m["skin"]
     n = max(int(skin.sum()), 1)
-    white = float((rgb[..., :3].min(-1) >= 250)[skin].sum() / n)
-    black = float((rgb[..., :3].max(-1) <= 20)[skin].sum() / n)
-    r = {"still": name, "skin_pixels": int(skin.sum()), "white_share": round(white, 4), "black_share": round(black, 4)}
-    if white > L["white_share"]:
-        fails.append(f"{name}: skin clipped to white on {white:.1%} (limit {L['white_share']:.0%})")
-    if black > L["black_share"]:
-        fails.append(f"{name}: skin at black on {black:.1%} (limit {L['black_share']:.0%})")
+    # build P, P0.4: R0.2 is the shared measure's (polysmith/look/picture.py: its levels and limits), on the face's
+    # own skin; this file's own count gave way to it
+    pc = look_picture.check(rgb, name, mask=skin) if n > 1 else {"black_share": None, "clipped_share": None, "fails": []}
+    r = {"still": name, "skin_pixels": int(skin.sum()), "white_share": pc["clipped_share"], "black_share": pc["black_share"]}
+    fails += [f.replace("of the subject", "of the skin") for f in pc["fails"]]
     px_mm = pupil_px(p) / PUPIL_MM
     st = long_steps(rgb, m["face"] & ~m["features"], px_mm, L["patch_dE"], L["patch_mm"])
     r["patches"] = st
@@ -288,21 +253,13 @@ def judge_still(name: str, rgb: np.ndarray, p: np.ndarray, portrait: np.ndarray 
         col["eye_band_darker_than_portrait"] = bands
     r["colour"] = col
     if shape:
-        # proportions and the outline
-        rs, rq = ratios(p), ratios(q)
-        rat = {}
-        for k in rs:
-            share = rs[k] / max(rq[k], 1e-9)
-            rat[k] = {"still": round(rs[k], 3), "portrait": round(rq[k], 3), "share": round(share, 3)}
-            if abs(share - 1) > L["ratio_off"]:
-                w = RATIO_WORDS[k][0 if share < 1 else 1]
-                fails.append(f"{name}: the face is {w} than the portrait's ({k.replace('_', ' ')} {rs[k]:.3f} against "
-                             f"{rq[k]:.3f}, {share - 1:+.0%})")
-        r["proportions"] = rat
-        ov = outline_overlap(p, q)
-        r["outline_overlap"] = round(ov, 3)
-        if ov < L["outline_overlap"]:
-            fails.append(f"{name}: the face's outline overlaps the portrait's by {ov:.0%} (limit {L['outline_overlap']:.0%})")
+        # proportions and the outline (the shared measure; judge_run judges them on the still without light when the
+        # run drew one, and then this lit one is only said)
+        sh = look_face.shape(p, q, name, {"outline_overlap": L["outline_overlap"], "ratio_off": L["ratio_off"]})
+        r["proportions"] = sh["proportions"]
+        r["outline_overlap"] = sh["outline_overlap"]
+        r["shape_fails"] = sh["fails"]
+        fails += sh["fails"]
     if eyes:
         # R0.5 the eyes from the still
         es, eq = iris_share(p), iris_share(q)
@@ -377,6 +334,19 @@ def judge_run(run_dir: Path, portrait_file: Path | None, portrait_pts=None, say=
         r = judge_still(name, rgb, p, portrait, q, shape=(name == "front"), eyes=name in ("front", "eyes_close"),
                         front_lit=name in ("front", "eyes_close", "smile"))
         r["points"] = np.round(p, 1).tolist()
+        if name == "front":
+            # build P, P0.5: the face's shape from the still without light, where the lamp cannot move it. The lit
+            # still's own shape fails are taken back (kept under shape_fails, said) when the flat still is judged.
+            fl = look_face.judge(run_dir, q, lambda a: lmk.detect(a, det), lit_pts=p,
+                                 limits={"outline_overlap": LIMITS["outline_overlap"], "ratio_off": LIMITS["ratio_off"]})
+            r["shape_on"] = fl["on"]
+            r["flat"] = {k: fl.get(k) for k in ("shape", "light", "points")}
+            if fl["on"] != "lit":
+                r["fails"] = [f for f in r["fails"] if f not in r.get("shape_fails", [])] + fl["fails"]
+                if fl["shape"]:
+                    r["proportions_lit"], r["outline_overlap_lit"] = r.get("proportions"), r.get("outline_overlap")
+                    r["proportions"], r["outline_overlap"] = fl["shape"]["proportions"], fl["shape"]["outline_overlap"]
+            r["says"] = r["says"] + fl["says"]
         stills[name] = r
         fails += r["fails"]
         says += r["says"]

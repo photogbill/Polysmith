@@ -23,10 +23,9 @@ import os
 import re
 import shutil
 import time
-from datetime import datetime
 from pathlib import Path
 
-from . import licences, paths
+from . import licences, log, paths
 
 KINDS = ("prop", "piece", "vehicle", "creature", "person", "costume")     # costume: build F, H3
 TIERS = ("crowd", "named", "principal", "film")
@@ -39,7 +38,8 @@ class StoreError(Exception):
 
 
 def now() -> str:
-    return datetime.now().isoformat(timespec="seconds")
+    """This computer's local time, whichever shell asks (log.local_now): one clock for every stamp."""
+    return log.local_now().isoformat(timespec="seconds")
 
 
 def sha256(p: Path) -> str:
@@ -215,7 +215,7 @@ def checkpoint(rec: dict, label: str, who: str) -> dict:
 
 def move_aside(aid: str, p: Path, why: str) -> Path:
     """Move instead of delete: into work\\<id>\\_moved\\<stamp>_<why>\\."""
-    dest = paths.ensure(folder(aid) / "_moved" / f"{datetime.now():%Y%m%d-%H%M%S}_{slug(why)}")
+    dest = paths.ensure(folder(aid) / "_moved" / f"{log.local_now():%Y%m%d-%H%M%S}_{slug(why)}")
     target = dest / p.name
     shutil.move(str(p), str(target))
     return target

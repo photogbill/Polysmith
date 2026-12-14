@@ -30,6 +30,8 @@ var current: Dictionary = {}
 var units: float = 1.0
 var fov: float = 25.0
 var notes: Array = []
+var hold_hair_still: bool = false      # true: a dressed person's hair hangs at rest (its springs off), for stills held
+#                                        against each other (look.parity); the sets that show hair moving leave it false
 
 
 func setup(viewport: SubViewport, camera: Camera3D, kit_folder: String) -> void:
@@ -133,9 +135,11 @@ func dress(model: Node3D, glb_path: String, parent: Node) -> Node3D:
 	var person: Node3D = Node3D.new()
 	person.set_script(load(kit.path_join("polysmith_person.gd")))
 	person.set("living_eyes", false)
+	person.set("sway_alive", not hold_hair_still)
 	parent.add_child(person)
 	person.call("apply_to", model, glb_path)
 	notes.append_array(person.get("notes") as Array)
+	soften(person)
 	return person
 
 
@@ -144,12 +148,23 @@ func load_dressed(glb_path: String, parent: Node) -> Dictionary:
 	var person: Node3D = Node3D.new()
 	person.set_script(load(kit.path_join("polysmith_person.gd")))
 	person.set("living_eyes", false)
+	person.set("sway_alive", not hold_hair_still)
 	parent.add_child(person)
 	var model: Node3D = person.call("load_person", glb_path)
 	notes.append_array(person.get("notes") as Array)
 	if model == null:
 		return {}
+	soften(person)
 	return {"person": person, "model": model}
+
+
+func soften(person: Node) -> void:
+	## Hair strips under this scene's lights: the Hair set's own blur on every shadowed light (the person script's
+	## hair_shadow_blur), so the kit's project and the gate cast one shadow.
+	if int(person.get("hair_strips")) > 0:
+		for l in lights:
+			person.call("soften_for_hair", l)
+		notes.append("hair strips: shadowed lights blur %.1f" % float(person.get("hair_shadow_blur")))
 
 
 func skeleton_of(n: Node) -> Skeleton3D:
@@ -189,11 +204,16 @@ func box_of(n: Node) -> AABB:
 	var sk: Skeleton3D = skeleton_of(n)
 	if sk != null and sk.get_bone_count() > 3:
 		var bb: AABB = bone_box(sk)
-		if bb.size.y > 0.0 and (box.size.y < bb.size.y * 0.5 or box.size.y > bb.size.y * 2.0):
+		# a whole figure (a skeleton with hips or a spine) is always boxed by its skeleton: with hair hung on its head the
+		# meshes' box is the hair's own, near enough the figure's height to pass the old test (0.85 against 1.6;
+		# the face was framed three times too close, build P)
+		var figure: bool = bone_named(sk, "hip") >= 0 or bone_named(sk, "spine") >= 0 or bone_named(sk, "pelvis") >= 0
+		if bb.size.y > 0.0 and (figure or box.size.y < bb.size.y * 0.5 or box.size.y > bb.size.y * 2.0):
 			var h: float = bb.size.y
 			bb = bb.grow(h * 0.06)
 			bb.size.y += h * 0.06          # the crown over the head's top bone
-			notes.append("the meshes' box (%.3f high) disagrees with the skeleton's (%.3f): the skeleton's is used" % [box.size.y, h])
+			if box.size.y < bb.size.y * 0.5 or box.size.y > bb.size.y * 2.0:
+				notes.append("the meshes' box (%.3f high) disagrees with the skeleton's (%.3f): the skeleton's is used" % [box.size.y, h])
 			return bb
 	return box
 
@@ -271,6 +291,21 @@ func card_still(target: Vector3, span: float, hide: Array, out_folder: String, n
 	vp.add_child(patch)
 	card.global_position = target + Vector3(-w * 0.6, 0, 0)
 	patch.global_position = target + Vector3(w * 0.55, 0, 0)
+	# build P, P0.5: a second skin patch turned to face the key light squarely. The card and the first patch face the
+	# camera, so they say what the camera's exposure is; skin that faces the key (the back of a lit hand, a brow)
+	# takes the key's whole strength, and a preset that clips it to white is the preset's fault, not the skin's.
+	var key_patch: MeshInstance3D = null
+	var key_dir: Vector3 = Vector3.ZERO
+	for l in lights:
+		if (l as Light3D).shadow_enabled or key_dir == Vector3.ZERO:
+			key_dir = (l as Node3D).global_transform.basis.z.normalized()      # toward the light
+			if (l as Light3D).shadow_enabled:
+				break
+	if key_dir != Vector3.ZERO and key_dir.dot(Vector3(0, 0, 1)) > 0.25:
+		key_patch = _quad(Vector2(w * 0.6, w * 0.6), PATCH_SRGB)
+		vp.add_child(key_patch)
+		var kp: Vector3 = target + Vector3(0, w * 0.95, 0)
+		key_patch.look_at_from_position(kp, kp - key_dir, Vector3.UP if absf(key_dir.y) < 0.98 else Vector3.FORWARD)
 	look(target, span, 0.0, 0.0)
 	await frames(6)
 	var img: Image = vp.get_texture().get_image()
@@ -278,6 +313,13 @@ func card_still(target: Vector3, span: float, hide: Array, out_folder: String, n
 	img.save_png(p)
 	var out: Dictionary = {"file": p, "card_box": _box(card, w, w), "patch_box": _box(patch, w * 0.6, w * 0.6),
 			"preset": String(current.get("name", ""))}
+	if key_patch != null:
+		# its middle, a fifth of its side each way (it is seen at an angle: its own outline is not a box)
+		var kc: Vector2 = cam.unproject_position(key_patch.global_position)
+		var edge: Vector2 = cam.unproject_position(key_patch.global_position + Vector3(0, w * 0.06, 0))
+		var hw: float = maxf(absf(edge.y - kc.y), 3.0)
+		out["key_patch_box"] = [kc.x - hw, kc.y - hw, kc.x + hw, kc.y + hw]
+		key_patch.queue_free()
 	card.queue_free()
 	patch.queue_free()
 	for n in shown:

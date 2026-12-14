@@ -27,7 +27,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .. import engines, gate, paths, store
+from .. import engines, gate, log, paths, store
 from . import landmarks as lmk
 from . import template as tm
 
@@ -144,9 +144,12 @@ def draw_ruler(img_path: Path, fig_m: dict, prof: dict, frame: dict) -> None:
     im.save(img_path)
 
 
-def compare_portrait(out: Path, stills: list, S: dict, portrait: Path, pp: np.ndarray) -> list:
+def compare_portrait(out: Path, stills: list, S: dict, portrait: Path, pp: np.ndarray, kit_frame: dict | None = None) -> list:
     """G2: the portrait beside each still taken straight from the front, framed as the engine framed it (its span of
-    face heights round the same point of the face), side by side in compare\."""
+    face heights round the same point of the face), side by side in compare\. Build P: the views on the face are
+    framed by the kit from the eyes when it draws (`kit_frame`, the run's face_frame): the point between the eyes
+    lowered by 0.45 eye spans, 3.335 eye spans across the picture's height at the set's 1.45; the portrait is cropped
+    the same way."""
     from PIL import Image
     if portrait is None or pp is None or not Path(portrait).is_file():
         return []
@@ -163,8 +166,13 @@ def compare_portrait(out: Path, stills: list, S: dict, portrait: Path, pp: np.nd
             continue
         eng = Image.open(st["file"]).convert("RGB")
         hgt = float(spec.get("span", 1.0)) * face_px
-        wid = hgt * eng.size[0] / eng.size[1]
         c = centres.get(spec.get("on", "face"), centres["face"])
+        if kit_frame and spec.get("on", "face") == "face" and spec.get("by", "face") == "face" and st.get("name") in \
+                {v["name"] for v in S.get("views", [])}:
+            eye_px = float(np.linalg.norm(pp[468] - pp[473])) if len(pp) > 473 else float(np.linalg.norm(pp[33] - pp[263])) * 0.72
+            hgt = 2.3 * 1.45 * eye_px * float(spec.get("span", 1.45)) / 1.45
+            c = centres["eyes"] + np.array([0.0, 0.45 * eye_px])
+        wid = hgt * eng.size[0] / eng.size[1]
         box = (int(c[0] - wid / 2), int(c[1] - hgt / 2), int(c[0] + wid / 2), int(c[1] + hgt / 2))
         crop = pic.crop(box).resize(eng.size)
         sheet = Image.new("RGB", (eng.size[0] * 2, eng.size[1]))
@@ -259,12 +267,18 @@ def run(rec: dict, head_glb: Path, body_glb: Path | None, state: dict, t: dict, 
             bpts = {**(bpts or {}), "ruler": {"centre": [0.0, frame["centre_y"], 0.0], "size_m": frame["size_m"]}}
         except Exception as e:  # noqa: BLE001 - the stills still come; the measure's failure is said
             props = {"error": f"{type(e).__name__}: {e}", "fails": [], "says": []}
-    rid = f"{datetime.now():%Y%m%d-%H%M%S}_head"
+    rid = f"{log.local_now():%Y%m%d-%H%M%S}_head"
     out = paths.ensure(store.folder(aid) / "gate" / rid)
     inp = {"head": head_glb.resolve().as_posix(), "body": body_glb.resolve().as_posix() if body_glb else "",
            "out": out.resolve().as_posix(), "set": S, "light": lp[light],
            "body_light": lp[body_light], "points": pts,
-           "body_points": bpts or {}}
+           "body_points": bpts or {},
+           # build P, P0.4: the set draws through the kit's shared scene, at the head file's own scale
+           "kit": (paths.ROOT / "polysmith" / "export_kits" / "godot").resolve().as_posix(),
+           "head_scale_to_file": round(float(pts["eye_span_m"]) / 0.063, 4),
+           # build P, P1: the still the face's shape is judged on is drawn from the portrait's own camera distance
+           "portrait_camera_eye_distances": float(((state.get("fit") or {}).get("portrait_first") or {})
+                                                  .get("camera_distance_eye_distances") or 0.0)}
     (out / "input.json").write_text(json.dumps(inp, indent=1), encoding="utf-8")
     exe = gate.godot_program()
     cmd = [exe, "--path", str(GATE), "--rendering-method", "forward_plus", "--windowed", "--resolution", "320x180",
@@ -338,6 +352,32 @@ def run(rec: dict, head_glb: Path, body_glb: Path | None, state: dict, t: dict, 
     except Exception as e:  # noqa: BLE001
         look_pic = {"error": f"{type(e).__name__}: {e}"}
         fails.append(f"the stills could not be judged as pictures: {e}")
+    # build P, P0.5: the teeth's row in the file against the lips' line (the shared measure: no still is read)
+    teeth_row = None
+    try:
+        from ..look import teeth as look_teeth
+        parts = t["parts"]
+        if "teeth_upper" in parts and "teeth_lower" in parts:
+            shapes = {k: np.asarray(v, float) for k, v in (state.get("shapes") or {}).items()}
+            teeth_row = look_teeth.judge(P, shapes, np.asarray(parts["teeth_upper"]), np.asarray(parts["teeth_lower"]),
+                                         np.asarray(tpl_vid)[lmk.LIPS_INNER], 63.0 / max(float(pts["eye_span_m"]), 1e-9),
+                                         lips=np.asarray(parts["face"]))
+            fails += teeth_row["fails"]
+            says += teeth_row["says"]
+        else:
+            says.append("the template does not say which teeth are upper and lower: the teeth's row is not measured")
+    except Exception as e:  # noqa: BLE001
+        says.append(f"the teeth's row could not be measured in the file: {type(e).__name__}: {e}")
+    # build P, P0.4: R0.2 on every still of the run and its grey card, by the shared measure (the stills of the head
+    # on its body are of a clothed figure: dark clothes are not a black still, clipped white still is)
+    pictures = None
+    try:
+        from ..look import picture
+        pictures = picture.judge_run(out, dark_ok={"on_body": "the figure's clothes may be dark"})
+        fails += [f for f in pictures["fails"] if f not in fails]
+        says += [s for s in pictures["says"] if s not in says]
+    except Exception as e:  # noqa: BLE001
+        fails.append(f"the stills could not be judged as pictures by the shared measure: {e}")
     if props is not None:
         if props.get("error"):
             fails.append("the proportions could not be measured: " + props["error"])
@@ -359,7 +399,7 @@ def run(rec: dict, head_glb: Path, body_glb: Path | None, state: dict, t: dict, 
     except Exception as e:  # noqa: BLE001
         says.append(f"the weight could not be read: {e}")
     try:
-        compare = compare_portrait(out, res.get("stills") or [], S, portrait, portrait_pts)
+        compare = compare_portrait(out, res.get("stills") or [], S, portrait, portrait_pts, res.get("face_frame"))
     except Exception as e:  # noqa: BLE001
         compare = []
         says.append(f"the portrait could not be set beside the stills: {e}")
@@ -369,6 +409,9 @@ def run(rec: dict, head_glb: Path, body_glb: Path | None, state: dict, t: dict, 
               "stage": store.stage_dir(rec, cur).name, "model_sha256": (cur.get("output") or {}).get("sha256"),
               "state": state_s, "measurement_fails": fails, "says": says, "measure": meas,
               "measure_body": res.get("measure_body"), "likeness": lk, "look_pictures": look_pic, "landmark_mark": mark,
+              "pictures": pictures, "card": (pictures or {}).get("card"), "kit": res.get("kit"), "teeth_row": teeth_row,
+              "face_frame": res.get("face_frame"),
+              "front_flat_camera": res.get("front_flat_camera"),
               "shape_checks": shape_checks, "eyes_at_rest": eyes_rest, "leftovers": leftovers,
               "stills": [s["file"] for s in res.get("stills") or []],
               "proportions": props, "proportions_profile": prof_name, "weight": wt, "compare_stills": compare,

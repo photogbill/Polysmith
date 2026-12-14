@@ -3230,7 +3230,8 @@
    "phases": [
     2
    ],
-   "ledger_change": "new in build R"
+   "ledger_change": "new in build R",
+   "patent_look": "not done: no search was recorded when this was written (build R); entered in build P so the ledger says so"
   },
   {
    "key": "polysmith_head_look",
@@ -3246,7 +3247,8 @@
    "phases": [
     2
    ],
-   "ledger_change": "new in build R"
+   "ledger_change": "new in build R",
+   "patent_look": "not done: no search was recorded when this was written (build R); entered in build P so the ledger says so"
   },
   {
    "key": "polysmith_head_bake_settle",
@@ -3262,7 +3264,8 @@
    "phases": [
     2
    ],
-   "ledger_change": "new in build R"
+   "ledger_change": "new in build R",
+   "patent_look": "not done: no search was recorded when this was written (build R); entered in build P so the ledger says so"
   },
   {
    "key": "polysmith_body_mend",
@@ -3428,7 +3431,130 @@
    "phases": [
     2
    ],
-   "ledger_change": "new in build R"
+   "ledger_change": "new in build R",
+   "patent_look": "not done: no search was recorded when this was written (build R); entered in build P so the ledger says so"
+  },
+  {
+   "key": "pytorch",
+   "name": "PyTorch",
+   "role": "installed by rig_install.bat into the rigging ComfyUI's own folder only; never in Polysmith's own environment",
+   "licence": "BSD-3-Clause",
+   "read_at": "github.com/pytorch/pytorch (LICENSE)",
+   "read_on": "2026-12-11",
+   "commercial_ok": true,
+   "verdict": "use (a library the rigging ComfyUI runs on)",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    4,
+    7
+   ],
+   "patent_look": "",
+   "ledger_change": "new in build P (P0.1): read in Phase 7, entered now"
+  },
+  {
+   "key": "comfy_env",
+   "name": "comfy-env (per-pack Python environments for ComfyUI node packs)",
+   "role": "installed by rig_install.bat into the rigging ComfyUI's own folder only; never in Polysmith's own environment",
+   "licence": "MIT (Copyright (c) 2025 Andrea Pozzetti)",
+   "read_at": "github.com/PozzettiAndrea/comfy-env (LICENSE)",
+   "read_on": "2026-12-13",
+   "commercial_ok": true,
+   "verdict": "use (a tool that is run)",
+   "conditions": "",
+   "note": "Phase 7 read it through a stored copy of 2026-10-05; the LICENSE file itself was read again on 2026-12-13",
+   "phases": [
+    4,
+    7
+   ],
+   "patent_look": "",
+   "ledger_change": "new in build P (P0.1); read again at its source"
+  },
+  {
+   "key": "pixi",
+   "name": "pixi (prefix.dev's package manager)",
+   "role": "installed by rig_install.bat into the rigging ComfyUI's own folder only; never in Polysmith's own environment",
+   "licence": "BSD-3-Clause",
+   "read_at": "github.com/prefix-dev/pixi (LICENSE)",
+   "read_on": "2026-12-11",
+   "commercial_ok": true,
+   "verdict": "use (a program that is run)",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    4,
+    7
+   ],
+   "patent_look": "",
+   "ledger_change": "new in build P (P0.1): read in Phase 7, entered now"
+  },
+  {
+   "key": "ktx_software",
+   "name": "KTX-Software (Khronos): libktx and the ktx tools",
+   "role": "a texture encoder (KTX2: Basis Universal, UASTC, ASTC) read as a candidate for the delivered person's pictures",
+   "licence": "Apache-2.0 for the project's own files; other open licences for what it takes in (LICENSES/*.txt, REUSE compliant); one file, external/etcdec/etcdec.cxx, is not open source (an Ericsson licence), used only to unpack ETC on devices without it and left out by a build option",
+   "read_at": "github.com/KhronosGroup/KTX-Software (LICENSE.md, main; release v4.4.2's files)",
+   "read_on": "2026-12-13",
+   "commercial_ok": true,
+   "verdict": "reads clean as a program that is run; not used",
+   "conditions": "",
+   "note": "read for build P's P0.10 (pictures compressed for the engine); not used: its Windows release is an installer only (no archive to unpack into local\\), so it cannot be fetched and kept inside the folder without installing; the game engine's own encoder is used instead (polysmith_pictures_compressed)",
+   "phases": [],
+   "patent_look": "",
+   "ledger_change": "new in build P (P0.10)"
+  },
+  {
+   "key": "basis_universal",
+   "name": "Basis Universal (Binomial): the reference encoder and transcoder",
+   "role": "a texture encoder (ETC1S, UASTC, XUASTC, XUBC7 to KTX2) read as a candidate for the delivered person's pictures",
+   "licence": "Apache-2.0 (Copyright 2016-2026 Binomial LLC); third-party modules under their own open licences (LICENSES folder, .reuse/dep5)",
+   "read_at": "github.com/BinomialLLC/basis_universal (LICENSE, README.md 'License/Legal'; release v2_50)",
+   "read_on": "2026-12-13",
+   "commercial_ok": true,
+   "verdict": "reads clean; not used as a program of its own",
+   "conditions": "modified files must say they were changed (Apache-2.0 section 4b); none is modified here",
+   "note": "read for build P's P0.10 (pictures compressed for the engine); not used: its releases carry source only (no ready program to fetch), and the game engine already carries this library; the engine's own encoder is used instead (polysmith_pictures_compressed)",
+   "phases": [],
+   "patent_look": "",
+   "ledger_change": "new in build P (P0.10)"
+  },
+  {
+   "key": "polysmith_pictures_compressed",
+   "name": "pictures compressed for the graphics card: every picture of a delivered .glb written as BC7 (colour, packed), BC5 (normal map) or BC4 (one-channel mask) with its mips, by the game engine's own encoders, as PortableCompressedTexture2D files beside the model, and loaded by the kit in place of the plain pictures",
+   "role": "pictures.compress, skin.pack, person.deliver, skin.weigh; gate/gate_pictures.gd; the kit's polysmith_glb.gd",
+   "licence": "ours (GPL-3.0-or-later), written here; no code taken. The encoder is the game engine's own (Godot, MIT, already in this ledger as 'godot'), run as a program",
+   "read_at": "Godot's class reference: PortableCompressedTexture2D, Image (docs.godotengine.org); Microsoft's Direct3D 11 block compression documentation (BC4, BC5, BC7)",
+   "read_on": "2026-12-13",
+   "commercial_ok": true,
+   "verdict": "written here",
+   "conditions": "",
+   "note": "the formats are the published block formats every desktop card reads; nothing is fetched or installed. The files are Godot's own resource format: another engine reads the plain pictures inside the .glb",
+   "phases": [
+    7,
+    8
+   ],
+   "patent_look": "not done: published block formats written by the engine's own encoder",
+   "ledger_change": "new in build P (P0.10)"
+  },
+  {
+   "key": "polysmith_look_ground",
+   "name": "build P, block P0: the shared measures the lanes found missing (a face's outline and proportions on a still with no light; a collar's bulge and thickness along the line from neck to rim; near white on skin as unpainted; skin facing the key under a preset; the teeth's row in the file against the lips' edge) and the light through thin skin computed in the kit's skin shader from a thickness picture and the light's direction",
+   "role": "polysmith/look/face.py, collar.py, teeth.py, texels.py, picture.py; the kit's polysmith_skin.gdshader",
+   "licence": "ours (GPL-3.0-or-later), written here from ordinary geometry and published shading models (Burley 2012 diffuse; GGX, Walter et al. 2007; Schlick's Fresnel; Beer-Lambert falloff through a thickness); no code taken",
+   "read_at": "Burley, 'Physically Based Shading at Disney' (SIGGRAPH 2012 course notes); Walter et al., 'Microfacet Models for Refraction through Rough Surfaces' (EGSR 2007)",
+   "read_on": "2026-12-13",
+   "commercial_ok": true,
+   "verdict": "written here",
+   "conditions": "",
+   "note": "",
+   "phases": [
+    2,
+    4,
+    6,
+    8
+   ],
+   "patent_look": "not done",
+   "ledger_change": "new in build P (P0)"
   }
  ]
 }

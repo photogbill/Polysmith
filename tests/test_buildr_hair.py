@@ -1,9 +1,14 @@
 """Build R, block R4 and the hair lane's R0.7: the reads fail a helmet, a brim, a comb and a chalk head by name and pass
 the strand-first hair's own shapes; the natural hairline is not a comb; the delivery picks a finished hair. Quick:
 synthetic meshes, no engine, no Blender, no card."""
+import sys
+from pathlib import Path
+
 import numpy as np
 
-from polysmith.hair import cards as CD, reads as RD
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))      # run as a script: the repository is the root
+
+from polysmith.hair import cards as CD, reads as RD  # noqa: E402
 
 
 def _sphere(r, n=24, top_only=False, c=(0, 0, 0)):
@@ -228,3 +233,9 @@ def test_a_curl_cut_s_holes_between_coils_are_not_steps():
     assert plain["longest_step_line_mm"] > L["crown_line_mm"], plain
     coil = RD.crown_step(M, crown, K, {**L, "crown_step_mm": 10.4, "crown_coil_mm": 10.4})
     assert coil["longest_step_line_mm"] <= L["crown_line_mm"], coil
+
+
+if __name__ == "__main__":        # build P: run as a script (finish_test and test_all run each test file so)
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from _quick import run
+    sys.exit(run(globals()))

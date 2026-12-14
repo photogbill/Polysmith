@@ -95,8 +95,15 @@ def subject_mask(img, background=None, tol: int | None = None) -> tuple[np.ndarr
     return m, {"outline": "found", "background": [int(v) for v in bg], "subject_share": round(float(m.mean()), 4)}
 
 
-def check(img, name: str = "", mask=None, limits: dict | None = None, dark_ok: str = "") -> dict:
-    """R0.2 on one still. `mask`: None finds the outline; "all" takes the whole picture; or a boolean array."""
+OWN_DARK_LEVEL = 40          # build P: a surface whose own colour (drawn without light) has no channel over this is
+                             # black by its own colour: black there is the surface, not the light
+OWN_DARK_MIN_LEFT = 0.05     # under this share of the subject left to judge, black is not judged (and said)
+
+
+def check(img, name: str = "", mask=None, limits: dict | None = None, dark_ok: str = "", own_colour=None) -> dict:
+    """R0.2 on one still. `mask`: None finds the outline; "all" takes the whole picture; or a boolean array.
+    own_colour: the same view drawn without light (a path or an array): black is then judged only where the surface's
+    own colour is not black (build P: a figure in black clothes read as a black still)."""
     L = {**LIMITS, **(limits or {})}
     a = load_rgb(img)
     if name == "" and isinstance(img, (str, Path)):
@@ -113,7 +120,22 @@ def check(img, name: str = "", mask=None, limits: dict | None = None, dark_ok: s
         out["black_share"] = out["clipped_share"] = None
         return out
     px = a[mask]
-    black = float((px.max(axis=1) <= L["black_level"]).mean())
+    black_px = px.max(axis=1) <= L["black_level"]
+    black = float(black_px.mean())
+    if own_colour is not None:
+        oc = load_rgb(own_colour)
+        if oc.shape[:2] == a.shape[:2]:
+            lit_surface = oc[mask].max(axis=1) > OWN_DARK_LEVEL
+            share = float(lit_surface.mean())
+            out["own_colour"] = {"judged_share": round(share, 4), "black_by_own_colour": round(
+                float((black_px & ~lit_surface).mean()), 4)}
+            if share >= OWN_DARK_MIN_LEFT:
+                black = float(black_px[lit_surface].mean())
+            else:
+                dark_ok = dark_ok or "the subject's own colour is black almost everywhere"
+            out["says"].append(f"{name}: black judged on the {share:.0%} of the subject whose own colour is not black")
+        else:
+            out["says"].append(f"{name}: the still without light is another size; black judged on the whole subject")
     clipped = float((px.min(axis=1) >= L["clip_level"]).mean())
     out["black_share"], out["clipped_share"] = round(black, 4), round(clipped, 4)
     lit_from_behind = any(k in name for k in BACKLIT) or bool(dark_ok)
@@ -128,9 +150,12 @@ def check(img, name: str = "", mask=None, limits: dict | None = None, dark_ok: s
     return out
 
 
-def card(img, card_box, patch_box=None, limits: dict | None = None) -> dict:
+def card(img, card_box, patch_box=None, limits: dict | None = None, key_patch_box=None) -> dict:
     """The grey card in the shared scene's card still: its mean must be middle grey. Boxes are [x0, y0, x1, y1] in
-    pixels (the engine writes them); the middle half of each box is read, away from its edges."""
+    pixels (the engine writes them); the middle half of each box is read, away from its edges.
+    key_patch_box (build P, P0.5): the skin patch turned to face the key light. The card says the camera's exposure is
+    right; this says whether skin that faces the key squarely (the back of a lit hand) stays a colour under it. A
+    preset that clips it fails by name as the preset's fault: stills of lit skin under it will clip whatever the skin."""
     L = {**LIMITS, **(limits or {})}
     a = load_rgb(img).astype(np.float64)
 
@@ -164,6 +189,23 @@ def card(img, card_box, patch_box=None, limits: dict | None = None) -> dict:
                 out["fails"].append(f"skin patch: reads {[int(v) for v in pm]}: black or clipped under the set's light")
             else:
                 out["says"].append(f"skin patch reads {[int(v) for v in pm]} (reference {list(SKIN_PATCH_SRGB)})")
+    if key_patch_box is not None:
+        x0, y0, x1, y1 = [int(round(v)) for v in key_patch_box]
+        k = a[max(0, y0):max(0, y1), max(0, x0):max(0, x1)].reshape(-1, 3)
+        if k.size:
+            km = k.mean(axis=0)
+            clipped = float((k.min(axis=1) >= L["clip_level"]).mean())
+            top = float((k.max(axis=1) >= 254).mean())
+            out["key_patch_rgb"] = [round(float(v), 1) for v in km]
+            out["key_patch_clipped_share"] = round(clipped, 4)
+            out["key_patch_channel_at_top_share"] = round(top, 4)
+            if clipped > L["clipped_share"] or top > 0.5:
+                out["fails"].append(f"light: skin facing the key reads {[int(v) for v in km]} "
+                                    + ("(clipped to white)" if clipped > L["clipped_share"] else "(a channel at its top)")
+                                    + ": the preset's key is too strong for skin, so lit skin (the back of a hand, a "
+                                    "brow) draws white under it whatever its colour")
+            else:
+                out["says"].append(f"skin facing the key reads {[int(v) for v in km]}: it keeps its colour")
     LOG.info("card: %s", out)
     return out
 
@@ -191,7 +233,7 @@ def judge_run(run_dir, stills: list | None = None, card_info: dict | None = None
         cf = Path(card_info.get("file") or run / "card.png")
         cf = cf if cf.is_file() else run / cf.name
         if cf.is_file():
-            c = card(cf, card_info.get("card_box"), card_info.get("patch_box"), limits)
+            c = card(cf, card_info.get("card_box"), card_info.get("patch_box"), limits, card_info.get("key_patch_box"))
             out["card"] = c
             out["fails"] += c["fails"]
             out["says"] += c["says"]

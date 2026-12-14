@@ -3,10 +3,21 @@ extends RefCounted
 ## pictures and what drives them, the hair's sway) and any picture inside it by its index, straight from the file.
 ## Godot's importer keeps a material's extras only in some versions and never loads a picture nothing in the scene
 ## uses; this reads them the same way in every 4.x.
+##
+## Pictures compressed for the card (build P): when a folder <name>_pictures lies beside <name>.glb with a
+## pictures.json made for this very file (its SHA-256), `texture(index)` and `material_textures(name)` give the
+## compressed picture (BC7, BC5, BC4 with its mips: a quarter of the memory or less) in place of the plain one inside
+## the file. Set `use_compressed = false` before open_file to read the plain pictures only.
 
 var json: Dictionary = {}
 var bin: PackedByteArray = PackedByteArray()
 var ok: bool = false
+var use_compressed: bool = true
+var pictures_dir: String = ""           # the folder of compressed pictures in use ("" when none)
+var compressed: Dictionary = {}         # texture index (as text) -> its row of pictures.json
+var compressed_materials: Dictionary = {}
+var compressed_note: String = ""
+var _loaded: Dictionary = {}
 
 
 func open_file(path: String) -> bool:
@@ -31,7 +42,52 @@ func open_file(path: String) -> bool:
 			bin = chunk
 		at += 8 + length
 	ok = not json.is_empty()
+	if ok and use_compressed:
+		_find_compressed(path)
 	return ok
+
+
+func _find_compressed(path: String) -> void:
+	var dir: String = path.get_basename() + "_pictures"
+	var f: String = dir.path_join("pictures.json")
+	if not FileAccess.file_exists(f):
+		return
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(f))
+	if typeof(parsed) != TYPE_DICTIONARY:
+		compressed_note = "pictures.json beside the file could not be read: the plain pictures are used"
+		return
+	if String(parsed.get("glb_sha256", "")) != FileAccess.get_sha256(path):
+		compressed_note = "the compressed pictures beside the file were made for another file: the plain pictures are used"
+		return
+	pictures_dir = dir
+	compressed = parsed.get("pictures", {})
+	compressed_materials = parsed.get("materials", {})
+	compressed_note = "%d pictures compressed for the card (%s MB)" % [compressed.size(), str(parsed.get("gpu_mb", "?"))]
+
+
+func compressed_texture(index: int) -> Texture2D:
+	## The compressed picture for a texture's index, or null (none made, or it does not load).
+	var key: String = str(index)
+	if pictures_dir == "" or not compressed.has(key):
+		return null
+	if _loaded.has(key):
+		return _loaded[key]
+	var t: Resource = ResourceLoader.load(pictures_dir.path_join(String((compressed[key] as Dictionary).get("file", ""))))
+	_loaded[key] = t as Texture2D
+	return _loaded[key]
+
+
+func material_textures(material_name: String) -> Dictionary:
+	## {"albedo", "normal", "orm"}: the compressed pictures of a standard material, each only when there is one.
+	var out: Dictionary = {}
+	var row: Variant = compressed_materials.get(material_name)
+	if pictures_dir == "" or typeof(row) != TYPE_DICTIONARY:
+		return out
+	for k in (row as Dictionary).keys():
+		var t: Texture2D = compressed_texture(int(row[k]))
+		if t != null:
+			out[k] = t
+	return out
 
 
 func extras(key: String) -> Dictionary:
@@ -62,7 +118,10 @@ func image(index: int) -> Image:
 	return img if err == OK else null
 
 
-func texture(index: int, mipmaps: bool = true) -> ImageTexture:
+func texture(index: int, mipmaps: bool = true) -> Texture2D:
+	var ct: Texture2D = compressed_texture(index)
+	if ct != null:
+		return ct
 	var img: Image = image(index)
 	if img == null:
 		return null

@@ -169,6 +169,7 @@ def fit(t: dict, tpl: dict, tgt_pts: np.ndarray, tgt_w: np.ndarray, TP: np.ndarr
     # build R, R1.1: the portrait first. Its 2D points lead the face's shape (a camera and the template's identity shapes
     # fitted to them); the generated model is moved across the view to them and gives only depth (fit_portrait.py)
     portrait_first = None
+    P_neutral = t["P"].copy()                                # build P, P1.3: the template's own nose, kept for its base
     if portrait_pts is not None:
         from . import fit_portrait as fpm
         pf = fpm.prepare(t, tpl, np.asarray(tgt_pts, float), np.asarray(tgt_w, float), TP, portrait_pts, say,
@@ -321,20 +322,25 @@ def fit(t: dict, tpl: dict, tgt_pts: np.ndarray, tgt_w: np.ndarray, TP: np.ndarr
     # keeps its own form; it still follows the cheeks, lip and tip round it, so it keeps the target's place and breadth.
     soft = masks["nose_soft"][skin_idx]
     region = soft < 1.0
+    # build P, P1.3: the base's own form from the template as it ships (aligned as the fit aligned its identity), not
+    # from the identity fitted to the portrait: the identity's nose base was melted (the wings round open rings, the
+    # nostrils open to the front in every still), the template's is clean. Its place and breadth still come from the
+    # ring round it (the map below), so it is the portrait's nose's size on a clean form
+    P_base = apply(s, R, tvec, P_neutral) if portrait_first is not None and P_neutral.shape == P_ref.shape else P_ref
     ring = (soft > 0.4) & region                 # the base's outer ring: cheek and lip skin, pulled by the target
     if ring.sum() >= 12 and (~region).any():
         # the core moves as one piece (a map fitted to how its ring moved); the rest of the region goes over from
         # that to the wrap's own result (below)
         # an affine map (it may narrow the base, as a target's nose is often narrower than the template's, and never
         # turns a face over while its determinant is positive); a similarity where it would mirror
-        Ar = np.c_[P_ref[skin_idx][ring], np.ones(ring.sum())]
+        Ar = np.c_[P_base[skin_idx][ring], np.ones(ring.sum())]
         M_n = np.linalg.lstsq(Ar, X[ring], rcond=None)[0]           # (4, 3)
         if np.linalg.det(M_n[:3]) > 1e-12:
-            Xr = np.c_[P_ref[skin_idx], np.ones(len(skin_idx))] @ M_n
+            Xr = np.c_[P_base[skin_idx], np.ones(len(skin_idx))] @ M_n
             s_n = float(abs(np.linalg.det(M_n[:3])) ** (1 / 3))
         else:
-            s_n, R_n, t_n = similarity(P_ref[skin_idx][ring], X[ring])
-            Xr = apply(s_n, R_n, t_n, P_ref[skin_idx])
+            s_n, R_n, t_n = similarity(P_base[skin_idx][ring], X[ring])
+            Xr = apply(s_n, R_n, t_n, P_base[skin_idx])
         # inside the region, the positions whose local shape (Laplacian coordinates) goes over from the mapped
         # template's in the core to the wrap's at the region's edge, the edge held: a blend of shape, not of position
         # (positions blended leave a crease where the target's surface and the template's meet at different slopes)
@@ -349,7 +355,8 @@ def fit(t: dict, tpl: dict, tgt_pts: np.ndarray, tgt_w: np.ndarray, TP: np.ndarr
         X = X.copy()
         X[ri] = np.stack([lu_r.solve(np.asarray(rhs_r[:, k]).ravel()) for k in range(3)], 1)
         stages.append({"stage": "nose base carried as one piece", "vertices": int(region.sum()),
-                       "scale": round(float(s_n), 4)})
+                       "scale": round(float(s_n), 4),
+                       "form_from": "the template as it ships" if P_base is not P_ref else "the identity fitted"})
     P_fit = P.copy()
     P_fit[skin_idx] = X
     # 4 carry the other parts

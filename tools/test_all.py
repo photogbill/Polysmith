@@ -92,7 +92,10 @@ def steps(card: bool) -> list[dict]:
                     "card": uses_card})
 
     add("doctor", "the doctor (reads only)", [PY, "-m", "polysmith", "doctor"], no_env, 10)
-    for t in sorted((ROOT / "tests").glob("test_phase*.py")) + sorted((ROOT / "tests").glob("test_buildf_*.py")):
+    for t in sorted((ROOT / "tests").glob("test_phase*.py")) + sorted((ROOT / "tests").glob("test_buildf_*.py")) \
+            + sorted((ROOT / "tests").glob("test_look_*.py")) + sorted((ROOT / "tests").glob("test_finish_*.py")) \
+            + sorted((ROOT / "tests").glob("test_worker_*.py")) + sorted((ROOT / "tests").glob("test_buildr_*.py")) \
+            + sorted((ROOT / "tests").glob("test_buildp_*.py")):          # builds R and P (as finish_test lists them)
         add("quick_" + t.stem.replace("test_", ""), f"quick tests, {t.name}", [PY, t.relative_to(ROOT)], no_env, 30)
     # build G3: two fixed figures the gate's proportions must judge the same way every time (one good, one wrong)
     add("figures", "the gate's fixed figures: a known-good body passes, a long neck fails",
