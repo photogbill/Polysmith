@@ -52,6 +52,43 @@ def head_fit_state(rec: dict) -> dict:
     return meta
 
 
+def target_onto_fit(rec: dict, t: dict, Pt: np.ndarray) -> dict | None:
+    """Build Q, Q4.2: the likeness target brought onto the fitted head. A head fitted to its portrait takes the
+    portrait's proportions, and the generated model no longer lies on it (the first subject's stood 1.26 times the
+    head's size and 6 degrees turned): its hair was cut 41 mm off the scalp, the skin's colour was read on hair and
+    shadow, and long hair was split as a bob. The target's own face points (head.landmarks) are laid on the fitted
+    template's by one similarity, and the hair is made on the target so placed. None when the head has no landmarks,
+    or the two already lie on each other (a head fitted to the model itself)."""
+    from ..head import landmarks as lmk
+    try:
+        head = store.load(hair_rec(rec)["head_asset"])
+        lf = (head.get("head") or {}).get("landmarks")
+        if not lf:
+            return None
+        from .. import paths
+        L = json.loads((paths.root() / lf).read_text(encoding="utf-8"))
+        pts, wt = np.asarray(L["target"]["points"], float), np.asarray(L["target"]["weight"], float)
+        tp = lmk.template_points(t, None, None)
+        vid, tw = np.asarray(tp["vertex"], np.int64), np.asarray(tp["weight"], float)
+    except Exception:  # noqa: BLE001 - without the head's points the target is used where it is, as before
+        return None
+    from ..head.under_hair import target_onto_head
+    eL, eR = Pt[t["parts"]["eyeball_L"]].mean(0), Pt[t["parts"]["eyeball_R"]].mean(0)
+    return target_onto_head(pts, wt, Pt, vid, tw, 1000.0 * IPD_M / max(float(np.linalg.norm(eL - eR)), 1e-9))
+
+
+def placed_target(rec: dict, P: np.ndarray) -> np.ndarray:
+    """The likeness target's points as the hair lane uses them (subject()): laid on the fitted head by one similarity on
+    the face points, or as they are when the two already lie on each other."""
+    from ..head import template as tm
+    st = head_fit_state(rec)
+    t = tm.load(st.get("template") or "ict")
+    onto = target_onto_fit(rec, t, np.asarray(st["P"], float))
+    if onto is None:
+        return P
+    return (onto["scale"] * (np.asarray(P, float) @ np.asarray(onto["R"]).T) + np.asarray(onto["t"])).astype(np.asarray(P).dtype)
+
+
 def subject(rec: dict) -> dict:
     """The likeness target (stage 00) with colours, the fitted template's skin, and the scale."""
     from ..geom.meshio import Glb
@@ -84,11 +121,19 @@ def subject(rec: dict) -> dict:
     st = head_fit_state(rec)
     t = tm.load(st.get("template") or "ict")
     Pt = np.asarray(st["P"], float)
+    # build Q, Q4.2: the hair is cut from the target laid on the fitted head by one similarity on its face points
+    # (head.fit draws the skull in under the hair so placed). The target as the portrait-led fit moves it was tried
+    # and taken back: the fit moves the face and leaves the hair its size, half as large again in area on this head
+    onto, placed = target_onto_fit(rec, t, Pt), "where it stood"
+    if onto is not None:
+        P = (onto["scale"] * (np.asarray(P, float) @ np.asarray(onto["R"]).T) + np.asarray(onto["t"])).astype(P.dtype)
+        placed = "by one similarity on its face points"
     eL, eR = Pt[t["parts"]["eyeball_L"]].mean(0), Pt[t["parts"]["eyeball_R"]].mean(0)
     k = IPD_M / max(float(np.linalg.norm(eL - eR)), 1e-9)
     skin_f = tm.faces_of(t, ["face", "head_neck"])
     return {"P": P, "F": F, "UV": UV, "face_material": fm, "materials": m["materials"], "textures": texs, "fcol": fcol,
-            "glb": g, "t": t, "Pt": Pt, "skin_faces": skin_f, "k": k, "eyes": (eL, eR), "head_state": st}
+            "glb": g, "t": t, "Pt": Pt, "skin_faces": skin_f, "k": k, "eyes": (eL, eR), "head_state": st,
+            "onto_fit": onto, "target_placed": placed}
 
 
 # ------------------------------------------------------------------------------------------------ mesh helpers

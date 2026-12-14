@@ -133,7 +133,11 @@ def ray_outermost(O: np.ndarray, D: np.ndarray, lo: float, hi: float, A, B, C, t
     return smax, smin
 
 
-def hair_height(t: dict, P: np.ndarray, TP, TF, hair_f: np.ndarray, verts: np.ndarray, k: float) -> np.ndarray:
+SKULL_RADIUS_MM = 95.0   # build Q: about a skull's radius; a skull this much too large stands that share of it too far out
+
+
+def hair_height(t: dict, P: np.ndarray, TP, TF, hair_f: np.ndarray, verts: np.ndarray, k: float,
+                face_scale: float = 1.0) -> np.ndarray:
     """The hair's outermost surface along each vertex's normal, signed, in real mm (nan where no hair is met)."""
     mm = 0.001 / k
     N = tm.vertex_normals(P, t["F"][skin_faces(t)])
@@ -143,7 +147,10 @@ def hair_height(t: dict, P: np.ndarray, TP, TF, hair_f: np.ndarray, verts: np.nd
     ext = float(np.max(np.linalg.norm(np.stack([A - mid, B - mid, C - mid]), axis=2))) if len(Fh) else 0.0
     tree = cKDTree(mid) if len(Fh) else None
     rad = max(ext, 2.0 * mm)
-    smax, _ = ray_outermost(P[verts], N[verts], -UNDER_REACH_MM * mm, OUT_REACH_MM * mm, A, B, C, tree, rad, FACING)
+    # build Q: when the face was fitted smaller than the model the skull came from (face_scale under 1), the hair may
+    # lie further inside the skull than UNDER_REACH_MM: it is looked for that much deeper
+    under = UNDER_REACH_MM + max(0.0, 1.0 - face_scale) * SKULL_RADIUS_MM
+    smax, _ = ray_outermost(P[verts], N[verts], -under * mm, OUT_REACH_MM * mm, A, B, C, tree, rad, FACING)
     return smax / mm
 
 
@@ -159,7 +166,7 @@ def grow(P: np.ndarray, mask: np.ndarray, r: float) -> np.ndarray:
 
 
 def measure(t: dict, P: np.ndarray, TP, TF, hair_f: np.ndarray, source: str = "colour",
-            ears: np.ndarray | None = None) -> dict:
+            ears: np.ndarray | None = None, face_scale: float = 1.0) -> dict:
     """D1: per scalp vertex, the hair's outermost surface along its normal (real mm, + outside the skin). The ears
     (head.fit's ear mask, grown by EAR_GROW_MM) are left out. Returns the numbers and the per-vertex height (for the
     map)."""
@@ -168,7 +175,7 @@ def measure(t: dict, P: np.ndarray, TP, TF, hair_f: np.ndarray, source: str = "c
     if ears is not None:
         scalp &= ~grow(P, np.asarray(ears, bool), EAR_GROW_MM * 0.001 / k)
     v = np.nonzero(scalp)[0]
-    h = hair_height(t, P, TP, TF, hair_f, v, k)
+    h = hair_height(t, P, TP, TF, hair_f, v, k, face_scale)
     height = np.full(len(P), np.nan)
     height[v] = h
     met = np.isfinite(h)
@@ -251,7 +258,7 @@ def regions(t: dict, P: np.ndarray, k: float, ears: np.ndarray) -> dict:
 
 
 def draw_in(t: dict, P_ref: np.ndarray, P: np.ndarray, skin_idx: np.ndarray, L, TP, TF, hair_f: np.ndarray,
-            ears: np.ndarray, say=None) -> tuple[np.ndarray, dict]:
+            ears: np.ndarray, say=None, face_scale: float = 1.0) -> tuple[np.ndarray, dict]:
     """D2: the skin (P[skin_idx]) drawn in where the hair's outer surface is closer than MIN_HAIR_MM over it, smoothly,
     never inside the floor (P_ref shrunk by FLOOR_SHRINK about the skull's middle). Returns the new P and its numbers."""
     say = say or (lambda m: None)
@@ -271,7 +278,10 @@ def draw_in(t: dict, P_ref: np.ndarray, P: np.ndarray, skin_idx: np.ndarray, L, 
     # the floor: the aligned template's skull shrunk about its middle
     sk = P_ref[skin_idx][rg["scalp"][skin_idx]]
     c = (sk.min(0) + sk.max(0)) / 2
-    r_floor = (1 - FLOOR_SHRINK) * np.linalg.norm(P_ref[skin_idx] - c, axis=1)
+    # build Q: the floor is the template's skull at the fitted face's own size. The aligned template is the size of the
+    # generated model; a face fitted to its portrait at 0.79 of that kept a skull a quarter too large behind it, and
+    # the floor (12% under the aligned template) stopped the skull 30 mm outside the hair behind the crown
+    r_floor = (1 - FLOOR_SHRINK) * min(1.0, face_scale) * np.linalg.norm(P_ref[skin_idx] - c, axis=1)
     X0 = P[skin_idx].copy()
     X = X0.copy()
     LtL = (L.T @ L).tocsc()
@@ -284,7 +294,7 @@ def draw_in(t: dict, P_ref: np.ndarray, P: np.ndarray, skin_idx: np.ndarray, L, 
         Nv = tm.vertex_normals(Pf, Fs)[skin_idx]
         vi = skin_idx[may]
         h = np.full(n, np.nan)
-        h[may] = hair_height(t, Pf, TP, TF, hair_f, vi, k)
+        h[may] = hair_height(t, Pf, TP, TF, hair_f, vi, k, face_scale)
         short = np.where(np.isfinite(h), np.maximum(0.0, MIN_HAIR_MM - h), 0.0)
         short[~may] = 0.0
         want = want + short
@@ -319,3 +329,88 @@ def draw_in(t: dict, P_ref: np.ndarray, P: np.ndarray, skin_idx: np.ndarray, L, 
     out = P.copy()
     out[skin_idx] = X
     return out, info
+
+
+# ------------------------------------------------------------------------------------------------ build Q, Q1.6
+CRANIUM_MOST = 1.08      # the crown over the eye line, against the eye line over the chin: taller than this is settled
+CRANIUM_TO = 1.0         # ... to this (the eyes half way up the head)
+CRANIUM_EASE = 0.2       # the move eases in over this share of the height above the hairline
+
+
+def settle_cranium(P: np.ndarray, ids: np.ndarray, eye_y: float, chin_y: float, from_y: float,
+                   most: float = CRANIUM_MOST, to: float = CRANIUM_TO) -> tuple[np.ndarray, dict]:
+    """The skull's height over the eyes held to the face's own length under them.
+
+    A portrait fixes the face from the hairline down; the skull over it is the template's, at whatever size the
+    template came to when its face was fitted. On a small face that is a tall dome: the eyes sat at 0.45 of the first
+    subject's head (the crown 141 mm over the eye line at a 63 mm pupil distance, the chin 118 mm under it), so on a
+    body the head measured 0.151 of stature and the eye line 0.918. When the crown stands more than `most` times the
+    eye-to-chin length over the eye line, the points over `from_y` (the top of the forehead: nothing a portrait sees
+    is moved) are brought down, each by a share of its height over `from_y` that eases in from nothing, so the crown
+    lands at `to` times that length. Heights only: the skull's width and depth are kept.
+
+    P: every point; ids: the points that may move (the skin); Y up. Returns (P, numbers)."""
+    P = np.asarray(P, float)
+    ids = np.asarray(ids, np.int64)
+    crown = float(P[ids, 1].max())
+    face = eye_y - chin_y
+    over = crown - eye_y
+    num = {"crown_over_eyes": round(over / max(face, 1e-9), 4), "most": most, "moved": False}
+    if face <= 0 or over <= most * face:
+        return P, num
+    y0 = float(min(max(from_y, eye_y + 0.3 * face), crown - 0.2 * over))
+    U = crown - y0
+    want = to * face - (y0 - eye_y)                      # the height over y0 the crown is to land at
+    if want <= 0.4 * U:                                  # never squashed past 60%: the rest is said and left
+        want = 0.4 * U
+    k = CRANIUM_EASE * U
+    h = lambda u: u - k * (1.0 - np.exp(-u / k))         # noqa: E731 - eases in from nothing, then follows u
+    g = (want - U) / float(h(U))
+    u = np.clip(P[ids, 1] - y0, 0.0, None)
+    Q = P.copy()
+    Q[ids, 1] = P[ids, 1] + g * h(u)
+    num.update({"moved": True, "from_over_eyes": round((y0 - eye_y) / face, 4), "points": int((u > 0).sum()),
+                "crown_over_eyes_after": round((float(Q[ids, 1].max()) - eye_y) / face, 4),
+                "crown_down_share_of_face": round((crown - float(Q[ids, 1].max())) / face, 4),
+                "eyes_at_share_of_head": round(face / (float(Q[ids, 1].max()) - chin_y), 4)})
+    return Q, num
+
+
+# ------------------------------------------------------------------------------------------------ build Q, Q4.2
+ONTO_SCALE_OFF = 0.03       # the target is brought onto the fitted head when their sizes differ by more than this
+ONTO_MM = 4.0               # ... or its face points lie further than this from the head's, in the mean
+
+
+def similarity(A: np.ndarray, B: np.ndarray, w: np.ndarray | None = None):
+    """scale, R, t with scale * A @ R.T + t nearest B (Umeyama 1991, weighted)."""
+    A, B = np.asarray(A, float), np.asarray(B, float)
+    w = np.ones(len(A)) if w is None else np.asarray(w, float)
+    w = w / w.sum()
+    ca, cb = (A * w[:, None]).sum(0), (B * w[:, None]).sum(0)
+    A0, B0 = A - ca, B - cb
+    U, S, Vt = np.linalg.svd((B0 * w[:, None]).T @ A0)
+    D = np.diag([1.0, 1.0, float(np.sign(np.linalg.det(U @ Vt)))])
+    R = U @ D @ Vt
+    s = float((S * np.diag(D)).sum() / max(float((w * (A0 ** 2).sum(1)).sum()), 1e-18))
+    return s, R, cb - s * ca @ R.T
+
+
+def target_onto_head(pts: np.ndarray, wt: np.ndarray, P: np.ndarray, vid: np.ndarray, tw: np.ndarray,
+                     mm_per_unit: float) -> dict | None:
+    """The likeness target brought onto the fitted head: one similarity laying the target's own face points (pts,
+    their weights wt) on the fitted template's (P[vid], weights tw). A head fitted to its portrait takes the
+    portrait's proportions and the generated model no longer lies on it (the first subject's stood 1.26 times the
+    head's size, 6 degrees turned). None when the two already lie on each other."""
+    pts, wt, vid, tw = np.asarray(pts, float), np.asarray(wt, float), np.asarray(vid, np.int64), np.asarray(tw, float)
+    n = min(len(pts), len(vid), 468)
+    ok = (wt[:n] > 0) & (vid[:n] >= 0) & (tw[:n] > 0)
+    if ok.sum() < 30:
+        return None
+    A, B = pts[:n][ok], np.asarray(P, float)[vid[:n][ok]]
+    before = float(np.linalg.norm(A - B, axis=1).mean()) * mm_per_unit
+    s, R, tr = similarity(A, B, wt[:n][ok])
+    after = float(np.linalg.norm(s * A @ R.T + tr - B, axis=1).mean()) * mm_per_unit
+    if abs(s - 1.0) <= ONTO_SCALE_OFF and before <= ONTO_MM:
+        return None
+    return {"scale": round(s, 5), "R": R.tolist(), "t": tr.tolist(), "pairs": int(ok.sum()),
+            "face_points_off_mm": {"before": round(before, 1), "after": round(after, 1)}}

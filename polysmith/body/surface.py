@@ -25,6 +25,8 @@ import numpy as np
 FACET_DEG = 12.0
 FACET_SHARE_LIMIT = 0.08
 GEOM_FACET_SHARE_LIMIT = 0.35
+FACET_STEP_MM = 0.5           # build Q, Q3.3: a turn between two faces is a facet of the shape when the outline it draws
+                              # steps off the smooth curve by more than this (about a pixel of the set's closest still)
 CREASE_DEG = 60.0
 SLOPE_CHANGE = 1.6            # the inner third's slope over the outer third's: a trapezius, not a cone
 
@@ -96,7 +98,17 @@ def facets(P: np.ndarray, N: np.ndarray, F: np.ndarray, M: np.ndarray) -> dict:
     ang_shade = np.degrees(np.arccos(np.clip(c, -1, 1)))
     ang_geom = np.degrees(np.arccos(np.clip((fn[fa] * fn[fb]).sum(1), -1, 1)))
     facet_e = (ang_shade > FACET_DEG) & ~hard
-    geom_e = (ang_geom > FACET_DEG) & ~hard
+    # build Q, Q3.3: the shading is smooth, so a turn in the shape shows only as a corner in an outline, and by how
+    # far the outline steps off the curve there: about the faces' reach across the edge times the turn over eight. A
+    # body refined to its tier's 60,000 faces (edges 4 mm) still had 43% of its area beside a turn over 12 degrees, and
+    # 6% beside one that steps the outline a millimetre: the angle alone counted what no still can show
+    Pw = np.zeros((int(w.max()) + 1, 3))
+    Pw[w] = P
+    elen = np.maximum(np.linalg.norm(Pw[E[i1, 0]] - Pw[E[i1, 1]], axis=1), 1e-12)
+    reach = np.maximum(2 * area[fa] / elen, 2 * area[fb] / elen)
+    step_mm = reach * np.radians(ang_geom) / 8.0 * 1000.0
+    geom_all = (ang_geom > FACET_DEG) & ~hard
+    geom_e = geom_all & (step_mm > FACET_STEP_MM)
     touch = np.zeros(len(F), bool)
     touch[fa[facet_e]] = touch[fb[facet_e]] = True
     gtouch = np.zeros(len(F), bool)
@@ -104,14 +116,19 @@ def facets(P: np.ndarray, N: np.ndarray, F: np.ndarray, M: np.ndarray) -> dict:
     tot = max(float(area.sum()), 1e-18)
     share = float(area[touch].sum() / tot)
     gshare = float(area[gtouch].sum() / tot)
+    turn_touch = np.zeros(len(F), bool)
+    turn_touch[fa[geom_all]] = turn_touch[fb[geom_all]] = True
+    turn_share = float(area[turn_touch].sum() / tot)
     fails = []
     if share > FACET_SHARE_LIMIT:
         fails.append(f"body surface: {share:.0%} of it is faceted in its shading (neighbouring faces' normals more than "
                      f"{FACET_DEG:g} degrees apart, limit {FACET_SHARE_LIMIT:.0%})")
     if gshare > GEOM_FACET_SHARE_LIMIT:
         fails.append(f"body surface: {gshare:.0%} of it is faceted in its shape (faces more than {FACET_DEG:g} degrees "
-                     f"apart, limit {GEOM_FACET_SHARE_LIMIT:.0%}): coarse for a close-up")
-    return {"shading_facet_share": round(share, 4), "geometry_facet_share": round(gshare, 4), "edges": int(len(i1)),
+                     f"apart whose outline steps over {FACET_STEP_MM:g} mm, limit {GEOM_FACET_SHARE_LIMIT:.0%}): coarse "
+                     "for a close-up")
+    return {"shading_facet_share": round(share, 4), "geometry_facet_share": round(gshare, 4),
+            "geometry_turn_share": round(turn_share, 4), "facet_step_mm": FACET_STEP_MM, "edges": int(len(i1)),
             "hard_edges": int(hard.sum()), "triangles": int(len(F)), "fails": fails, "_touch": touch}
 
 

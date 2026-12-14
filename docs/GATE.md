@@ -271,3 +271,9 @@ the body's hair had been the only surface.
 light; near white counts only where the hand's own colour is near white as well. A pale hand under the key light lost
 its warmth in the light's sheen (6% of a palm, 0% in its own colour) and failed as an unpainted patch. A grey-white
 patch painted into the picture still fails (fixture `tests/fixtures/look/hands_lit/`).
+
+## Build Q2 (2026-12-14)
+
+The Person set's sung-line stills follow the head bone (they were framed where the face stood before the walk and
+the line moved the figure, and showed a forehead), and the set draws `sing_waist_up`: the sung line from a gameplay
+distance. `test_all.bat` and `finish_test.bat` run `tests\test_buildq*.py` too.

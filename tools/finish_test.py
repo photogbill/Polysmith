@@ -156,7 +156,8 @@ def steps() -> list[dict]:
     tests = sorted((ROOT / "tests").glob("test_phase*.py")) + sorted((ROOT / "tests").glob("test_buildf_*.py")) \
         + sorted((ROOT / "tests").glob("test_look_*.py")) + sorted((ROOT / "tests").glob("test_finish_*.py")) \
         + sorted((ROOT / "tests").glob("test_worker_*.py")) \
-        + sorted((ROOT / "tests").glob("test_buildr_*.py")) + sorted((ROOT / "tests").glob("test_buildp_*.py"))
+        + sorted((ROOT / "tests").glob("test_buildr_*.py")) + sorted((ROOT / "tests").glob("test_buildp_*.py")) \
+        + sorted((ROOT / "tests").glob("test_buildq*.py"))
     # build R's own test files (test_buildr_*) were never in this list, so the finish test did not run them: build P
     for t in tests:
         add("quick_" + t.stem.replace("test_", ""), "tests", f"quick tests, {t.name}", [PY, t.relative_to(ROOT)],

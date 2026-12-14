@@ -263,6 +263,10 @@ def _compare_pictures(t, P, m, texs, out: Path, name: str, extra_colour=None) ->
               "template's skull kept where the target shows hair, as before)",
      "hair": "optional: auto (default: the hair a hair asset of this head split from the target, read only; else by "
              "colour) | colour",
+     "hair_asset": "optional: the hair asset whose split is read (name it; without it the newest one made from this "
+                   "head is taken)",
+     "cranium": "optional: settle (default, build Q: a skull standing taller over the eyes than 1.08 of the face's "
+                "length under them is brought to the eyes' half way) | template (the skull's height as fitted)",
      "route": "optional: portrait (default, build R: the face's shape from the portrait through a solved camera, the "
               "generated model giving depth) | target (the face's shape from the generated model, as before)",
      "views": "optional: auto (default: head.views' pictures when there are some, R1.2) | none"},
@@ -283,7 +287,11 @@ def _head_fit(inp, who, ctx):
     skull = str(inp.get("skull") or "hair")
     if skull not in ("hair", "template"):
         raise store.StoreError(f"skull must be hair or template, not {skull!r}")
-    hair_faces, hair_from = (None, "colour") if str(inp.get("hair") or "auto") == "colour" else _split_hair(rec, len(m["F"]))
+    cranium = str(inp.get("cranium") or "settle")
+    if cranium not in ("settle", "template"):
+        raise store.StoreError(f"cranium must be settle or template, not {cranium!r}")
+    hair_faces, hair_from = (None, "colour") if str(inp.get("hair") or "auto") == "colour" else \
+        _split_hair(rec, len(m["F"]), inp.get("hair_asset"))
     route = str(inp.get("route") or "portrait")
     if route not in ("portrait", "target"):
         raise store.StoreError(f"route must be portrait or target, not {route!r}")
@@ -296,13 +304,14 @@ def _head_fit(inp, who, ctx):
     if route == "portrait" and h.get("views") and str(inp.get("views") or "auto") != "none":
         vj = json.loads((paths.root() / h["views"]).read_text(encoding="utf-8"))
         pviews = [v for v in vj.get("views", []) if v.get("found")]
-    params = {"template": t["name"], "identity": "identity" in t, "smoothness": k, "schedule": sched, "skull": skull,
+    params = {"template": t["name"], "identity": "identity" in t, "smoothness": k, "schedule": sched, "skull": skull, "cranium": cranium,
               "hair_from": hair_from, "route": route, "views": None if not pviews else [v["name"] for v in pviews]}
     st, d = store.begin_stage(rec, "head.fit", who, params, ["polysmith", "polysmith_head_fit", "polysmith_head_under_hair",
                                                              t["licence_key"], "mediapipe"])
     try:
         r = hf.fit(t, tpl, np.asarray(L["target"]["points"], float), np.asarray(L["target"]["weight"], float),
-                   m["P"], m["F"], col, say=say, schedule=sched, hair_faces=hair_faces, skull=skull, portrait_pts=pp, portrait_views=pviews)
+                   m["P"], m["F"], col, say=say, schedule=sched, hair_faces=hair_faces, skull=skull, portrait_pts=pp, portrait_views=pviews,
+                   cranium=cranium)
         r["under_hair"]["hair_from"] = hair_from if hair_faces is not None else "colour"
         dist = np.full(len(t["P"]), np.nan)
         from scipy.spatial import cKDTree
@@ -342,13 +351,17 @@ def _head_fit(inp, who, ctx):
                  "axes": AXES}, "look at the pictures; then head.delight and head.bake")
 
 
-def _split_hair(rec: dict, n_faces: int):
+def _split_hair(rec: dict, n_faces: int, hair_asset: str | None = None):
     """Build 2d: the target's hair as the hair lane split it (the newest hair asset made from this head that has a
     hair.split; read only), as a mask over the target's faces. (None, "colour") when there is none."""
     import numpy as np
     from .hair import common as HC
     hs = [store.load(a) for a in store.all_ids() if a.startswith("hair_")]
     hs = [h for h in hs if (h.get("hair") or {}).get("head_asset") == rec["id"]]
+    if hair_asset:                                  # build Q: the hair asset named, never the newest
+        hs = [h for h in hs if h["id"] == str(hair_asset)]
+        if not hs:
+            raise store.StoreError(f"hair_asset {hair_asset!r} is not a hair asset made from this head")
     for h in sorted(hs, key=lambda x: x.get("created", ""), reverse=True):
         st = HC.stage_with(h, ("hair.split",))
         if st is None:
@@ -725,7 +738,9 @@ def _head_shapes(inp, who, ctx):
                                              ["polysmith", "polysmith_head_shapes", t["licence_key"]])
     try:
         P = np.asarray(state["P"], float)
-        carried = hs.carry_shapes(t, P_ref, P, rig)
+        # build Q2: round the mouth every shape is carried at one size (the open jaw tore the lip from the teeth)
+        mouth_size = {}
+        carried = hs.carry_shapes(t, P_ref, P, rig, tpl_vid=vid, said=mouth_size)
         ark, rule = hs.arkit_set(carried, t, P)
         reach = hs.fit_blinks(t, P, ark)
         # P5: the upper lid at rest over the iris's top tenth (part of each blink moved into the rest pose)
@@ -748,6 +763,15 @@ def _head_shapes(inp, who, ctx):
             lids_match["after"] = em.measure_state(t, P, iris_share)
         lids_rest = {"first": lids_rest, "per_eye_from_the_portrait": {k: v for k, v in lids_match.items() if k != "after"},
                      "range_guard": lids_range, "openings_matched": matched}
+        # build Q, Q1.5: the lips shut at rest (before the rows are placed by the lips' line: sealed after, the lips came down
+        # over the rows and the open vowels showed the upper row on 36 and 43% of their width, not a row)
+        try:
+            from .head import gate_head as gh
+            mm_unit = 63.0 / max(float(gh.points(t, P, np.asarray(vid))["eye_span_m"]), 1e-9)
+            P, sealed = hs.seal_lips(t, P, ark, vid, mm_unit)
+        except Exception as e:  # noqa: BLE001 - said, and the gate judges the shut mouth
+            sealed = {"done": False, "why": f"{type(e).__name__}: {e}"}
+            log.get("polysmith.ops_head").exception("seal_lips failed")
         # build P, P1/P7: the teeth's rows placed by the lips' line, and the lips put back off the rows in jawOpen (the
         # visemes are mixes of jawOpen and are made after it)
         rows = {"done": False}
@@ -758,10 +782,23 @@ def _head_shapes(inp, who, ctx):
         except Exception as e:  # noqa: BLE001 - the shapes are still made; the row's failure is said and the gate judges it
             rows = {"done": False, "why": f"{type(e).__name__}: {e}"}
             log.get("polysmith.ops_head").exception("rows_by_lips failed")
+        rows["lips_sealed"] = sealed
+        rows["mouth_at_one_size"] = mouth_size
+        # build Q2: the mouth's lining and gums kept behind the skin with the jaw open (after the rows: they move jawOpen)
+        try:
+            ark, rows["lining_behind_skin"] = hs.lining_behind_skin(t, P, ark, vid, mm_unit)
+        except Exception as e:  # noqa: BLE001 - said, and the check below judges the open mouth
+            rows["lining_behind_skin"] = {"done": False, "why": f"{type(e).__name__}: {e}"}
+            log.get("polysmith.ops_head").exception("lining_behind_skin failed")
         state["P"] = P
         vis = hs.visemes(ark)
         allsh = {**ark, **vis}
         chk = hs.checks(t, P, allsh, vid, float(rig.get("scale") or 1.0), iris_share)
+        try:
+            chk["mouth_inside_showing"] = hs.mouth_inside_showing(t, P, allsh, vid, mm_unit)
+            chk["all_clean"] = bool(chk.get("all_clean", True)) and chk["mouth_inside_showing"]["clean"]
+        except Exception as e:  # noqa: BLE001
+            chk["mouth_inside_showing"] = {"error": f"{type(e).__name__}: {e}"}
         eyes_now = lids_match["after"]
         chk["eyes_match"] = {"clean": eyes_now["clean"], "fails": eyes_now["fails"],
                              "L": eyes_now.get("L"), "R": eyes_now.get("R"), "gaze_apart_deg": eyes_now["gaze_apart_deg"]}

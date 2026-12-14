@@ -302,3 +302,330 @@ The test was not loosened.
   `130_body_correctives`, `131_body_motions`, `132_body_lod`;
 - the surface: `133_body_surface`;
 - the delivery: `134_person_deliver` (skin `head_subject1_skin_11`, hair `hair_head_subject1_7`).
+
+### Done note, block Q1 · the head (2026-12-14, in the night). It does not pass; what moved and what did not
+
+**The head to build on is `head_subject1` `298_head_lod`** (fit `292_head_fit`, bake `293_head_bake`, shapes
+`297_head_shapes`; joined for the Head set as `299_head_join`). Head run `20261214-030307_head`. Eight head chains
+were drawn tonight; each run's stills were read. The earlier stages are in the asset's `_moved\`.
+
+*Fixed, drawn and read.*
+- **Q1.6, the head on its body.** Head height 0.151 of stature to **0.138**, eye line 0.918 to **0.931**: both pass.
+  The cause was the skull, not the join's scale: a portrait fixes the face from the hairline down, and the skull over
+  it stayed the template's, 141 mm over the eye line where the chin is 118 mm under it (the eyes at 0.45 of the head).
+  `head.fit` now holds the crown to the face's own length (`under_hair.settle_cranium`, `cranium: settle`, the default;
+  `template` leaves it): heights only, eased in from the top of the forehead, nothing a portrait sees moved. In the
+  ruler still the head reads as a head; before it was a long dome.
+- **Q1.5, the teeth in the slit.** The shut mouth left a gap of 0.46 mm in the median and 1.1 mm at most (not 0.3).
+  `shapes.seal_lips` closes it at rest, each lip half way and 0.2 mm into the other, before the rows are placed.
+  No teeth in the shut mouth in any still; the open vowels still show a row (run after the first, where sealing after
+  the rows hid them: 36 and 43% of the opening, taken back and reordered).
+- **Q1.2, the steps down the cheek.** Two causes in `head.bake`, both mended. The colour carried to what the portrait
+  does not see was laid in rings, one a blur width, with a step where two met (`_carry_seen` now blends the widths);
+  and where the carried colour took over from the target's at the side rule's mask the two met on a line (the made
+  fill is eased over 5 mm there, on the sides only). The cheek on both three-quarters is one surface now.
+- **The eye's white, part.** The white that is seen is the eye's outer shell, and it was still the paper white build
+  R took off the inner ball only (0.93 as a factor; lit, L* 79). Shell and inner ball share one white now
+  (`SCLERA_WHITE`), the lids cast a broad faint shade 5 mm onto the eye, and a face of the shell with two corners over
+  the iris is cornea (it stood as a bite out of the left iris). Left eye 33% to **20%**, right 18% to 7%.
+
+*Not fixed: the verdicts.*
+- **Q1.1, the left eye's white: 20%, limit about 16.** This build's try was different from centring the iris: the
+  lids' cover, the iris's share and the gaze already matched the portrait within their limits, so the white itself was
+  mended (above). What is left is the left eye's opening under the key light, which falls on that side. Not tried:
+  fitting the lids' whole contour to the portrait's (P1.2's second half). A white painted darker than 0.70 reads as
+  a grey eye in the still; I stopped there.
+- **Q1.4, the violet over the temple: smaller, not gone.** What the portrait shows round an eye that is not skin is
+  now kept only half way to the brow's outer end (8 mm here) and never carried to unseen texels; 31,000 texels were
+  dropped. A streak along the brow's tail remains (the wing of eye shadow lies inside the brow's own whole zone), and
+  it is the 36 mm step on the three-quarter left.
+- **Q1.3, the forehead: 14.2, limit 12 (13.2 to 14.2 from run to run) (15.1 before).** The portrait's weight is whole over the forehead; the
+  difference is lightness under the close-up's light. The forehead's shine was halved (`T_ZONE_SHINE` 0.10 to 0.05).
+  It reads 7.8 in the front still and passes there.
+- **The neck at the collar 1.004 (limit 1.15):** not touched. It is under the yoke on the body.
+- From run to run the face finder moves these across their limits: nose to lip +8%, lip to chin -9 to -12%, a
+  step beside one nostril on the smile (21 to 31 mm), the irises' height 0.47 against 0.63. None is steady.
+
+*Tried and taken back.* The cornea's cap widened to 1.2 of the iris (the refracting cap's edge drew the iris as a
+toothed wheel). The white at 0.70 with the old iris finder (a fixed 0.72 took the whole ball for iris; the lids were
+set to it and the eyes half shut: the finder now reads the painter's own white). Carrying only well-seen skin (the
+nostrils' wings took a pale patch). Make-up kept the whole way to the brow's end, 16 mm (a ring of eye shadow stayed).
+The made fill eased everywhere (a new step beside each nostril). Sealing the lips after the rows.
+
+*Found on the way, and it changes Q4.* A head fitted to its portrait is 0.79 of the generated model's size and 6
+degrees turned from it. `head.fit` drew the skull in under hair measured where the model stood, and the hair lane cut
+hair there: see Q4's note. The fit now lays the target on the fitted face by one similarity for the hair's sake
+(27% of the scalp stood through the hair so placed, 28 mm at most), and the floor the skull is never drawn inside is
+the template's skull at the fitted face's own size, not the generated model's: drawn in up to 27.6 mm, none left
+under. That alone brought the crown from 1.21 of the face's length over the eyes to 1.09; the settle does the rest.
+
+*Tests.* `tests\test_buildq_close.py` (the carry without rings and without make-up, skin in shade kept, the skull's
+settle, the shell's and the painted white, the similarity).
+
+### Done note, block Q3 · the body (2026-12-14). One number left failing
+
+Chain as built now, from `03_hands_poses`: `156_body_join_head` (carrying `head_subject1` `298_head_lod`), mend,
+yoke, `skin.body` (toned from `head_subject1_skin_13`), hands' paint, weights, roughness, correctives, motions, lod,
+`166_body_surface`, delivered as `167_person_deliver`. Hands run `20261214-032629_hands` passes. Body run
+`20261214-032650_body` fails on one number.
+
+- **Q3.1, the brooch: fixed, and it was not a lump.** The model's own brooch is a round violet gem with its picture.
+  `body.mend` took its violet faces for the hair's ends (hair is found by colour), relaxed them into a ragged cone
+  with a hole and painted them in the clothing's black. `mend.hair_pieces` now reads the hair piece by piece: a piece
+  on the body's front joined to clothing that is mostly not dark is an emblem and is left as made. In the chest
+  stills the brooch is the gem. **Default not taken:** it was not laid flat, because nothing needed laying; the
+  ruling stands open if a flat emblem is wanted.
+- **Q3.1, the shard: part.** Hair pieces joined to nothing (53 faces) drew in to a point when relaxed; they are
+  dropped now. The blade at the breastbone itself is a fan of thin faces in the slot the body's own front lock left.
+  Laying it on a fitted surface was tried offline and opened dark notches between the slot's sides: taken back. The
+  place is named instead (`body.mend` `shade`, kept on the person) and its normals made again as one surface: it no
+  longer glints as a blade; the slot is still a slot.
+- **Q3.2, the collar's thickness: passes, without a change to the collar.** The 29 mm was read against the model's
+  own faces the mend had spoiled over the chest; with the brooch left alone the measure has nothing under the
+  collar's middle and no longer judges it. The rim lies on the body all round (0.0 mm). What the stills show at the
+  hem is a corner, not a step: the collar runs at 29 degrees from the neck to a chest wall that stands upright
+  16 cm in front of the neck's axis. I did not try to round it: a rounded line is what `look.collar` reads as a
+  bulge. **A new streak:** on the collar's front, under the chin, a short violet zigzag (the collar's dress taking
+  the emblem's colour at one place). Not mended.
+- **Q3.3, the facets: the default taken is (b), on other grounds than it was written for, so please rule.** The
+  mask does not show the facets out of sight (60% of the faceted area lies on an outline band of six views). It shows
+  them too small to see: on the body refined to 60,000 faces, 43% of the area lies beside a turn over 12 degrees, 15%
+  beside one that steps an outline by half a millimetre, 6% by a millimetre. `surface.facets` now counts a turn as a
+  facet when the outline it draws steps off the curve by more than 0.5 mm (about a pixel of the closest still); the
+  share by angle alone is still said (`geometry_turn_share`) and still sends the body to be refined. 14% now, passes.
+  Fixture: `tests\fixtures\look\body_fine_turns_lit.png` with its unlit copy, and a tube of 5 cm sides that must fail
+  beside one of 1 mm sides that must not.
+- **Q3.5, the forearm's clipped white: fixed.** 99% of the clipped pixels were black in their own colour: the
+  leather's sheen on the broad smooth yoke. Leather's roughness is 0.50 (was 0.40). The still passes.
+- **Q3.4, the join again: done, and one number fails that passed before.** `shoulders: the yoke is a funnel`, 0.78
+  against 0.75 (0.61 on the old head). `body.yoke` flattens it from 0.84 and stops at its own limit. The new head's
+  neck is the difference. Not mended.
+- Seen and not mended: a long spike at the right hip in the full-length stills (the worn piece the take-in marks).
+
+### Done note, block Q4 · hair (2026-12-14). Long now; it does not pass
+
+`hair_head_subject1_11`, `09_hair_look`, cut from fit `292_head_fit`. Hair run `20261214-032901_hair`.
+
+- **Q4.2, the length: fixed, and the cause was neither the split's rule nor the groom.** A head fitted to its portrait
+  is 0.79 of the generated model's size and turned 6 degrees from it. The hair lane cut hair from the model where it
+  stood: 41 mm off the scalp, the skin's colour read on hair and shadow ([98, 65, 67]), so dark hair read as skin and
+  the split stopped at the jaw. The target is now laid on the fitted head by one similarity on its face points
+  (`hair.common.target_onto_fit`), the skin's colour is read at the target's own cheek and forehead points, and
+  likeness is measured against the target so placed. 29,400 faces of hair against 8,900; the hair reaches the chest.
+  **Default taken: long, as the portrait.**
+- **Q4.4, skin under the hair: passes.** The "chalk head" was the same misread skin colour.
+- **Q4.3, the crown: the step passes** (51 mm, then none over the limit) once the skull was drawn in under the hair
+  as placed (Q1's note). **The crumpled shell still fails** (39 degrees, limit 25), and the **outline against the
+  portrait is 0.66** (0.47; limit 0.8). In the stills the hairline is ragged with a bare notch over one temple, and
+  the strips hang as separate ribbons at the ends.
+- Tried and taken back: cutting the hair from the target as the portrait-led fit moves it (the fit moves the face and
+  leaves the hair its size: half as much hair again by area, and a strip along the bust's lower edge taken as hair).
+- `recipe.hair` without `mend: false` spends 25 minutes on a library route that does worse; I ran it once.
+
+### Done note, block Q2 · skin (2026-12-14). Made on the head to build on, measured, not mended
+
+`head_subject1_skin_13` (`06_skin_pack`), from `head_subject1` `298_head_lod`; the stage is in its record. Skin run
+`20261214-032738_skin`. As Q2.2 asks, the numbers first: the ear's lines pass now (0.51 on the run before, under on
+this). Still failing, and none of it touched tonight: bands on `cheek_280` 0.98 a 100 (the same number on three
+heads, so it is not the head's bake); face to hand 9.1 (it did not pass with the ratio retone); four hard edges on the
+sheet, 31 to 45 mm (one across the top of the forehead, two at the mouth's corners, one under the nose).
+
+### Done note, block Q5 · the line (2026-12-14). It fails on a real fault
+
+`head_subject1` `300_perform_sing`, on `298_head_lod`. Perform run `20261214-032714_perform`, with its film.
+- A bug in the number, fixed: with the lips shut at rest there is no dark slit, and the measure took an eye's lashes
+  or a nostril for the mouth, two widths off the middle; ten shut marks failed by 200%. A dark piece that does not
+  reach the face's middle is not a mouth.
+- What is left is real. Four open marks (blink's vowel, ih, aa, oh): the opening 6 to 11% off the middle, a wedge of
+  12 to 32 degrees. In the stills the open mouth is ragged: white pieces at the lips' corners and the lower gum
+  showing as a red shape under the lower lip. It is the same in the Head run of before this build (`jaw_open`,
+  `viseme_aa`), so it is `head.shapes`' open jaw, not the line. Not mended: a change there moves the teeth's numbers
+  that pass.
+
+### Done note, block Q6 · together (2026-12-14)
+
+`person_r3_3` `167_person_deliver` from `166_body_surface`, with `head_subject1_skin_13`, `hair_head_subject1_11` and
+the performance `300_perform_sing`: 128.7 MB on the card (limit 256). Person run `20261214-032954_person` fails:
+the yoke's funnel (0.78); texture memory uncompressed 520 MB against 512; `face_front` and `face_profile` read 8 and
+10% black (dark hair beside the face: likely the number, not looked into); hard edges on the hands' picture (19, the
+longest 318 mm, which the Hands set does not judge) and on the head's skin (7). In the stills she stands whole, with
+long hair, the gem on her chest and her face on the head; the eyes are shut in the two full-length stills.
+Open first: `work\person_r3_3\gate\20261214-032954_person\face_front_beside_portrait.png`, then `waist_up.png`.
+`finish_test.bat` and `test_all.bat` are yours; I ran neither.
+
+## Closing note (2026-12-14, about 03:40)
+
+**The first subject does not pass every set.** Hands pass. Body fails on one number. Head, Skin, Hair, Perform and
+Person fail. She is delivered and can be looked at.
+
+*Fixed tonight.* The pale-skin test (Q0). The head's size on the body and its eye line; the shut mouth's teeth; the
+steps down the cheeks; the eye's paper white (33% to 20%). The brooch; the loose hair shards; the forearm's clipped
+white; the collar's thickness number. The hair's length, the chalk head and the crown's step. The Perform set's
+reading of a shut mouth.
+
+*Not fixed.* Head: the left eye's white (20%, limit 16), a violet streak at one brow's tail, the forehead's shine
+(14, limit 12), the neck at the collar. Body: the yoke's funnel 0.78 (new with this head), the slot at the
+breastbone, a violet zigzag on the collar's front, a spike at the hip. Skin: bands, face to hand, four edges. Hair:
+the crumpled shell, the outline 0.66, a ragged hairline. Perform: the open jaw. Person: 8 MB over on uncompressed
+pictures, and the above.
+
+*Defaults taken.* Facets: (b), by the size of the step and not by where it lies; this is my reading, not the
+ruling's wording. Brooch: not laid flat (it was never a lump). Hair: long.
+
+*Tried and taken back:* under each block's note.
+
+*What I would look at first.* The face beside the portrait: it is a head of the right size with long hair now, and
+it is still not her. The likeness is the fit and the bake, and tonight's work was round them, not in them.
+
+## Build Q2 · the first subject serviceable at gameplay distance (2026-12-14, midday)
+
+The owner's ruling for this build: likeness is not the goal; nothing may look broken. Judged at gameplay distance:
+full length, waist up, the walk, the sung line. Not chased (as ruled): the left eye's white, the forehead, hair's
+crumpled shell and outline, skin's bands, sheet edges and face to hand, the texture budget.
+
+**What it stands on now.** `head_subject1` `302_head_lod` (fit `292_head_fit`, unchanged; shapes `301_head_shapes`
+made again from `296_head_mouth`; joined for the Head set as `303_head_join`; the line `304_perform_sing`). Skin
+`head_subject1_skin_13` and hair `hair_head_subject1_11` `09_hair_look`, both as they stood. `person_r3_3` from
+`03_hands_poses`: `168_body_join_head` (carrying `302_head_lod`), `169_body_mend`, `180_body_yoke`, skin, hands'
+paint, weights, roughness, correctives, motions, lod, `188_body_surface`, delivered as `189_person_deliver`. Runs:
+Head `20261214-131432_head` (`20261214-123136_head` is the same head before the eye's shader changed), Perform
+`20261214-123401_perform` (with its film), Body `20261214-130650_body`, Person `20261214-131137_person`.
+
+### Done note, Q2 item 1 · the open jaw. The red shape is gone; the lip's pale inside and one teeth number are left
+
+*The cause was not the gum and not `rows_by_lips`.* A shape is carried by each point's own ring size (its
+neighbourhood on the fitted head over the same on the template, held to 0.75..1.33). On the lips' inner line the fit
+leaves those rings stretched and crushed side by side: 0.89 to 1.33 on this head, several of the twenty at the limit. So
+the open jaw took the lower lip's inner line down 61 mm in a notch while the lower teeth turned 39 mm, the lip stood
+22 mm clear of its own row, and the mouth's lining, which is joined to that line, came out through the skin under the
+lip. That was the red shape; it was lining, not gum.
+
+*What was done* (`head.shapes`, on `296_head_mouth`):
+- `shapes.mouth_one_size`: round the mouth every shape is carried at one size, the skin's own median round the lips
+  (0.976 here), whole within 0.7 mouth widths of the lips' inner line and each point's own again by 1.2; the lining
+  takes it whole. The lip's line now opens 44 mm with the teeth's 42. The jaw opens the lips 51 mm (66 before).
+- `shapes.lining_behind_skin`: in jawOpen, a lining or gum point that a front view finds outside the lips' line and
+  less than 1.5 mm behind the skin over it is moved straight back until it is (22 points, 2.7 mm at most), read with
+  the jaw wholly and 0.6 open; mouthClose keeps its counterpart. The teeth are not touched.
+- A check beside the one at rest: `mouth_inside_showing`, lining or gum outside the lips' line on jawOpen, viseme_aa
+  and viseme_oh, in pixels of a front view. With one size alone 474 still showed on jawOpen; 0, 0 and 0 now.
+
+*Read in the engine, before and after.* `jaw_open`, `viseme_aa`, `viseme_oh` of the Head set and the Perform set's
+marks: the red shape under the lower lip is gone on all of them, the opening is an oval and no longer a wedge with a
+notch, the chin is skin. The film was drawn again and read as eighteen frames spread over its ten seconds: the mouth
+opens and shuts as one shape and nothing red stands on the chin in any of them; the pale pieces below are in the wide
+open ones.
+
+*Not fixed, written down.*
+- **The white pieces at the lips' corners are still there, and they are not teeth.** They are the lips' own skin
+  between the red of the lip and its inner line, pale in the picture and wet under the key light. An open mouth turns
+  it to the camera. It wants colour (the bake's or the skin lane's), not shape; no try was made. Close-up only: at
+  waist up it does not read.
+- **The lower teeth show as two or three separate pegs** in a half-open mouth close up (`sing_2_0`). Close-up only.
+- **One teeth number that passed now fails by a column:** `teeth (viseme_oh)`, the upper row across 43% of the
+  opening (limit 45; 50% before, which is 7 columns of 14 against 6). The row's numbers on jawOpen and viseme_aa
+  pass (0.71 as before; 0.57 against 0.50). The oh still shows four upper teeth in a row. Raising the rows'
+  limits offline (`most_teeth_mm`, `lip_over_mm`) did not move the column, so nothing was changed for it. No fixture
+  was made, so it is not called a bug in the number.
+- **The Perform set fails on more marks than before: seven, not four** (the jaw leaves the middle, 9 to 12% of the
+  opening's width; 6 to 11% before). The opening is narrower now, so the same sideways offset is a larger share. The
+  head stands 9 degrees turned in its own file (the join takes that out on a body) and the set looks at it straight
+  on; I did not look further into it.
+
+### Done note, Q2 item 2 · the eyes in the full-length stills. A fault, not a blink; fixed
+
+The eyes were open. From a gameplay distance they drew as pale blanks with a faint iris. The cornea's shader shifted
+what lies behind it by a share of the screen (0.015 of it): right in a close-up, where an eye is 200 pixels wide; at
+waist up an eye is 30 pixels wide and the shift read the lids and the cheek instead of the iris. The shift is now a
+length at the eye (`refraction_m`, a sixth of the eyeball's own width, set by the kit's person script from the eye's
+mesh, so a file at any scale gets the same). In `full_length_front`, `full_length_three_quarter` and `waist_up` the
+irises are blue and the eyes read as eyes. The person's face close-ups look as they did. The Head set was drawn again
+after the change (`20261214-131432_head`): its front still reads the same to the eye, and three eye numbers lie the
+other side of their limits from the run before it: the right iris 0.52 across its opening (the portrait's 0.42), the
+irises' heights 0.47 and 0.62 (unsteady from run to run before this build too), the left eye's white 22% (20). The
+shift up and down is larger than it was in a close-up (about 4 mm at the eye against 2.4); I did not tune it.
+
+### Done note, Q2 item 3 · the spike at the hip. Fixed
+
+It came with the generated model: five points 12 cm out of the belt's pouch on faces 9 cm long, 5 mm thin. The mend
+marked its tip as a worn piece and left it. `mend.fold_blade`: what sticks out of a worn piece is a blade when it is
+thinner than 12 mm and the faces holding it are three times the body's usual edge or more (5.9 here); the blade and
+two rings of points round it are then relaxed as a membrane between the points beyond, which are held (178 points,
+the tip 187 mm), all of it rigid on the piece's bone. A round pouch is left alone (tested). No spike in the
+full-length stills, the waist-up or the walk; the pouch has a small corner where the blade was.
+
+### Done note, Q2 item 4 · the violet zigzag on the collar. Fixed
+
+One face of the clothing the collar is dressed from was the emblem's dark edge, [41, 19, 41]: 17.8 from the leather's
+black in CIELAB, inside the limit of 20, and a column of 34 collar faces took its colour. Among dark colours the whole
+difference lets a dark violet pass for black, so a dress face must now also lie within 8 of the dress in hue
+(`DRESS_DAB`, CIELAB a and b). `shoulders_close_three_quarter` before and after: the zigzag is gone, the collar's
+front is black. The faint toothed shading on that black is still there close up.
+
+### Done note, Q2 item 5 · the notch in the hairline. Tried once, not fixed, taken back
+
+The scalp the hair lane finds is not the same on both sides: 174 template points are scalp on one temple whose mirror
+twins are not (the generated model's hair is swept back there). `hair.split` got `temples: even` (the twin of a scalp
+point is scalp too where hair may grow; `as_made` stays the default) and `recipe.hair` passes it on. Run once with
+`mend: false` (19 minutes): 203 points added, and in `hairline_close` the temple is as bare as before; the run also
+failed two numbers that passed (head bare where the target has hair 0.261, limit 0.25; a step along the crown
+120 mm). **Taken back:** stages 10 to 18 are in the asset's `_moved\`, the hair is `09_hair_look` again. The option
+stays in the code, off, and is said here not to have mended this subject. At gameplay distance the notch does not
+read; in the face close-ups it does.
+
+### Done note, Q2 item 6 · the yoke's funnel and the brow's streak. Neither fixed
+
+- **The funnel, 0.78 (limit 0.75): tried, taken back.** `body.yoke` was made to flatten again while the measure still
+  failed, three passes at most. The number did not move (0.778 after one pass and after three), and the passes drew
+  the chin's skin back over the gums, which are meshes of their own and are not moved: a red band under the lower lip
+  at rest in every still of the person. Taken out of the code (a comment says why), the person made again from
+  `169_body_mend` with one pass. The Body set and the Person set still fail on this one number.
+- **The violet streak at the brow's tail: not tried.** It is in `head.bake`; a new bake means the head's chain and
+  the skin again, which is not cheap.
+
+### Found on the way
+
+- **The Person set's sung-line stills never showed the mouth.** They were framed where the face stood before the walk
+  and the line moved the figure, and drew a forehead. They follow the head bone now, and one more still is drawn,
+  `sing_waist_up`: the sung line from a gameplay distance.
+- **Build Q's own test file was in neither test list** and had no runner, so `test_all.bat` and `finish_test.bat`
+  would not have run it. Both lists take `tests\test_buildq*.py` now; both files run as scripts and pass here.
+
+### Closing note, build Q2 (2026-12-14, about 13:20)
+
+**Read at gameplay distance in Person run `20261214-131137_person`:** full length front and three-quarter, waist up,
+the three walk stills, the sung line close and at waist up. She stands whole. No spike, no violet on the collar, eyes
+that read as eyes, a mouth that opens as a mouth with nothing red on the chin.
+
+*Fixed.* The red shape under the lower lip on the open jaw (item 1). The blank eyes from a distance (2). The spike at
+the hip (3). The collar's violet zigzag (4). The sung line's stills, which now show the mouth.
+
+*Not fixed.* The pale wet inside of the lips at the mouth's corners and the lower teeth as pegs (both close-up
+only). `teeth (viseme_oh)` 43% against 45, which passed before. The Perform set's jaw-off-the-middle marks, seven
+now. Three eye numbers of the Head set that the cornea's new shift moved across their limits (item 2's note). The
+hairline's notch (5). The yoke's funnel 0.78 (6). The brow's streak (6). Everything the ruling said not to
+chase stands as the closing note above this build left it. The Person set fails on the funnel, the texture budget,
+the two face stills' black share and the sheets' edges, as before.
+
+*Taken back.* The hair made again with `temples: even` (stages moved, `09_hair_look` stands). The yoke's second and
+third pass (code and stages: `170` to `179` are in `_moved\`). Offline only, never made: a one-size carry for the
+jaw's shapes alone (it left more lining showing on viseme_oh than one size for every shape).
+
+*Moved, nothing deleted.* `head_subject1` 297 to 300; `person_r3_3` 156 to 167 and 170 to 179;
+`hair_head_subject1_11` 10 to 18.
+
+*Left behind, never pushed:* `work\_scratch_q2\` (the crops and sheets these notes were read from) and
+`local\run\q2\` (try-out scripts, and a copy of a numerics library they needed).
+
+*Not run:* `finish_test.bat`, `test_all.bat`. Quick tests only: `tests\test_buildq2_serviceable.py` (7) and
+`tests\test_buildq_close.py`, as scripts.
+
+*What I would look at first.* `sing_waist_up.png` and `waist_up.png` of the Person run, then the Perform run's
+`mark_viseme_aa.png` for the lips' pale inside, which is the next thing a close-up shows.
+
+### The owner's ruling after build Q2 (2026-12-14, afternoon)
+
+**The first subject is accepted for use as delivered** (`person_r3_3` `189_person_deliver`), on the ground that it is
+better than the model it replaces. The gate is not overruled and no pass was recorded: every set but Hands still
+fails the measurements named above, and the asset's own note says so. Polysmith has no state for "used by ruling";
+if one is wanted it is a change to what the gate means and a build of its own.

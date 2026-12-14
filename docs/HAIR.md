@@ -188,3 +188,13 @@ reversed winding or normal split there; it shows only in the engine, and is gone
   slope), base and inner cap raised to 1.5 and 2.5 mm under it, the cap's lift smoothed on the welded cap. Not for curl
   cuts; the gate judges a curl cut's crown by its coil's diameter and closes holes narrower than a coil.
 
+## Build Q (2026-12-14)
+
+The hair is cut from the likeness target laid on the fitted head (`hair.common.target_onto_fit`: one similarity on the face points; a head fitted to its portrait is not the generated model's size). The split reads the skin's colour at the target's own cheek and forehead points, and likeness is measured against the target so placed. `hair.new` takes `fit_stage`. `recipe.hair` with `mend: false` skips the library route.
+
+## Build Q2 (2026-12-14)
+
+`hair.split` takes `temples`: `as_made` (the default) or `even`, which makes the scalp the same on both sides (the
+mirror twin of a scalp point is scalp too where hair may grow); `recipe.hair` passes it on. Tried on the first
+subject for a bare notch over one temple: it did not mend it (the temple drew as bare as before) and the run was
+taken back. It is kept as an option, off.

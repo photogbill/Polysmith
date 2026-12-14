@@ -75,7 +75,10 @@ def materials(g: Glb, t: dict, state: dict) -> dict:
         lashes["alphaCutoff"] = 0.55
     out["M_EyeLashes"] = _mat(g, lashes)
     # the outer shell: the wet sclera (opaque white), its front cap the clear cornea over the iris
-    sclera = _mat(g, {"name": "Sclera", "pbrMetallicRoughness": {"baseColorFactor": [0.93, 0.91, 0.88, 1],
+    # build Q, Q1.1: the shell is the white that is seen (the inner ball shows only through the cornea), and it was
+    # still the paper white build R took off the inner ball: a lit eye's white read L* 79 and filled a third of the
+    # opening. It takes the inner ball's own white (SCLERA_WHITE), so the cornea's edge is no step either
+    sclera = _mat(g, {"name": "Sclera", "pbrMetallicRoughness": {"baseColorFactor": [*_linear(SCLERA_WHITE), 1],
                                                                   "metallicFactor": 0, "roughnessFactor": 0.2}})
     # the inner sphere: sclera, iris and pupil painted on it by rule (matte: the gloss is the cornea's)
     eye_pbr = {"baseColorFactor": [0.93, 0.91, 0.88, 1], "metallicFactor": 0, "roughnessFactor": 0.45}
@@ -186,6 +189,18 @@ def eye_axis(t: dict, P: np.ndarray, side: str) -> dict:
 
 
 IRIS_SATURATION = 1.8    # build R, R1.3
+SCLERA_WHITE = (0.70, 0.68, 0.655)   # a living eye's white as painted (sRGB): the inner ball's and the shell's alike
+                                     # (0.76 on the shell still read L* 66 to 72 lit, a quarter of the opening white)
+
+
+def _linear(rgb) -> list:
+    """sRGB (0..1) as a material's colour factor wants it (linear), so a factor and a painted picture show one colour."""
+    c = np.asarray(rgb, float)
+    return [round(float(x), 4) for x in np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)]
+
+
+CORNEA_CAP = 1.12        # the clear cap's radius over the iris's (1.2 was tried in build Q: the refracting cap's
+                         # faceted edge then lay over the painted iris's rim and drew it as a toothed wheel)
 IRIS_SHARE = 0.42        # the iris's radius as a share of the inner sphere's: in this template the cornea's bulge
                          # covers the front 25 degrees of the outer shell, a 6 mm disc on a 14.2 mm ball
 PUPIL_SHARE = 0.36       # the pupil's radius as a share of the iris's (a 4 mm pupil in daylight)
@@ -274,7 +289,7 @@ def iris_map(t: dict, P: np.ndarray, colour: np.ndarray, size: int = 1024, with_
     base = np.clip(g + (base - g) * IRIS_SATURATION, 0.0, 1.0)
     # build R, R1.3: a white of 0.93 drew a staring eye beside the portrait (its whites 1 to 4% of the opening in the
     # portrait's light, 25 to 50% in the engine's): a living sclera is not paper white, and greys toward the corners
-    sclera = np.array([0.76, 0.74, 0.71])
+    sclera = np.array(SCLERA_WHITE)
     warm = np.array([0.74, 0.62, 0.60])
     # sclera: white, warming toward the corners and the back
     s_t = np.clip((r - 1.6) / 1.6, 0, 1)[:, None] * 0.35 + (~front)[:, None] * 0.3
@@ -407,17 +422,25 @@ def occlusion_map(t: dict, P: np.ndarray, size: int = 512):
     tt = np.linspace(0, 1, 6)[:, None, None]
     rim = (P[be[:, 0]][None] * (1 - tt) + P[be[:, 1]][None] * tt).reshape(-1, 3)
     d, _ = cKDTree(rim).query(X3)
+    # build Q, Q1.1: the shadow was a line 1.6 mm wide at the rim, and the white stood lit right up to the lids (a
+    # staring eye). It is two shadows now: the narrow one that seats the eye, as it was, and a broad faint one reaching
+    # 4.5 mm in, as a lid and its lashes shade the eye: the corners, where the opening is narrow, are darkest
     reach = 0.0016                                        # 1.6 mm in the template's own size (the sheet is 10 mm tall)
     a = np.clip(1.0 - d / reach, 0, 1) ** 1.6
+    broad = np.clip(1.0 - d / OCCLUSION_BROAD_M, 0, 1) ** 1.3
     up = np.clip((X3[:, 1] - ax["c"][1]) / max(ax["r_outer"], 1e-9), -1, 1)
     # build R, R1.3: 0.45 + 0.25 drew, with the liner baked on the lids, a black ring round each eye (the first full
     # run); the shadow is kept to what seats the eye, a little stronger under the upper lid
     a *= 0.30 + 0.15 * np.clip(up, 0, 1)
+    a = 1.0 - (1.0 - a) * (1.0 - broad * (OCCLUSION_BROAD[0] + OCCLUSION_BROAD[1] * np.clip(up, 0, 1)))
     img = np.zeros((size, size, 4))
     img[..., :3] = [0.10, 0.06, 0.05]
     img[ys, xs, 3] = a
     return _image(img)
 
+
+OCCLUSION_BROAD_M = 0.005       # the lids' broad shade reaches this far onto the eye (template's own size)
+OCCLUSION_BROAD = (0.40, 0.18)   # its strength at the rim: all round, and more under the upper lid
 
 CAVITY_REACH_M = 0.035   # from the front teeth back to the throat: past this the mouth's inside is near black
 
@@ -525,11 +548,17 @@ def write(t: dict, state: dict, path: Path, include_shapes: bool = True, keep_fa
         if mesh_name in ("Eye_L", "Eye_R"):
             # the outer shell's front cap, just wider than the iris, is the clear cornea (the axis from the bulge)
             ax = eye_axis(t, P, mesh_name[-1])
-            irr = ax["r_inner"] * float(state.get("iris_share") or IRIS_SHARE) * 1.12
+            irr = ax["r_inner"] * float(state.get("iris_share") or IRIS_SHARE) * CORNEA_CAP
             cos_cap = np.cos(np.arcsin(min(0.99, irr / max(ax["r_outer"], 1e-9))))
             fc = P[t["F"][fi_all]].mean(1) - ax["c"]
             fc /= np.maximum(np.linalg.norm(fc, axis=1, keepdims=True), 1e-12)
-            cap = (fc @ ax["fwd"] > cos_cap) & (fmat == mats["M_ScleraLeft"])
+            # build Q: ... and any face with two corners over the iris itself, whatever its middle: one such face left
+            # white stood over the iris's edge as a bite out of it
+            cos_iris = np.cos(np.arcsin(min(0.99, irr / CORNEA_CAP / max(ax["r_outer"], 1e-9))))
+            fv = P[t["F"][fi_all]] - ax["c"]
+            fv /= np.maximum(np.linalg.norm(fv, axis=2, keepdims=True), 1e-12)
+            over_iris = ((fv @ ax["fwd"]) > cos_iris).sum(1) >= 2
+            cap = ((fc @ ax["fwd"] > cos_cap) | over_iris) & (fmat == mats["M_ScleraLeft"])
             fmat = np.where(cap, mats["_cornea"], fmat)
         for mi in sorted(set(fmat.tolist())):
             fi = fi_all[fmat == mi]

@@ -181,7 +181,60 @@ def worn_pieces(s, B: dict, hair_rgb, say) -> list:
                       "vertices": int(len(region)), "sticking_out": int(len(v)), "extent_m": round(ext, 3)})
         say(f"body.mend: a worn piece at {np.round(ctr, 3).tolist()} ({len(v)} vertices stick out, {ext:.2f} m): "
             f"made rigid on {bone.split(':')[-1]} ({len(region)} vertices) and marked")
+        # build Q2: what sticks out of a worn piece as a blade (thin, on stretched faces) is folded onto its root
+        folded = fold_blade(B, v)
+        if folded is not None:
+            B["J"][folded["vertices_ids"]] = [bi, 0, 0, 0]
+            B["W"][folded["vertices_ids"]] = [1.0, 0.0, 0.0, 0.0]
+            marks[-1]["blade_folded"] = {k: x for k, x in folded.items() if k != "vertices_ids"}
+            say(f"body.mend: the worn piece's tip was a blade ({folded['thin_mm']} mm thin, on faces "
+                f"{folded['edges_over_usual']} times the usual length): folded onto its root "
+                f"({folded['points_moved']} points, {folded['most_moved_mm']} mm at most)")
     return marks
+
+
+BLADE_THIN_M = 0.012          # build Q2: what sticks out is a blade when it is thinner than this ...
+BLADE_EDGES = 3.0             # ... and the faces that hold it are this many times the body's usual edge long
+BLADE_HOPS = 2                # the blade and this many rings of points round it are laid as a membrane
+
+
+def fold_blade(B: dict, v: np.ndarray) -> dict | None:
+    """Build Q2: a blade a generated model grew out of a worn piece (the first subject's belt pouch: five points
+    12 cm out on faces 9 cm long, 5 mm thin, a spike in every full-length still). v: the points that stick out.
+    When they are thin and held by stretched faces, they and BLADE_HOPS rings of points round them are relaxed as a
+    membrane between the points beyond, which are held: the blade lies down into the surface it grew from. Its faces
+    stay (nothing is cut), their normals are made again. None when what sticks out is not a blade."""
+    v = np.asarray(v, int)
+    if len(v) < 3:
+        return None
+    w, Pw = _weld_view(B)
+    Fw = w[B["F"]]
+    tip = np.unique(w[v])
+    X = Pw[tip] if len(tip) >= 3 else B["P"][v]
+    sv = np.linalg.svd(X - X.mean(0), compute_uv=False)
+    thin = 2.0 * float(sv[-1]) / np.sqrt(len(X))
+    touch = np.isin(Fw, tip).any(1)
+    if not touch.any():
+        return None
+
+    def longest(T):
+        return np.max([np.linalg.norm(T[:, i] - T[:, (i + 1) % 3], axis=1) for i in range(3)], axis=0)
+    usual = float(np.median(longest(Pw[Fw])))
+    over = float(np.median(longest(Pw[Fw[touch]]))) / max(usual, 1e-9)
+    if thin > BLADE_THIN_M or over < BLADE_EDGES:
+        return None
+    free = np.zeros(len(Pw), bool)
+    free[tip] = True
+    for _ in range(BLADE_HOPS):
+        f = free[Fw].any(1)
+        free[np.unique(Fw[f])] = True
+    Xn = _laplacian_relax(Pw, Fw, free, rounds=400)
+    ids = np.nonzero(free[w])[0]
+    moved = np.linalg.norm(Xn[w[ids]] - B["P"][ids], axis=1)
+    B["P"][ids] = Xn[w[ids]]
+    smooth_normals(B, free[Fw].any(1))
+    return {"thin_mm": round(thin * 1000, 1), "edges_over_usual": round(over, 1), "points_moved": int(len(ids)),
+            "most_moved_mm": round(float(moved.max()) * 1000, 1), "vertices_ids": ids}
 
 
 def _vertex_colours(B, s, v):
@@ -268,6 +321,66 @@ def grow_hair(B: dict, C: np.ndarray, seed: np.ndarray, allowed: np.ndarray) -> 
     return out
 
 
+EMBLEM_FRONT_M = 0.04        # a piece this far in front of the body's middle is on its front
+EMBLEM_DARK = 70             # clothing darker than this (its brightest channel) is the clothing hair lies on
+
+
+def hair_pieces(B: dict, C: np.ndarray, hair: np.ndarray) -> tuple[np.ndarray, np.ndarray, dict]:
+    """Build Q, Q3.1: the hair's faces piece by piece (pieces joined through a welded point). The largest is the hair.
+    Of the others:
+
+    - a piece on the body's front, joined to clothing that is mostly not dark, is not hair: it is an emblem in the
+      hair's colours (a violet gem on a pale chest panel was taken for the hair's ends, relaxed into a ragged cone of
+      large faces with a hole in it and painted in the clothing's black). It is left as the model made it;
+    - a piece joined to nothing but itself has no edge to be held by: relaxed, it drew in to a point and stood as a
+      shard with a fan of thin faces round it. Its faces are dropped.
+
+    Returns (hair without the emblems, the faces to drop, what was found)."""
+    import scipy.sparse as sp
+    from scipy.sparse.csgraph import connected_components
+    hair = np.asarray(hair, bool)
+    drop = np.zeros(len(hair), bool)
+    sel = np.nonzero(hair)[0]
+    info = {"pieces": 0, "emblems": [], "loose_faces_dropped": 0}
+    if len(sel) < 2:
+        return hair, drop, info
+    w = lb.weld(B["P"])
+    Fw = w[B["F"]]
+    nv = int(w.max()) + 1
+    G = sp.coo_matrix((np.ones(len(sel) * 3), (np.repeat(np.arange(len(sel)), 3), Fw[sel].ravel())),
+                      shape=(len(sel), nv)).tocsr()
+    n, lab = connected_components(G @ G.T, directed=False)
+    info["pieces"] = int(n)
+    if n < 2:
+        return hair, drop, info
+    T = B["P"][B["F"]]
+    cen = T.mean(1)
+    area = 0.5 * np.linalg.norm(np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]), axis=1)
+    main = int(np.argmax(np.bincount(lab, weights=area[sel], minlength=n)))
+    z_mid = float(np.median(cen[:, 2]))
+    in_other = np.zeros(nv, bool)
+    in_other[Fw[~hair].ravel()] = True
+    out = hair.copy()
+    for c in range(n):
+        if c == main:
+            continue
+        f = sel[lab == c]
+        vs = np.unique(Fw[f])
+        if not in_other[vs].any():
+            drop[f] = True
+            continue
+        mark = np.zeros(nv, bool)
+        mark[vs] = True
+        touch = mark[Fw].any(1) & ~hair
+        if float(cen[f, 2].mean()) > z_mid + EMBLEM_FRONT_M and touch.any() and \
+                float((C[touch].max(1) < EMBLEM_DARK).mean()) < 0.5:
+            out[f] = False
+            info["emblems"].append({"faces": int(len(f)), "area_cm2": round(float(area[f].sum()) * 1e4, 1),
+                                    "centre": [round(float(x), 3) for x in cen[f].mean(0)]})
+    info["loose_faces_dropped"] = int(drop.sum())
+    return out, drop, info
+
+
 def hair_off(B: dict, s, hair_rgb, hands_m: set, say, collar_f: np.ndarray | None = None,
              mats: list | None = None) -> dict:
     """The body's own hair left after the join, laid flat as a membrane and coloured from the clothing beside.
@@ -285,6 +398,18 @@ def hair_off(B: dict, s, hair_rgb, hands_m: set, say, collar_f: np.ndarray | Non
     if not seed.any():
         return {"faces": 0}
     hair = grow_hair(B, C, seed & not_hands, not_hands)
+    hair, loose, pieces = hair_pieces(B, C, hair)
+    if pieces["emblems"]:
+        say(f"body.mend: {len(pieces['emblems'])} piece(s) in the hair's colours on the body's front are not hair "
+            f"(an emblem on light clothing): left as made ({pieces['emblems']})")
+    if loose.any():
+        say(f"body.mend: {int(loose.sum())} hair faces joined to nothing are dropped (relaxed, they stood as shards)")
+        keep = ~loose
+        B["F"], B["fm"], C, hair = B["F"][keep], B["fm"][keep], C[keep], hair[keep]
+        if collar_f is not None and len(collar_f) == len(keep):
+            collar_f = collar_f[keep]
+    if not hair.any():
+        return {"faces": 0, "pieces": pieces, "_collar_f": collar_f if loose.any() else None}
     w, Pw = _weld_view(B)
     Fw = w[B["F"]]
     in_hair = np.zeros(len(Pw), bool)
@@ -363,7 +488,7 @@ def hair_off(B: dict, s, hair_rgb, hands_m: set, say, collar_f: np.ndarray | Non
             mats.append(m2)
             made[int(m)] = len(mats) - 1
         B["fm"][hair] = np.array([made.get(int(m), int(m)) for m in B["fm"][hair]])
-    out = {"faces": int(hair.sum()), "vertices_laid": int(free.sum()), "held_at_the_edge": int(held.sum()),
+    out = {"faces": int(hair.sum()), "pieces": pieces, "_collar_f": collar_f if loose.any() else None, "vertices_laid": int(free.sum()), "held_at_the_edge": int(held.sum()),
            "top_edge_on_the_collar_rim": int(pinned.sum()),
            "onto_the_body_round_it": None if hull is None else {**hull["said"], "faces_turned_out": flipped},
            "moved_mm": {"median": round(float(np.median(moved) * 1000), 1), "max": round(float(moved.max() * 1000), 1)}}
@@ -695,6 +820,8 @@ def smooth_normals(B: dict, faces: np.ndarray) -> int:
 
 DRESS_BAND_M = 0.08           # build P: the clothing within this of the collar's rim is what the collar wears ...
 DRESS_DE = 20.0               # ... the colour most of it has (CIELAB bins), and faces within this of it
+DRESS_DAB = 8.0               # build Q2: ... and within this of its hue (CIELAB a, b): among dark colours the whole
+                              # difference lets a dark violet pass for black (17.8 on the first subject's emblem)
 
 
 def _dress_faces(B: dict, C: np.ndarray, body_f: np.ndarray, rim_pts: np.ndarray) -> dict | None:
@@ -716,7 +843,7 @@ def _dress_faces(B: dict, C: np.ndarray, body_f: np.ndarray, rim_pts: np.ndarray
     inv = inv.ravel()
     best = int(np.bincount(inv, weights=area).argmax())
     ref = np.average(lab[inv == best], axis=0, weights=area[inv == best] + 1e-12)
-    ok = np.linalg.norm(lab - ref, axis=1) <= DRESS_DE
+    ok = (np.linalg.norm(lab - ref, axis=1) <= DRESS_DE) & (np.linalg.norm((lab - ref)[:, 1:], axis=1) <= DRESS_DAB)
     if ok.sum() < 20:
         return None
     return {"faces": cand[ok], "lab": np.round(ref, 1).tolist(), "share_of_the_band": round(float(area[ok].sum() /
@@ -993,3 +1120,26 @@ def lay_collar(B: dict, collar_f: np.ndarray, mats: list, say, C: np.ndarray | N
     say(f"body.mend: the collar laid on the body: its rim brought in {res['rim_moved_mm']['median']} mm (most "
         f"{res['rim_moved_mm']['max']} mm) onto the surface below; it wears {', '.join(res['materials'])}")
     return res
+
+
+# ------------------------------------------------------------------------------------------------ build Q, Q3.1
+def shade_places(B: dict, places: list, keep_f: np.ndarray | None, say) -> list:
+    """Named places shaded as one smooth surface: for each {"centre": [x, y, z], "radius_m": r} (metres), the body's
+    faces whose middle lies within r of the centre have their normals made again (smooth_normals: one normal a place,
+    from the faces round it). A shard the model was made with (a fan of thin faces in a slot down the chest, each
+    with its own normal, glinting as a blade under a key light) cannot be told from the folds of clothing by its shape
+    (build P found 1,700 "spikes" over one body; fans of thin faces are in the hundreds), so the place is named, as a
+    worn piece is marked. No point is moved: laid onto a surface fitted round it (tried in build Q, offline), the
+    slot's two sides crossed and opened dark notches. Faces in `keep_f` (the collar, the hands) are left. Returns what
+    was done."""
+    out = []
+    cen = B["P"][B["F"]].mean(1)
+    free = np.ones(len(B["F"]), bool) if keep_f is None else ~np.asarray(keep_f, bool)
+    for pl in places or []:
+        c = np.asarray(pl["centre"], float)
+        r = float(pl.get("radius_m") or 0.04)
+        sel = (np.linalg.norm(cen - c, axis=1) <= r) & free
+        n = smooth_normals(B, sel) if sel.any() else 0
+        out.append({"centre": [round(float(x), 3) for x in c], "radius_m": r, "faces": int(sel.sum()), "normals_made_again": int(n)})
+        say(f"body.mend: the place at {out[-1]['centre']}: {int(sel.sum())} faces within {r} m shaded as one surface")
+    return out

@@ -55,6 +55,8 @@ CRANIUM_ABOVE_EYES_MM = 20.0   # the cranium: template skin this far above the e
 CRANIUM_FULL_SHARE = 0.5       # a full head of hair: this share of the cranium the portrait sees is under its hair
 CRANIUM_OUTER_MM = 3.0         # and only the outermost surface over each template vertex, within this
 CRANIUM_REACH_MM = 60.0        # target surface up to this far out from the cranium is the hair's (not a hanging lock)
+SKIN_AT_MM = 15.0       # build Q: the skin's colour is read this near the target's own cheek and forehead points
+SKIN_AT = (50, 280, 205, 425, 151, 108, 337)     # ... these (MediaPipe's numbering): cheeks, and the forehead's middle
 SKIN_LIMIT = 4.0        # colour distance (Mahalanobis, as head.fit's) past which a colour is not skin
 
 
@@ -139,8 +141,20 @@ def cranium_hair(S: dict, pw: dict | None, say=None) -> tuple[np.ndarray | None,
     return out, info
 
 
+def even_scalp(scalp: np.ndarray, twins: np.ndarray, may: np.ndarray) -> np.ndarray:
+    """Build Q2: the scalp made the same on both sides. Where a point is scalp and its mirror twin on the template is
+    not, the twin is scalp too, if hair may grow there (`may`). A generated model with its hair swept back on one side
+    left a bare notch in the hairline over that temple; the cap and the hairline's short strips follow the scalp, so
+    they then cover both temples alike. Returns the points added."""
+    has = (twins >= 0) & scalp
+    add = np.zeros(len(scalp), bool)
+    add[twins[has]] = True
+    return add & may & ~scalp
+
+
 def split(S: dict, say=None, forced: np.ndarray | None = None, banned: np.ndarray | None = None,
-          portrait_hair: np.ndarray | None = None, cranium: np.ndarray | None = None) -> dict:
+          portrait_hair: np.ndarray | None = None, cranium: np.ndarray | None = None,
+          skin_at: np.ndarray | None = None, temples: str = "as_made") -> dict:
     """forced: target faces that are hair whatever their colour (a braid or tie marked on the target itself);
     banned: target faces that are never hair (a not_hair mark: clothing, a strap); portrait_hair: template vertices the
     portrait shows hair over (portrait.scalp_seen): scalp too, above the eyes by PORTRAIT_ABOVE_EYES_MM; cranium:
@@ -173,6 +187,19 @@ def split(S: dict, say=None, forced: np.ndarray | None = None, banned: np.ndarra
         samp = over_narrow & (np.abs(sd) < 2.5 * mm)
     if samp.sum() < 60:
         raise C.HairError(f"only {int(samp.sum())} target faces lie on the template's face: is head.fit's fit good?")
+    skin_from = "the target's faces on the template's cheeks and forehead"
+    if skin_at is not None and len(skin_at) >= 3:
+        # build Q, Q4.2: the skin's colour read where the target's own face points say its cheeks and forehead are.
+        # A head fitted to its portrait no longer lies on the generated model (the face is moved to the portrait's
+        # proportions, 12 mm in the median on the first subject): "the target's faces on the template's cheeks" were
+        # then hair and shadow, the skin was learnt dark ([98, 65, 67]), dark hair read as skin and the split
+        # stopped at the jaw: a bob cut from long hair
+        from scipy.spatial import cKDTree
+        d_at, _ = cKDTree(np.asarray(skin_at, float)).query(Cf)
+        own = d_at < SKIN_AT_MM * mm
+        if own.sum() >= 60:
+            samp = own
+            skin_from = "the target's faces at its own cheek and forehead points"
     model = skin_model(fcol[samp])
     cd = colour_distance(fcol, model)
     dark = fcol.mean(1) < 0.45 * model[0].mean()
@@ -437,8 +464,16 @@ def split(S: dict, say=None, forced: np.ndarray | None = None, banned: np.ndarra
         g[ea[:, 1][~cl[ea[:, 0]]]] = False
         cl = g
     scalp |= cl
-    scalp_v = np.nonzero(scalp)[0]
     scalp_holes_filled = int(scalp.sum()) - before
+    scalp_evened = 0
+    if temples == "even":
+        from ..head import shapes as head_shapes
+        add = even_scalp(scalp, head_shapes.mirror_twins(t), may)
+        scalp |= add
+        scalp_evened = int(add.sum())
+        if say:
+            say(f"hair.split: the scalp made the same on both sides: {scalp_evened} points added (temples: even)")
+    scalp_v = np.nonzero(scalp)[0]
     scalp_faces = sf[scalp[Fs].all(1)]
     # how thick the hair is over the scalp (hair surface to scalp), in metres
     _, _, thick = C.closest_on_mesh(Ph, Fh, Pt[scalp_v], k=10) if len(scalp_v) else (None, None, np.zeros(0))
@@ -454,7 +489,7 @@ def split(S: dict, say=None, forced: np.ndarray | None = None, banned: np.ndarra
            "faces_marked_not_hair": int(len(banned)) if banned is not None else 0, "pieces_kept": int(len(keep_c)),
            "may_be_hair_but_not_reached": int(left_out.sum()), "open_edges": loop_info[:8], "open_loops": len(loops),
            "edge_vertices_tucked": tucked, "scalp_vertices": int(len(scalp_v)), "scalp_vertices_where_the_model_is_open": int(open_here.sum()),
-           "scalp_holes_filled_vertices": scalp_holes_filled, "scalp_vertices_added_by_portrait": portrait_added, "scalp_faces": int(len(scalp_faces)),
+           "scalp_holes_filled_vertices": scalp_holes_filled, "scalp_vertices_evened": scalp_evened, "scalp_vertices_added_by_portrait": portrait_added, "scalp_faces": int(len(scalp_faces)),
            "hair_colour_rgb": [int(round(x)) for x in hair_col], "skin_colour_rgb": [int(round(x)) for x in model[0]],
            "area_m2": round(float(C.face_areas(Ph, Fh).sum()) * k * k, 4),
            "thickness_over_scalp_mm": {"median": round(float(np.median(thick)) * k * 1000, 1) if len(thick) else None,

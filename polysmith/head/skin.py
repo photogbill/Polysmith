@@ -98,6 +98,10 @@ def nostril_inside(t: dict, Pn: np.ndarray, texels: dict, nose_base: np.ndarray)
     return np.clip(nose_base, 0, 1) * facing
 
 
+T_ZONE_SHINE = 0.05     # the forehead and nose this much smoother than the cheek (build Q, Q1.3: at 0.10 the forehead's
+                        # shine under a close-up's key light stood 14 to 15 CIELAB over the cheek's, against the portrait)
+
+
 def make(t: dict, Pn: np.ndarray, Pfit: np.ndarray, texels: dict, tier: str, tpl_vid, tpl_pts) -> dict:
     """The skin detail on the bake's sheet: relief (metres per texel, a picture of heights), roughness 0..1, and the masks.
     Pn: the neutral template (where the noise lives); Pfit: the fitted head (for curvature)."""
@@ -125,7 +129,7 @@ def make(t: dict, Pn: np.ndarray, Pfit: np.ndarray, texels: dict, tier: str, tpl
     curv = (lap * N).sum(1)
     curv = curv / max(float(np.percentile(np.abs(curv[t["skin"]]), 95)), 1e-9)
     ct = np.einsum("ij,ij->i", w, np.clip(curv[F[fi]], -1, 1))
-    rough = 0.52 + 0.08 * (cells - 0.5) * k + 0.08 * np.clip(ct, -1, 1) - 0.10 * m["t_zone"] - 0.18 * m["lips"]
+    rough = 0.52 + 0.08 * (cells - 0.5) * k + 0.08 * np.clip(ct, -1, 1) - T_ZONE_SHINE * m["t_zone"] - 0.18 * m["lips"]
     # build R, R1.5: the nostrils' inside is matt (the T-zone's shine reached into them: glossy nostrils in the run)
     nos = nostril_inside(t, Pn, texels, m["nose_base"])
     rough = rough * (1 - nos) + 0.85 * nos

@@ -263,3 +263,28 @@ Polysmith can now:
 - take a pale skin's texels as skin when a body is toned to its head: blood to melanin is compared by factor only where the ratio is large enough to carry one, outright under it
 
 
+## 2026-12-14
+
+- hold a fitted head's skull to the face's own length over the eyes (head.fit, cranium: settle), so a small face under the template's skull no longer stands as a long dome and the eye line lands where a body's proportions want it
+- shut a fitted head's lips at rest (a gap of up to a millimetre showed the teeth's tips), before the teeth's rows are placed by the lips' line
+- carry a portrait's skin to the texels it does not see without rings or steps, never its eye make-up, and ease a made fill where it meets the target's colour on a head's sides
+- keep what a portrait shows round an eye that is not skin to the lids (half way to the brow's outer end)
+- paint the eye's outer shell the same living white as its inner ball, shade the eye broadly under the lids, and find the iris by the painter's own white
+- name the hair asset whose split head.fit reads (hair_asset), and lay the likeness target on the fitted face before the skull is drawn in under its hair
+- leave an emblem in the hair's colours on a body's front as the model made it, and drop hair pieces joined to nothing, when a body's own hair is laid flat (body.mend)
+- shade a named place on a body as one smooth surface (body.mend shade), kept on the person
+- count a turn between two faces as a facet of a body's shape by the step its outline makes (over 0.5 mm), say the share by angle beside it, and still refine a body whose faces turn
+- give leather a roughness of 0.50, so a broad smooth piece does not clip to white under a key light
+- lay the likeness target on a head fitted to its portrait before hair is cut from it (one similarity on the face points), read the skin's colour at the target's own cheeks, and name the fit a hair asset stands on (hair.new fit_stage)
+- draw a fitted head's skull in under the hair to the template's skull at the fitted face's own size
+- read a performance's mouth only from a dark opening at the face's middle, so a shut mouth is not judged by an eye or a nostril
+- carry every shape round a fitted head's mouth at one size, the skin's own round the lips (head.shapes), so an open jaw no longer tears the lower lip off its teeth or opens the lips' line in a notch
+- keep the mouth's lining and gums behind the skin when the jaw opens, and check an open mouth for lining or gum seen outside the lips' line (mouth_inside_showing)
+- shift what lies behind the kit's cornea by a length at the eye, not a share of the screen, so eyes read as eyes from a gameplay distance
+- fold a blade that sticks out of a worn piece onto its root when a body is mended (body.mend), and leave a round piece as made
+- dress a collar only from clothing of the dress's own hue, so a dark violet no longer passes for black
+- make a hair's scalp the same on both sides when asked (hair.split and recipe.hair, temples: even; off unless asked)
+- frame the Person set's sung-line stills on the face as the line has moved it, and draw the sung line from a gameplay distance (sing_waist_up)
+- run build Q's quick tests from test_all and finish_test
+
+

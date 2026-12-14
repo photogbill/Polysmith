@@ -68,15 +68,16 @@ def _new_dry(inp, who, ctx):
     "read. Hair is made in the target's own frame, so the hair's file lies on the head's file.",
     {"head": "required: the head asset (head.new made it; head.fit has run on it)", "name": "optional",
      "test_only": "optional: default the head's own",
+     "fit_stage": "optional: the head.fit stage to stand on, by name (default the newest)",
      "marks_from": "optional: a hair asset whose marks to carry (default the newest other hair asset of the same head)"},
     dry=_new_dry)
 def _hair_new(inp, who, ctx):
     head = store.load(str(inp["head"]))
     if not head.get("head"):
         raise store.StoreError(f"{head['id']} is not a head asset")
-    fst = _head_fit_stage(head)
-    if fst is None:
-        raise store.StoreError(f"{head['id']} has no head.fit yet: run head.fit on it first")
+    fst = store.find_stage(head, inp["fit_stage"]) if inp.get("fit_stage") else _head_fit_stage(head)
+    if fst is None or fst.get("op") != "head.fit":
+        raise store.StoreError(f"{head['id']} has no head.fit yet (or fit_stage is not one): run head.fit on it first")
     target = store.model_of(head, 0)
     test_only = bool(inp["test_only"]) if inp.get("test_only") is not None else bool(head.get("test_only"))
     rec = store.create(target, str(inp.get("name") or f"hair_{head['id']}"), "person", head.get("tier") or "principal",
@@ -136,14 +137,16 @@ def _carry_marks_from(aid: str, head_id: str, src_id: str | None, who: str) -> d
 @op("hair.split", "change", "R1: the hair = the likeness target minus the wrapped template head, by distance and colour "
     "(skin colour learnt from the target's own face); labels smoothed, small skin islands closed, the largest piece kept, "
     "its open edge at the head tucked just under the scalp. Also finds the scalp (template skin with hair over it). A new "
-    "stage; a checkpoint first.", {"asset": "required"}, long=True)
+    "stage; a checkpoint first.", {"asset": "required", "temples": "optional: as_made (default) | even: the scalp made "
+    "the same on both sides, so hair swept back on one side leaves no bare notch in the hairline"}, long=True)
 def _hair_split(inp, who, ctx):
     from .hair import common as C, split as SP, pictures as PIC
     say = ctx.get("say") or (lambda m: None)
     rec = store.load(_asset(inp))
     _hair(rec)
     S = C.subject(rec)
-    st, d = store.begin_stage(rec, "hair.split", who, {"out_mm": SP.OUT_MM, "tuck_mm": SP.TUCK_MM},
+    temples = str(inp.get("temples") or "as_made")
+    st, d = store.begin_stage(rec, "hair.split", who, {"out_mm": SP.OUT_MM, "tuck_mm": SP.TUCK_MM, "temples": temples},
                               TOOLS + ["polysmith_hair_split", S["t"].get("licence_key", "ict_facekit")])
     mk = hair_marks(rec)
     forced = [m["target_faces"] for m in mk.values() if m["target_faces"] is not None and m["role"] in ("braid", "tie", "hair")]
@@ -155,9 +158,27 @@ def _hair_split(inp, who, ctx):
             say(f"hair.split: the portrait shows hair over {int(pw['seen'].sum()):,} template vertices "
                 f"(camera {pw['camera_error_px']} px)")
         cran, cran_info = SP.cranium_hair(S, pw, say)
+        skin_at = None
+        try:                                     # the head's own points on the target (head.landmarks), when it has them
+            head = store.load(rec["hair"]["head_asset"])
+            lf = (head.get("head") or {}).get("landmarks")
+            if lf:
+                Lm = json.loads((paths.root() / lf).read_text(encoding="utf-8"))
+                pts, wts = np.asarray(Lm["target"]["points"], float), np.asarray(Lm["target"]["weight"], float)
+                ids = [i for i in SP.SKIN_AT if i < len(pts) and wts[i] > 0]
+                skin_at = pts[ids] if len(ids) >= 3 else None
+                if skin_at is not None and S.get("onto_fit"):      # the target is used placed on the fitted head
+                    o_ = S["onto_fit"]
+                    skin_at = o_["scale"] * skin_at @ np.asarray(o_["R"]).T + np.asarray(o_["t"])
+        except Exception:  # noqa: BLE001 - without them the skin is read as before
+            skin_at = None
         r = SP.split(S, say, np.concatenate(forced) if forced else None, np.concatenate(banned) if banned else None,
-                     portrait_hair=pw["seen"] if pw is not None else None, cranium=cran)
+                     portrait_hair=pw["seen"] if pw is not None else None, cranium=cran, skin_at=skin_at,
+                     temples=temples)
         r["res"]["cranium"] = cran_info
+        r["res"]["target_placed"] = S.get("target_placed")
+        if S.get("onto_fit"):
+            r["res"]["target_onto_the_fitted_head"] = {k_: S["onto_fit"][k_] for k_ in ("scale", "pairs", "face_points_off_mm")}
         tex = S["textures"][0]
         if len(r.get("repaint_faces", [])):
             # build F, F1: faces forced to hair whose painted colour reads as skin take the hair's own colour
@@ -860,7 +881,7 @@ def _hair_cards(inp, who, ctx):
                 from .geom.meshio import Glb as _G
                 g0_ = _G.load(store.stage_dir(rec, store.find_stage(rec, 0)) / "model.glb").mesh()
                 tf = np.concatenate([m["target_faces"] for m in bm])
-                braid_pts = g0_["P"][g0_["F"][tf]].mean(1)
+                braid_pts = C.placed_target(rec, g0_["P"])[g0_["F"][tf]].mean(1)
             solid = CD.keep_solid(CD.thin_shell(shell, k, (Pt_, Fs_)), braid_pts, k)
             thin = CD.with_solid(ic, solid, colour)
             if solid is None:
@@ -1239,7 +1260,10 @@ def _likeness(rec, arr, d, scalp=None, limits=None, k=None, head=None) -> dict:
     m = g.mesh()
     tex = [np.asarray(g.texture_image(mt, "baseColorTexture").convert("RGB")) for mt in m["materials"]]
     lim = {k2: v for k2, v in (limits or {}).items() if not k2.startswith("_")}
-    r = LK.measure({"P": m["P"], "F": m["F"], "UV": m["UV"], "textures": tex, "face_material": m["face_material"]},
+    # build Q, Q4.2: against the target where the hair was cut from it (placed on the fitted head), not where it stood
+    from .hair import common as C_
+    P_t = C_.placed_target(rec, m["P"])
+    r = LK.measure({"P": P_t, "F": m["F"], "UV": m["UV"], "textures": tex, "face_material": m["face_material"]},
                    arr["src_faces"], d / "model.glb", lim, picture=d / "gate_likeness.png", scalp=scalp,
                    k=k, head=head, rec=rec, portrait_picture=d / "gate_portrait.png")
     r["picture"] = _rel(d / "gate_likeness.png")
@@ -1660,6 +1684,7 @@ def _hair_look(inp, who, ctx):
                     Pt = np.asarray(hst["P"], float)
                     sk = tm.faces_of(t, ["face", "head_neck"])
                     g0 = Glb.load(store.stage_dir(rec, store.find_stage(rec, 0)) / "model.glb").mesh()
+                    g0["P"] = C.placed_target(rec, g0["P"])
                     body_F = g0["F"][np.setdiff1d(np.arange(len(g0["F"])), arr["src_faces"])]
                     # measured as the portrait's camera sees the hair as made (new tiles change its light, not its
                     # mean colour: each tile keeps its own colour level)
@@ -1696,6 +1721,7 @@ HAIR_CHAIN = ["hair.split", "hair.shell", "hair.flow", "hair.field", "hair.stran
     {"asset": "required", "skip": "optional: [operations]", "until": "optional: an operation", "gate": "optional: true runs "
      "hair.gate at the end", "curls": "optional: groom (default for principal and film, build R) | "
      "ringlets (default below) | library: what tight curls become",
+     "temples": "optional: even makes the scalp the same on both sides (hair.split)",
      "mend": "optional: false skips mending before failing (build 3b, L5: a shell over its "
      "limit made again, more strands where scalp shows, the library fitted to the target's outline when likeness fails)"},
     long=True)
@@ -1759,7 +1785,8 @@ def _recipe_hair(inp, who, ctx):
             except Exception as e:  # noqa: BLE001
                 out.append({"op": "hair.tiles", "status": "error", "message": str(e)[:300]})
         try:
-            a = O.OPS[name].fn({"asset": rec["id"], **({"curl": True} if name == "hair.cards" and curl_groom else {})},
+            a = O.OPS[name].fn({"asset": rec["id"], **({"curl": True} if name == "hair.cards" and curl_groom else {}),
+                                **({"temples": inp["temples"]} if name == "hair.split" and inp.get("temples") else {})},
                                who, ctx)
         except store.StoreError as e:
             out.append({"op": name, "status": "refused", "message": str(e)})

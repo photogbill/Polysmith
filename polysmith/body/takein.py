@@ -30,7 +30,9 @@ STRETCH_LIMIT = 2.5         # T4: an edge's posed length over its rest, 99.5th p
 HAIR_LEFT_LIMIT = 0.002     # T4: hair-coloured faces still on a joined body, share of its faces
 STIFF_MOST_SHARE = 0.03     # T4: a separate piece with at most this share of the body's vertices ...
 STIFF_MOST_M = 0.30         # ... and no longer than this across is a stiff piece (a holster, a pouch, a buckle)
-ROUGHNESS = {"skin": 0.55, "leather": 0.40, "cloth": 0.85, "hair": 0.60}
+# build Q, Q3.5: leather was 0.40. On a broad smooth piece (a yoke over the shoulders) its sheen under a key light
+# clipped to white over 2.6% of a close still, every clipped pixel black in its own colour: the sheen, not the colour
+ROUGHNESS = {"skin": 0.55, "leather": 0.50, "cloth": 0.85, "hair": 0.60}
 
 
 def _hj():

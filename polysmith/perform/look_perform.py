@@ -51,6 +51,11 @@ def mouth(img, midline: float | None = None, limits: dict | None = None, window=
     if len(xs) < 0.0005 * h * w:
         return {"open": False, "cavity_px": int(len(xs))}
     cx0, cx1 = int(xs.min()), int(xs.max())
+    if not (cx0 <= mid <= cx1):
+        # build Q: the largest dark piece does not reach the face's middle: it is not the mouth. With the lips shut
+        # at rest there is no dark slit, and an eye's lashes or a nostril was read as a mouth two widths off the
+        # middle (every shut consonant failed by 200%)
+        return {"open": False, "cavity_px": int(len(xs)), "why": "the largest dark piece is not at the face's middle"}
     W = cx1 - cx0 + 1
     H = int(ys.max() - ys.min() + 1)
     cols = np.arange(cx0, cx1 + 1)

@@ -49,3 +49,13 @@ face's middle (over 6% of its width fails) and its wedge, the top edge's tilt ag
 an open jaw pulled to one side). The teeth's run across the opening is measured and said, not judged: from a still it
 reads the pale inner edge of the upper lip as teeth, so the row is left to a measure on the file (the teeth against the
 lips' line).
+
+## Build Q (2026-12-14)
+
+The mouth is read only from a dark opening that reaches the face's middle: with lips shut at rest there is none, and the mark is not judged for the jaw.
+
+## Build Q2 (2026-12-14)
+
+The open jaw is carried at one size round the mouth and its lining kept behind the skin (docs\HEAD.md). On the first
+subject the open marks no longer show a red shape under the lower lip. Seven marks fail on the jaw leaving the middle
+(four before): the opening is narrower, and the head stands 9 degrees turned in its own file.

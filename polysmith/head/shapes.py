@@ -90,9 +90,45 @@ def mirror_twins(t: dict, tol: float = 0.15) -> np.ndarray:
     return np.where(d < tol * edge, j, -1)
 
 
-def carry_shapes(t: dict, P_ref: np.ndarray, P_fit: np.ndarray, rig: dict) -> dict:
+MOUTH_ONE_SIZE = {"whole": 0.7,     # within this many mouth widths of the lips' inner line the mouth moves at one size
+                  "none": 1.2,      # and each point at its own again beyond this
+                  "read_from": 0.35,  # the one size is the skin's median between this
+                  "read_to": 0.9}     # and this many mouth widths from the line (off the lips themselves)
+
+
+def mouth_one_size(t: dict, P_ref: np.ndarray, sc: np.ndarray, tpl_vid) -> tuple[np.ndarray, dict]:
+    """Round the mouth every point takes one size, the skin's own round the lips, and the mouth's lining takes it whole.
+    A fit leaves the rings on the lips' inner line stretched or crushed (0.78 to the limit of 1.33 on one head, side by
+    side), and a shape carried by each point's own ring then tears the mouth: the open jaw took the lower lip's inner
+    line down half as far again as the lower teeth, in a notch, and the lining it is joined to came out through the skin
+    under the lip. The jaw is one turn: lips, lining and teeth must open by the same measure."""
+    ring = np.asarray(tpl_vid)[lmk.LIPS_INNER]
+    if (ring < 0).any():
+        return sc, {"done": False, "why": "the lips' inner line is not all on the template"}
+    L = MOUTH_ONE_SIZE
+    width = float(np.ptp(P_ref[ring, 0]))
+    skin = np.asarray(t["parts"]["face"])
+    d = np.sqrt(((P_ref[skin][:, None, :] - P_ref[ring][None, :, :]) ** 2).sum(-1)).min(1) / max(width, 1e-9)
+    read = (d >= L["read_from"]) & (d <= L["read_to"])
+    if int(read.sum()) < 20:
+        return sc, {"done": False, "why": "too little skin round the lips to read a size from"}
+    one = float(np.median(sc[skin[read]]))
+    u = np.clip((d - L["whole"]) / (L["none"] - L["whole"]), 0.0, 1.0)
+    w = 1.0 - u * u * (3 - 2 * u)
+    out = sc.copy()
+    before = sc[ring].copy()
+    out[skin] = w * one + (1.0 - w) * sc[skin]
+    lining = np.asarray(t["parts"].get("mouth_socket", np.zeros(0, np.int64)), np.int64)
+    out[lining] = one
+    return out, {"done": True, "size": round(one, 4), "lips_line_before": [round(float(before.min()), 3),
+                                                                             round(float(before.max()), 3)],
+                 "skin_points_whole": int((w >= 1.0).sum()), "lining_points": int(len(lining))}
+
+
+def carry_shapes(t: dict, P_ref: np.ndarray, P_fit: np.ndarray, rig: dict, tpl_vid=None, said: dict | None = None) -> dict:
     """Every template shape carried onto the fitted head. rig: the fit's similarity (scale, rotation) that took the
-    template into the aligned frame (P_ref)."""
+    template into the aligned frame (P_ref). With tpl_vid (the template's own landmark vertices) the mouth is carried at
+    one size (mouth_one_size); `said`, when given, is filled with what that did."""
     s0 = float(rig["scale"])
     R0 = np.asarray(rig["rotation"], float)
     _, sc = ring_rotations(P_ref, P_fit, t["F"])
@@ -103,6 +139,11 @@ def carry_shapes(t: dict, P_ref: np.ndarray, P_fit: np.ndarray, rig: dict) -> di
     tw = mirror_twins(t)
     ok = tw >= 0
     sc[ok] = 0.5 * (sc[ok] + sc[tw[ok]])
+    if tpl_vid is not None:
+        sc, did = mouth_one_size(t, P_ref, sc, tpl_vid)
+        if said is not None:
+            said.update(did)
+        LOG.info("carry_shapes: the mouth at one size: %s", did)
     out = {}
     for name, d in t["shapes"].items():
         out[name] = (s0 * d @ R0.T) * sc[:, None]               # the fit's own turn and scale, then the ring's size
@@ -461,7 +502,180 @@ def rows_by_lips(t: dict, P: np.ndarray, shapes: dict, tpl_vid, mm_per_unit: flo
     return P, out, res
 
 
+LINING = {"under_mm": 1.5,     # the mouth's lining and gums lie at least this far behind the skin that covers them
+          "hold_mm": 4.0,      # a lining point this near the lips' inner line is left (it is joined to the lip there)
+          "free_mm": 8.0,      # and moved whole beyond this
+          "weights": (1.0, 0.6),  # judged with the jaw this far open
+          "size": 640}
+
+
+def _lining_before_skin(t: dict, Q: np.ndarray, tpl_vid, mm_per_unit: float, L: dict):
+    """With the head in a pose Q, seen from the front: for each point of the mouth's lining and gums that lies outside
+    the lips' inner line, how far it stands before `under_mm` behind the skin that covers it there (millimetres, 0
+    where it is well under), and how many pixels of lining or gum show outside the line."""
+    from PIL import Image, ImageDraw
+    from ..geom import cameras
+    parts = t["parts"]
+    k = float(mm_per_unit)
+    ring = np.asarray(tpl_vid)[lmk.LIPS_INNER]
+    lin = np.r_[np.asarray(parts.get("mouth_socket", np.zeros(0, np.int64)), np.int64),
+                np.asarray(parts.get("gums_tongue", np.zeros(0, np.int64)), np.int64)]
+    size = int(L["size"])
+    c = Q[ring].mean(0)
+    span = float(np.ptp(Q[parts["face"]][:, 0])) * 0.9
+    cam = {"kind": "ortho", "eye": (c + [0, 0, span * 4]).tolist(), "target": c.tolist(), "up": [0, 1, 0],
+           "ortho_size": span, "size": size}
+    skin_f = t["F"][tm.faces_of(t, ["face", "head_neck"])]
+    _, depth = cameras.id_buffer(Q, skin_f, cam)
+    scr = cameras.project(Q, cam)
+    m = Image.new("L", (size, size), 0)
+    ImageDraw.Draw(m).polygon([tuple(map(float, x)) for x in scr[ring, :2]], fill=255)
+    opening = np.asarray(m) > 0
+    # the nearest skin over each pixel and its eight neighbours (a face of the lining spans more than its corners)
+    pad = np.pad(depth, 1, constant_values=np.inf)
+    near = np.min([pad[1 + dy: 1 + dy + size, 1 + dx: 1 + dx + size] for dy in (-1, 0, 1) for dx in (-1, 0, 1)], axis=0)
+    px = np.clip(np.round(scr[lin, 0]).astype(int), 0, size - 1)
+    py = np.clip(np.round(scr[lin, 1]).astype(int), 0, size - 1)
+    covered = np.isfinite(near[py, px]) & ~opening[py, px]
+    lack = np.where(covered, near[py, px] + L["under_mm"] / k - scr[lin, 2], 0.0)       # +: the point is too far forward
+    d_ring = np.sqrt(((Q[lin][:, None, :] - Q[ring][None, :, :]) ** 2).sum(-1)).min(1) * k
+    u = np.clip((d_ring - L["hold_mm"]) / (L["free_mm"] - L["hold_mm"]), 0.0, 1.0)
+    lack = np.maximum(lack, 0.0) * (u * u * (3 - 2 * u)) * k
+    # what a front view shows of them outside the line
+    fi = tm.faces_of(t, ["face", "head_neck", "mouth_socket", "gums_tongue"])
+    fa, _ = cameras.id_buffer(Q, t["F"][fi], cam)
+    inner = np.isin(fi, tm.faces_of(t, ["mouth_socket", "gums_tongue"]))
+    ok = fa >= 0
+    shown = int((inner[fa[ok]] & ~opening[ok]).sum())
+    return lin, lack, shown
+
+
+def lining_behind_skin(t: dict, P: np.ndarray, shapes: dict, tpl_vid, mm_per_unit: float, limits: dict | None = None):
+    """Build Q2: nothing of the mouth's inside comes through the skin when the jaw opens. The lining is a bag joined to
+    the lips' inner line; with the jaw open its floor came out through the skin under the lower lip (a red shape on the
+    chin). In jawOpen every lining and gum point that a front view finds outside the lips' line and less than
+    `under_mm` behind the skin over it is moved straight back until it is, read with the jaw wholly and partly open (a
+    shape is one movement: what the half-open jaw needs is doubled). Points on the lips' line are left: they are the
+    lip's own edge. The teeth are not touched. Returns (shapes, what was done)."""
+    L = {**LINING, **(limits or {})}
+    if "jawOpen" not in shapes or (np.asarray(tpl_vid)[lmk.LIPS_INNER] < 0).any():
+        return shapes, {"done": False, "why": "no jawOpen, or the lips' inner line is not all on the template"}
+    k = float(mm_per_unit)
+    D = np.asarray(shapes["jawOpen"], float).copy()
+    res = {"done": True, "limits": {a: b for a, b in L.items()}, "passes": []}
+    for _ in range(3):
+        back = None
+        said = {}
+        for w in L["weights"]:
+            lin, lack, shown = _lining_before_skin(t, P + w * D, tpl_vid, k, L)
+            said[f"jaw_{w:g}"] = {"pixels_showing": shown, "points_before_skin": int((lack > 0).sum()),
+                                  "most_mm": round(float(lack.max()) if len(lack) else 0.0, 2)}
+            need = lack / w
+            back = need if back is None else np.maximum(back, need)
+        res["passes"].append(said)
+        if back is None or float(back.max()) <= 0.0:
+            break
+        D[lin, 2] -= back / k
+    for w in L["weights"]:
+        _, lack, shown = _lining_before_skin(t, P + w * D, tpl_vid, k, L)
+        res[f"after_jaw_{w:g}"] = {"pixels_showing": shown, "points_before_skin": int((lack > 0).sum())}
+    out = dict(shapes)
+    moved = D - np.asarray(shapes["jawOpen"], float)
+    out["jawOpen"] = D
+    if "mouthClose" in shapes:
+        out["mouthClose"] = np.asarray(shapes["mouthClose"], float) - moved
+    res["points_moved"] = int((np.abs(moved[:, 2]) > 0).sum())
+    res["most_moved_mm"] = round(float(np.abs(moved[:, 2]).max()) * k, 2)
+    LOG.info("lining_behind_skin: %s", {a: b for a, b in res.items() if a != "limits"})
+    return out, res
+
+
+def mouth_inside_showing(t: dict, P: np.ndarray, shapes: dict, tpl_vid, mm_per_unit: float,
+                         poses=("jawOpen", "viseme_aa", "viseme_oh")) -> dict:
+    """The check beside inner_parts_showing, which reads the face at rest: lining or gum seen outside the lips' inner
+    line with the mouth open, in pixels of a front view, pose by pose."""
+    out = {"poses": {}, "limit_pixels": 12}
+    for nm in poses:
+        if nm in shapes:
+            _, _, shown = _lining_before_skin(t, P + np.asarray(shapes[nm], float), tpl_vid, float(mm_per_unit), LINING)
+            out["poses"][nm] = shown
+    out["clean"] = all(v <= out["limit_pixels"] for v in out["poses"].values())
+    return out
+
+
 # ------------------------------------------------------------------------------------------------ checks
+SEAL = {"over_mm": 0.2,     # at rest the lips lie this far into each other: nothing behind them can be seen
+        "most_mm": 1.5,     # a lip is never moved further than this to meet the other (a wider gap is an open mouth)
+        "near_mm": 2.5,     # a lip's skin this near the line the lips meet on moves whole
+        "far_mm": 9.0}      # and none of it beyond this
+
+
+def lips_gap(t: dict, P: np.ndarray, open_shape: np.ndarray, tpl_vid, mm_per_unit: float, columns: int = 24) -> dict:
+    """The gap between the lips' skin as a front view sees it, column by column across the middle 80% of the mouth:
+    the upper lip's lowest skin over the lower lip's highest (millimetres; negative where they lie into each other).
+    Which lip a point is of is read with the jaw open, where the two stand apart."""
+    ring = np.asarray(tpl_vid)[lmk.LIPS_INNER]
+    face = np.asarray(t["parts"]["face"])
+    half = len(ring) // 2
+    k = float(mm_per_unit)
+    x0, x1 = sorted((float(P[ring[0], 0]), float(P[ring[half], 0])))
+    mid, hw = (x0 + x1) / 2, max((x1 - x0) / 2, 1e-9)
+    y_mid = float(P[ring, 1].mean())
+    box = face[(np.abs(P[face, 0] - mid) < hw * 1.3) & (np.abs(P[face, 1] - y_mid) < 30.0 / k)]
+    Q = P + np.asarray(open_shape, float)
+
+    def dist(X, line):
+        return np.sqrt(((X[:, None, :] - line[None, :, :]) ** 2).sum(-1)).min(1)
+    of_upper = dist(Q[box], Q[ring[: half + 1]]) <= dist(Q[box], Q[np.r_[ring[half:], ring[:1]]])
+    xs = mid + hw * np.linspace(-0.8, 0.8, columns)
+    hc = 1.6 * hw / columns
+    gap = np.full(columns, np.nan)
+    y_up, y_lo = np.full(columns, np.nan), np.full(columns, np.nan)
+    for c, x in enumerate(xs):
+        m = np.abs(P[box, 0] - x) <= hc
+        u, lw = box[m & of_upper], box[m & ~of_upper]
+        if len(u) and len(lw):
+            y_up[c], y_lo[c] = float(P[u, 1].min()), float(P[lw, 1].max())
+            gap[c] = (y_up[c] - y_lo[c]) * k
+    return {"xs": xs, "gap_mm": gap, "y_up": y_up, "y_lo": y_lo, "box": box, "of_upper": of_upper, "mid": mid, "hw": hw}
+
+
+def seal_lips(t: dict, P: np.ndarray, shapes: dict, tpl_vid, mm_per_unit: float, limits: dict | None = None):
+    """Build Q, Q1.5: the lips shut at rest. A fitted head's lips left a slit of a few tenths of a millimetre and the
+    teeth's tips stood in it as white points; drawing the teeth back far enough to hide them took the upper row out of
+    a half-open mouth (tried in build P at 1.2 mm, taken back). So the slit itself is closed: in each column each lip's
+    skin is moved half the gap toward the other, and `over_mm` into it, whole near the line the lips meet on and
+    eased to nothing `far_mm` away, never more than `most_mm`. The teeth stay where speech needs them, and every
+    shape still starts from this rest. Returns (P, what was done)."""
+    L = {**SEAL, **(limits or {})}
+    ring = np.asarray(tpl_vid)[lmk.LIPS_INNER]
+    if (ring < 0).any() or "jawOpen" not in shapes:
+        return P, {"done": False, "why": "the lips' inner line is not all on the template, or no jawOpen"}
+    k = float(mm_per_unit)
+    P = np.asarray(P, float).copy()
+    g0 = lips_gap(t, P, shapes["jawOpen"], tpl_vid, k)
+    res = {"done": True, "limits": L, "gap_mm_before": {"median": round(float(np.nanmedian(g0["gap_mm"])), 2),
+                                                        "most": round(float(np.nanmax(g0["gap_mm"])), 2)}}
+    for _ in range(3):
+        g = lips_gap(t, P, shapes["jawOpen"], tpl_vid, k)
+        ok = ~np.isnan(g["gap_mm"])
+        if not ok.any() or float(np.nanmax(g["gap_mm"])) <= -0.5 * L["over_mm"]:
+            break
+        box, of_upper = g["box"], g["of_upper"]
+        X = P[box]
+        move = np.interp(X[:, 0], g["xs"][ok], np.clip((g["gap_mm"][ok] + L["over_mm"]) / 2, 0.0, L["most_mm"]))
+        line = np.interp(X[:, 0], g["xs"][ok], ((g["y_up"] + g["y_lo"]) / 2)[ok])
+        d = np.abs(X[:, 1] - line) * k
+        u = np.clip((d - L["near_mm"]) / (L["far_mm"] - L["near_mm"]), 0.0, 1.0)
+        fall = 1.0 - u * u * (3 - 2 * u)
+        cu = np.clip((np.abs(X[:, 0] - g["mid"]) / g["hw"] - 0.8) / 0.2, 0.0, 1.0)     # none at the corners: one skin
+        w = fall * (1.0 - cu * cu * (3 - 2 * cu))
+        P[box, 1] += np.where(of_upper, -1.0, 1.0) * w * move / k
+    g1 = lips_gap(t, P, shapes["jawOpen"], tpl_vid, k)
+    res["gap_mm_after"] = {"median": round(float(np.nanmedian(g1["gap_mm"])), 2), "most": round(float(np.nanmax(g1["gap_mm"])), 2)}
+    return P, res
+
+
 def eye_showing(t: dict, P: np.ndarray, side: str, size: int = 256, cull: bool = True) -> int:
     """How many pixels of the eyeball show from the front, close on that eye (Polysmith's own renderer, the lids in front
     of it). Only what is opaque covers: the lashes are cut-out strands and the lids' shadow is see-through, so neither

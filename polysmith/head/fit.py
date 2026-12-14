@@ -158,7 +158,8 @@ def template_masks(t: dict, tpl_pts: np.ndarray, tpl_vid: np.ndarray) -> dict:
 # ------------------------------------------------------------------------------------------------ the fit
 def fit(t: dict, tpl: dict, tgt_pts: np.ndarray, tgt_w: np.ndarray, TP: np.ndarray, TF: np.ndarray,
         tcol: np.ndarray | None, say=None, schedule=None, use_identity: bool = True, hair_faces: np.ndarray | None = None,
-        skull: str = "hair", portrait_pts: np.ndarray | None = None, portrait_views: list | None = None) -> dict:
+        skull: str = "hair", portrait_pts: np.ndarray | None = None, portrait_views: list | None = None,
+        cranium: str = "settle") -> dict:
     """The template fitted to the target. tpl: {"points", "weight", "vertex"} (template landmarks); tgt_pts, tgt_w: the
     target's landmarks; TP, TF: the target mesh; tcol: the target's colour per vertex (for the hair mask) or None.
     hair_faces: a mask over TF of the target's hair (the hair lane's split, read only), else the hair by colour.
@@ -169,6 +170,7 @@ def fit(t: dict, tpl: dict, tgt_pts: np.ndarray, tgt_w: np.ndarray, TP: np.ndarr
     # build R, R1.1: the portrait first. Its 2D points lead the face's shape (a camera and the template's identity shapes
     # fitted to them); the generated model is moved across the view to them and gives only depth (fit_portrait.py)
     portrait_first = None
+    TP0, tgt_pts0 = np.asarray(TP, float).copy(), np.asarray(tgt_pts, float).copy()      # as they came (build Q)
     P_neutral = t["P"].copy()                                # build P, P1.3: the template's own nose, kept for its base
     if portrait_pts is not None:
         from . import fit_portrait as fpm
@@ -389,13 +391,44 @@ def fit(t: dict, tpl: dict, tgt_pts: np.ndarray, tgt_w: np.ndarray, TP: np.ndarr
     else:
         hf_mask = uh.hair_faces_by_colour(TP, TF, tcol, hair_model) if tcol is not None else np.zeros(len(TF), bool)
         hf_from = "colour"
-    d1_before = uh.measure(t, P_fit, TP, TF, hf_mask, hf_from, masks["ears"])
+    # build Q, Q4.2: the hair is where the target's is once the target lies on the fitted face. A head fitted to its
+    # portrait is smaller or larger than the generated model: measured against the model where it stood, the skull was
+    # drawn in under hair 26% too large, and stood through the hair as the hair lane places it (a bare patch behind
+    # the crown)
+    # (the target as it came, and its own face points: the portrait-led fit moves the target's face across the view
+    # and leaves its hair the size it was, so the moved target says nothing of where the hair lies on this head)
+    TPh = TP
+    onto = uh.target_onto_head(np.asarray(tgt_pts0, float), np.asarray(tgt_w, float), P_fit,
+                               np.asarray(tpl["vertex"], np.int64), np.asarray(tpl["weight"], float),
+                               1000.0 * uh.scale_m(t, P_fit))
+    if onto is not None:
+        TPh = onto["scale"] * (np.asarray(TP0, float) @ np.asarray(onto["R"]).T) + np.asarray(onto["t"])
+        say(f"head.fit: the target laid on the fitted face for the hair (scale {onto['scale']}, its face points "
+            f"{onto['face_points_off_mm']['before']} -> {onto['face_points_off_mm']['after']} mm off)")
+    fs = 1.0 if onto is None else float(onto["scale"])
+    d1_before = uh.measure(t, P_fit, TPh, TF, hf_mask, hf_from, masks["ears"], face_scale=fs)
     under = {"hair_from": hf_from, "skull": skull, "before": d1_before["numbers"]}
     if skull == "hair" and hf_mask.any():
-        P_fit, d2 = uh.draw_in(t, P_ref, P_fit, skin_idx, L, TP, TF, hf_mask, masks["ears"], say)
+        P_fit, d2 = uh.draw_in(t, P_ref, P_fit, skin_idx, L, TPh, TF, hf_mask, masks["ears"], say, face_scale=fs)
         under["draw_in"] = d2
-    d1 = uh.measure(t, P_fit, TP, TF, hf_mask, hf_from, masks["ears"])
+    # 5b (build Q, Q1.6) the skull's height over the eyes held to the face's length under them (under_hair.py)
+    cran = {"moved": False, "why": "left as the template's (cranium: template)"}
+    if cranium == "settle":
+        vtx = np.asarray(tpl["vertex"], np.int64)
+        eye_y = float(np.mean([P_fit[t["parts"]["eyeball_" + s_]][:, 1].mean() for s_ in ("L", "R")]))
+        if vtx[152] >= 0:
+            top_y = float(P_fit[vtx[10], 1]) if vtx[10] >= 0 else eye_y
+            P_fit, cran = uh.settle_cranium(P_fit, skin_idx, eye_y, float(P_fit[vtx[152], 1]), top_y)
+            if cran["moved"]:
+                say(f"head.fit: the skull's crown stood {cran['crown_over_eyes']} of the face's length over the eyes; "
+                    f"brought to {cran['crown_over_eyes_after']} (the eyes at {cran['eyes_at_share_of_head']} of the head)")
+        else:
+            cran = {"moved": False, "why": "the chin's point is not on the template"}
+    under["cranium"] = cran
+    d1 = uh.measure(t, P_fit, TPh, TF, hf_mask, hf_from, masks["ears"], face_scale=fs)
     under["after"] = d1["numbers"]
+    under["target_onto_the_fitted_head"] = None if onto is None else {k_: onto[k_] for k_ in ("scale", "pairs",
+                                                                                              "face_points_off_mm")}
     say(f"head.fit: hair under the skin by more than {uh.UNDER_MM} mm: {under['before']['under_share']} of the scalp "
         f"before, {under['after']['under_share']} after (hair from {hf_from})")
     # 6 (build F, A2) each ear carried as one piece: the template's own ear (its shape is kept by the wrap's mask, but

@@ -240,6 +240,21 @@ def bake(t: dict, P: np.ndarray, tier: str, portrait: np.ndarray | None, pcam: d
         cL, cR = P[t["parts"]["eyeball_L"]].mean(0), P[t["parts"]["eyeball_R"]].mean(0)
         mmu = 63.0 / max(float(np.linalg.norm(cL - cR)), 1e-9)
     brow_texels = 0
+    # build Q, Q1.4: how far each texel lies from the eyes' rims, and whether it is a brow's (the make-up's bound)
+    d_eye = in_brow = None
+    reach_mm = MAKEUP_REACH_MM[1]
+    if mmu is not None and portrait is not None and pcam is not None:
+        from . import landmarks as lmk_
+        tv = np.asarray(tpl_vid, np.int64)
+        ring = tv[lmk_.EYE_L_RING + lmk_.EYE_R_RING]
+        ring = ring[ring >= 0]
+        if len(ring) >= 8:
+            eye_tree = cKDTree(P[ring])
+            d_eye = np.full(n_all, 1e3, np.float32)
+            in_brow = np.zeros(n_all, bool)
+            ends = [np.linalg.norm(P[tv[c]] - P[tv[b_]]) * mmu for c, b_ in ((263, 276), (33, 46)) if tv[c] >= 0 and tv[b_] >= 0]
+            if ends:
+                reach_mm = float(np.clip(0.5 * max(ends), *MAKEUP_REACH_MM))
     for a in range(0, n_all, chunk):
         sl = slice(a, min(n_all, a + chunk))
         w = tx["w"][sl]
@@ -307,14 +322,30 @@ def bake(t: dict, P: np.ndarray, tier: str, portrait: np.ndarray | None, pcam: d
             if inz.any():
                 wt = np.where(inz, np.where(wt > 0.15, 1.0, 0.0), wt)
                 brow_texels += int(inz.sum())
+            if d_eye is not None:
+                d_eye[sl] = eye_tree.query(X)[0] * mmu
+                in_brow[sl] = inz
         weight[sl] = wt
         fill_all[sl] = fill
         pc_all[sl] = pc
+    # build Q, Q1.4: the eye's make-up is the eye's. What the portrait shows round an eye that is not skin (a wing of
+    # eye shadow run out to the temple, a lock of hair beside it) is kept as far as the brow's outer end and dropped
+    # beyond, out to short of the lips; the skin carried in takes its place. It drew as a violet smear over one temple
+    made_up = {}
+    if d_eye is not None:
+        alike = skin_alike(pc_all, weight, dark_too=True)
+        if alike is not None:
+            # (never what is dark: a brow is wider than its own zone, and lost pieces of itself to this)
+            lum = pc_all @ np.array([0.2126, 0.7152, 0.0722], np.float32)
+            light = lum > 0.6 * float(np.median(lum[weight > 0.8]))
+            past = (weight > 0) & (alike < 0.5) & light & (d_eye > reach_mm) & (d_eye < MAKEUP_ZONE_MM) & ~in_brow
+            weight[past] = 0.0
+            made_up = {"make_up_kept_to_mm": round(reach_mm, 1), "not_skin_past_the_brow_dropped": int(past.sum())}
     # the seam (RPG_Forge face_paint's rule): the fill moved toward the portrait, not the portrait toward the fill. The
     # shift is measured where the two overlap (0.2 < weight < 0.8) and are the same kind of thing (skin against skin),
     # and applied to fill texels alike the colour being matched (hair and brows are left alone)
     band = (weight > 0.2) & (weight < 0.8) & (np.linalg.norm(pc_all - fill_all, axis=1) < 70)
-    seam = {"band_texels": int(band.sum())}
+    seam = {"band_texels": int(band.sum()), **made_up}
     if band.sum() > 200:
         shift = np.median(pc_all[band] - fill_all[band], 0)
         ref = np.median(fill_all[band], 0)
@@ -337,7 +368,7 @@ def bake(t: dict, P: np.ndarray, tier: str, portrait: np.ndarray | None, pcam: d
         seam["side_portrait_texels_dropped"] = int(pc_bad.sum())
     else:
         pc_bad = np.zeros(n_all, bool)
-    carried = _carry_seen(tx, pc_all, weight, H, W)
+    carried = _carry_seen(tx, pc_all, carry_weight(pc_all, weight), H, W)
     if carried is not None:
         c_car, reach = carried
         skin_ref = np.median(pc_all[weight > 0.8], 0) if (weight > 0.8).sum() > 100 else np.median(fill_all, 0)
@@ -359,6 +390,13 @@ def bake(t: dict, P: np.ndarray, tier: str, portrait: np.ndarray | None, pcam: d
             seam["side_texels_given_the_face_colour"] = int((off & far).sum())
         fill_all = fill_all * (1 - a) + c_car * a
         seam["carried_texels"] = int((a[:, 0] > 0.5).sum())
+        # build Q, Q1.2: where the carried colour takes over from the target's (the side rule's mask, a texel-by-texel
+        # test), the two met on a hard line: it was the step down the cheek on the three-quarters. A made fill has no
+        # fine detail of its own, so the fill is eased (FILL_SOFT_MM) wherever it is carried or beside what is
+        # (on the sides only, where the side rule's mask is: eased everywhere, the nostrils' dark met their rims on a
+        # pale blur, a new step beside each wing)
+        fill_all = _soften_made(tx, fill_all, a[:, 0] * on_side, H, W,
+                                FILL_SOFT_MM / max(_mm_per_texel(t, P, tx, W, H), 1e-6))
     if settle_colour:                          # build R, R1.4: the portrait's weight feathered over 15 mm first
         from .bake_settle import feather_weight
         w_before = weight
@@ -463,31 +501,101 @@ def eye_openings(p2: np.ndarray, shape) -> np.ndarray:
     return np.asarray(m) > 0
 
 
+FILL_SOFT_MM = 5.0                         # a made fill is eased over this much where it meets the target's colour
+
+
+def _soften_made(tx: dict, fill: np.ndarray, made: np.ndarray, H: int, W: int, sigma_px: float) -> np.ndarray:
+    """fill (n, 3) with a normalised blur of itself wherever `made` (0..1 a texel: the colour there was carried, not the
+    target's own) is, or is beside: a step between a made fill and the target's colour becomes a ramp."""
+    from scipy.ndimage import gaussian_filter
+    ys, xs = tx["ys"], tx["xs"]
+    have = np.zeros((H, W), np.float32)
+    have[ys, xs] = 1.0
+    den = np.maximum(gaussian_filter(have, sigma_px)[ys, xs], 1e-6)
+    m = np.zeros((H, W), np.float32)
+    m[ys, xs] = made
+    k = np.clip(gaussian_filter(m, sigma_px)[ys, xs] / den * 2.0, 0, 1)[:, None]
+    out = np.empty_like(fill)
+    for c in range(3):
+        img = np.zeros((H, W), np.float32)
+        img[ys, xs] = fill[:, c]
+        out[:, c] = gaussian_filter(img, sigma_px)[ys, xs] / den
+    return (fill * (1 - k) + out * k).astype(fill.dtype)
+
+
+CARRY_SIGMAS = (64, 32, 16, 8, 4, 2)      # the blur's widths, in texels, broadest first
+CARRY_AB = 14.0                            # a seen texel this far (CIELAB a, b) from the seen skin's own is not carried
+
+
+MAKEUP_REACH_MM = (6.0, 12.0)   # the eye's make-up is kept this far from the eye's rim: half way to the brow's outer
+                                # end, held to this (the whole way, 16 mm on the first subject, kept a ring of eye
+                                # shadow that the portrait's larger eye threw outside the head's own lids)
+MAKEUP_ZONE_MM = 48.0           # ... and what is not skin is dropped from there out to this far (short of the lips)
+
+
+def skin_alike(pc: np.ndarray, weight: np.ndarray, dark_too: bool = False) -> np.ndarray | None:
+    """0..1 a texel: how like the seen skin's own colour the portrait's colour there is (CIELAB a and b; lightness
+    only where far darker). None when the portrait sees too little."""
+    from ..skin.common import srgb_to_lab
+    seen = weight > 0.8
+    if seen.sum() < 100:
+        return None
+    lab = srgb_to_lab(np.clip(pc, 0, 255).astype(np.uint8)[None])[0].astype(np.float32)
+    ref = np.median(lab[seen], 0)
+    off = np.hypot(lab[:, 1] - ref[1], lab[:, 2] - ref[2])
+    by_hue = np.clip(2.0 - off / CARRY_AB, 0, 1)
+    if dark_too:                                   # skin in deep shade (beside a nostril) is still skin
+        return by_hue.astype(np.float32)
+    return (by_hue * np.clip((lab[:, 0] - 0.45 * ref[0]) / (0.15 * ref[0]), 0, 1)).astype(np.float32)
+
+
+def carry_weight(pc: np.ndarray, weight: np.ndarray) -> np.ndarray:
+    """Build Q, Q1.4: how much of each seen texel may be carried to texels the portrait does not see. Only skin is
+    carried: a texel whose colour (CIELAB a and b, lightness left out, so skin in shade is still skin) lies far from the
+    seen skin's own median, or that is far darker than it, is the portrait's eye make-up, a brow, a lip or a lock of
+    hair, and was laid past the brow's end onto the temple and round the eye as a violet band."""
+    alike = skin_alike(pc, weight, dark_too=True)      # (the dark left out, the nostrils' wings took a pale patch)
+    if alike is None:
+        return weight
+    # ... and what is seen well counts whole, what is seen at a grazing angle by its weight twice over (a cheek's
+    # limb, its shade and the background bled in, carried an olive band; dropped altogether, the underside of the
+    # nose had nothing near to take and came out a pale patch)
+    well = np.clip(weight * 2.0, 0, 1)
+    return (well * alike).astype(np.float32)
+
+
 def _carry_seen(tx: dict, pc: np.ndarray, weight: np.ndarray, H: int, W: int):
     """For every texel, the portrait's colour carried to it from the texels the portrait sees (weighted by how well),
-    by a normalised blur in the sheet, finest first; and how far it came (the blur's width in texels). None if the
-    portrait sees nothing."""
+    by a normalised blur in the sheet; and how far it came (the blur's width in texels). None if the portrait sees
+    nothing.
+
+    Build Q, Q1.2: the widths are blended, broadest first, each finer one taking over by how much seen skin it has
+    under it. Before, a texel took the first width that reached it whole, so the sheet was laid in rings, one a width,
+    with a step where two met: the hard steps down the cheek on the three-quarter stills."""
     from scipy.ndimage import gaussian_filter
     ys, xs = tx["ys"], tx["xs"]
     wimg = np.zeros((H, W), np.float32)
     wimg[ys, xs] = weight
     if wimg.max() <= 0:
         return None
+    chans = []
+    for k in range(3):
+        ch = np.zeros((H, W), np.float32)
+        ch[ys, xs] = pc[:, k] * weight
+        chans.append(ch)
     out = np.zeros((len(ys), 3), np.float32)
     reach = np.full(len(ys), 1e3, np.float32)
-    got = np.zeros(len(ys), bool)
-    for sig in (2, 4, 8, 16, 32, 64):
+    for i, sig in enumerate(CARRY_SIGMAS):
         den = gaussian_filter(wimg, sig)[ys, xs]
-        new = (den > 0.05) & ~got
-        if new.any():
-            for k in range(3):
-                ch = np.zeros((H, W), np.float32)
-                ch[ys, xs] = pc[:, k] * weight
-                out[new, k] = gaussian_filter(ch, sig)[ys, xs][new] / den[new]
-            reach[new] = sig
-            got |= new
-        if got.all():
-            break
+        c = np.stack([gaussian_filter(ch, sig)[ys, xs] for ch in chans], 1) / np.maximum(den, 1e-6)[:, None]
+        u = np.clip((den - 0.02) / 0.38, 0, 1)
+        conf = u * u * (3 - 2 * u)
+        if i == 0:
+            out = np.where((den > 1e-4)[:, None], c, 0.0).astype(np.float32)
+            reach = np.where(den > 0.05, float(sig), 1e3).astype(np.float32)
+            continue
+        out = (out * (1 - conf[:, None]) + c * conf[:, None]).astype(np.float32)
+        reach = (reach * (1 - conf) + sig * conf).astype(np.float32)
     return out, reach
 
 

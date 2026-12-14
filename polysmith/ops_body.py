@@ -1286,7 +1286,7 @@ def _write_unskinned(prims, s, out):
 @op("body.roughness", "change", "Build 4b, T5: roughness by region instead of one material for the whole body, so skin does "
     "not shine as leather does. Each face of the body's own materials by rule from its colour (skin, leather: dark and "
     "little saturated, hair: the take-in's hair colour, cloth: the rest) or by a region asked for; each region its own "
-    "copy of the material with its roughness (skin 0.55, leather 0.40, cloth 0.85, hair 0.60). The hands' skin "
+    "copy of the material with its roughness (skin 0.55, leather 0.50, cloth 0.85, hair 0.60). The hands' skin "
     "takes skin's; the head's meshes are the head asset's and are left as they are.",
     {"asset": "required", "regions": "optional: {class: region} (a region as body.bones takes: {\"mark\": name}, "
      "{\"mesh\": name}) laid over the rule", "roughness": "optional: {class: value} over the defaults"}, long=True)

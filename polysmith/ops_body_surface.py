@@ -79,7 +79,11 @@ def _body_surface(inp, who, ctx):
     before = _measure(src)
     route = str(inp.get("route") or "auto")
     tier = str(inp.get("tier") or rec.get("tier") or "principal")
-    if not before["facets"]["fails"] and route in ("normals", "auto", "smooth", "refine"):
+    # build Q: a shape that passes by what an outline can show is still made finer when its faces turn as much as the
+    # old limit allowed by angle alone (the close stills read rounder for it): refined, not failed
+    turns = float(before["facets"].get("geometry_turn_share") or 0.0) > su.GEOM_FACET_SHARE_LIMIT
+    if not before["facets"]["fails"] and route in ("normals", "auto", "smooth", "refine") and \
+            not (turns and route in ("auto", "refine")):
         return done({"asset": rec["id"], "left_alone": True, "why": "the body is smooth already (C1 passes)",
                      "measured": before})
     tools = ["polysmith", "polysmith_body_surface"] + (["blender"] if route == "remesh" else [])
@@ -94,7 +98,7 @@ def _body_surface(inp, who, ctx):
                        minutes=60, say=say)
             if not (d / "model.glb").is_file():
                 raise store.StoreError(f"Blender wrote no model (see {_rel(d / '_run' / 'blender.log')}): {str(r)[:300]}")
-        elif route in ("refine", "auto") and any("shape" in f for f in before["facets"]["fails"]):
+        elif route in ("refine", "auto") and (turns or any("shape" in f for f in before["facets"]["fails"])):
             # build P: the shape is coarse (the subject's own mesh, not a decimated one): its small sharp lumps smoothed
             # where they are, then the close-up level made finer where its faces turn sharpest, up to the tier's
             # budget (polysmith/body/refine.py). The hands held, the other levels and meshes kept as they are.
@@ -217,6 +221,9 @@ def _body_yoke(inp, who, ctx):
                     prims.append((f"{nm}#{pi}", prim))
         meshes = {key: g.accessor(prim["attributes"]["POSITION"]).astype(np.float64) for key, prim in prims}
         r = su.flatten_yoke(meshes, neck, sh_y, top)
+        # build Q2, tried and taken back: flattening again while the measure still fails (three passes). The number
+        # did not move (0.778 after one pass and after three) and the passes drew the chin's skin back over the gums,
+        # which are meshes of their own and are not moved: a red band under the lower lip at rest. One pass only
         renormed = 0
         for key, prim in prims:
             P0 = meshes[key]

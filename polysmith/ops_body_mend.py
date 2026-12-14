@@ -43,7 +43,10 @@ def _log(d, lines: list) -> None:
     "chest) closed from their middle; the collar piece (the join's yoke) laid on the body, its rim met to the body's "
     "cut and stitched to it, dressed in the clothing's own picture and a *_collar copy of its material. Every R0.8 "
     "number before and after. A new stage; a checkpoint first.",
-    {"asset": "required: a person whose head is joined", "steps": "optional: [worn, hair, collar, holes] (default all)"},
+    {"asset": "required: a person whose head is joined", "steps": "optional: [worn, hair, collar, holes] (default all)",
+     "shade": "optional (build Q): [{\"centre\": [x, y, z], \"radius_m\": r}] places in metres shaded as one smooth "
+              "surface (a shard of thin faces the model was made with); kept on the person and done again on every "
+              "mend until given as []"},
     long=True)
 def _body_mend(inp, who, ctx):
     import numpy as np
@@ -95,7 +98,10 @@ def _body_mend(inp, who, ctx):
             res["hair"] = mend.hair_off(B, s, hair_rgb, hands_m, sayl, collar_f=cf, mats=mats)
             # build P: the hair's top edge now lies on the collar's rim, so the collar is no longer a piece of its own
             # by position; its faces are the same faces unless the hair's were dropped
-            if len(B["F"]) != nf:
+            kept_cf = res["hair"].pop("_collar_f", None)
+            if kept_cf is not None and len(kept_cf) == len(B["F"]):
+                cf = kept_cf                       # build Q: loose hair faces were dropped; the collar's are the same
+            elif len(B["F"]) != nf:
                 cf = lb.find_collar(B["P"], B["F"], neck, fm=B["fm"], mat_names=names)
         collar_f = cf
         if "collar" in steps:
@@ -106,6 +112,13 @@ def _body_mend(inp, who, ctx):
             if len(collar_f) < len(B["F"]):
                 collar_f = np.r_[collar_f, np.zeros(len(B["F"]) - len(collar_f), bool)]
             res["holes"] = mend.close_holes(B, head_floor, collar_f, sayl)
+        places = inp.get("shade") if inp.get("shade") is not None else (pr.get("shade_places") or [])
+        if places:
+            keep = np.zeros(len(B["F"]), bool)
+            n_ = min(len(collar_f), len(keep))
+            keep[:n_] = np.asarray(collar_f, bool)[:n_]
+            keep |= np.isin(B["fm"], list(hands_m))
+            res["shaded_places"] = mend.shade_places(B, list(places), keep, sayl)
         after, _ = measure("after")
         res["after"] = after
         out = mend.split(B) + rest
@@ -119,7 +132,11 @@ def _body_mend(inp, who, ctx):
     if res.get("worn_pieces") is not None:
         rec.setdefault("person", {})["accessories"] = res["worn_pieces"]
         store.save(rec)
-    summary = {"worn_pieces": res.get("worn_pieces"), "hair": res.get("hair"),
+    if inp.get("shade") is not None:
+        rec = store.load(rec["id"])
+        rec.setdefault("person", {})["shade_places"] = list(inp["shade"])
+        store.save(rec)
+    summary = {"worn_pieces": res.get("worn_pieces"), "hair": res.get("hair"), "shaded_places": res.get("shaded_places"),
                "collar": {k: v for k, v in (res.get("collar") or {}).items()},
                "holes_filled": len((res.get("holes") or {}).get("filled") or []),
                "collar_after": {k: after["collar"].get(k) for k in ("rim_standoff_mm", "by_sector_mm", "roughness",

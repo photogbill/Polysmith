@@ -288,7 +288,10 @@ def drawn_iris(p: np.ndarray, f: np.ndarray, uvw: np.ndarray, img, c: np.ndarray
     col = np.asarray(col, float)
     col = col / 255.0 if col.max() > 1.5 else col
     mx, mn = col.max(-1), col.min(-1)
-    iris = mask & ((mx < 0.72) | ((mx - mn) > 0.18))
+    # the white's own level comes from the map's painter (build Q: a fixed 0.72 took a white painted at 0.70 for iris,
+    # the whole ball; the lids were then set to an "iris" twice its size and the eyes half shut)
+    from .export import SCLERA_WHITE
+    iris = mask & ((mx < max(SCLERA_WHITE) - 0.04) | ((mx - mn) > 0.18))
     from scipy import ndimage
     lab, n = ndimage.label(iris)
     if n == 0:

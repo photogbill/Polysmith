@@ -228,3 +228,22 @@ template's skull), and the hair under the skin by more than 2 mm 0, 0.7% and 0.2
 - **The portrait's hair is not baked** (`head.bake`): inside the face's oval, pixels whose colour no skin has (CIELAB
   b* under -2, or L* under 22) outside the brows, eyes, nose and lips are left out of the portrait's weight; the dark
   hair framing the first subject's face lay on its sides.
+
+## Build Q (2026-12-14)
+
+`head.fit` takes `cranium` (settle, the default: a skull standing over 1.08 of the face's length above the eyes is brought to the eyes' half way; template leaves it) and `hair_asset` (the hair asset whose split it reads). Before the skull is drawn in under the hair, the target is laid on the fitted face by one similarity, and the floor is the template's skull at the fitted face's size. `head.shapes` shuts the lips at rest (`shapes.seal_lips`) before the rows are placed. `head.bake` carries skin without rings and never make-up, eases a made fill on the sides, and keeps what is not skin round an eye to the lids. The eye's shell and inner ball share `SCLERA_WHITE`; the lids shade the eye broadly. The first subject's numbers are in `docs\BUILD_CLOSE.md`.
+
+## Build Q2 (2026-12-14)
+
+`head.shapes` carries every shape round the mouth at one size (`shapes.mouth_one_size`: the skin's median ring size
+round the lips, whole within 0.7 mouth widths of the lips' inner line, each point's own again by 1.2; the mouth's
+lining takes it whole). A fit leaves the rings on the lips' inner line stretched and crushed side by side, and the
+open jaw tore the lower lip off its teeth. After the rows are placed, `shapes.lining_behind_skin` keeps the lining and
+the gums 1.5 mm behind the skin that covers them in jawOpen (read wholly and 0.6 open; points on the lips' line are
+left; the teeth are not touched). The checks gain `mouth_inside_showing`: lining or gum seen outside the lips' line on
+jawOpen, viseme_aa and viseme_oh (12 pixels of a front view at most). The answer says each under `teeth_rows`
+(`mouth_at_one_size`, `lining_behind_skin`).
+
+The kit's cornea shifts what lies behind it by a length at the eye (`refraction_m`, set by the person script to a
+sixth of the eyeball's width), not by a share of the screen: from a gameplay distance the old shift read the lids and
+the cheek, and the eyes drew as blanks.

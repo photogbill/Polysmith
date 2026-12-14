@@ -171,6 +171,10 @@ func apply_to(scene: Node3D, path: String) -> void:
 			elif nm == "cornea":
 				var cm: ShaderMaterial = ShaderMaterial.new()
 				cm.shader = _shader("polysmith_cornea.gdshader")
+				# the cornea's shift is a length at the eye: a sixth of the eyeball's own width, whatever the file's scale
+				var ball: float = mesh.get_aabb().size.y
+				if ball > 0.0:
+					cm.set_shader_parameter("refraction_m", ball / 6.0)
 				mi.set_surface_override_material(s, cm)
 			elif nm.contains("hair") and bm.albedo_texture != null:
 				var hm: ShaderMaterial = ShaderMaterial.new()

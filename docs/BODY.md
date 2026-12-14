@@ -25,7 +25,7 @@ the body's skeleton (the shared Mixamo-named layout) and its motions unless a st
 | B3 | `body.atlas` | one sheet: unskinned (before a rigger), RPG_Forge's proven sheet (`polysmith\body\atlas.py`, copied); skinned, the Body mesh's materials put together and the head's kept. Columns by role (head 3, hands 2, the rest 1, times the square root of each surface); at most twice as wide as high |
 | B4 | `body.rig`, `body.rig_compare`, `body.weights_transfer` | a rigger's skeleton and first weights carried onto our own mesh by match and fill (`polysmith\body\weights.py`, after Abdrashitov et al. 2023); route `comfy` (Make-It-Animatable or UniRig, RPG_Forge's proven request, sent only with `send: true` when the card is free) or `file` (SkinTokens, Puppeteer, any tool: no ComfyUI node pack is known for those two). The comparison carries each rigger's result onto the same mesh and measures each in the body set's poses and the fist; the least loss wins. Any other surface (loose clothing, a hair shell, an accessory) is weighted from the body the same way |
 | B5 | `body.weights` | the template parts (the hands; the head) held; a band round them solved smoothly; a light Laplacian pass; measured before and after in the body set's poses and kept only if no joint loses more. `refine: true` adds pose-interpolation smoothness (written from the PIS abstract): off by default (below) |
-| T5 | `body.roughness` | roughness by region, not one material for the whole body: each face of the body's own materials by rule from its colour (skin by head.join's skin test 0.55; hair, the take-in's hair colour, 0.60; leather, dark and little saturated, 0.40; cloth, the rest, 0.85) or by a region given; each region its own copy of the material. The hands take skin's; the head's meshes are left as they are. `body.atlas` puts materials together again, so it comes before |
+| T5 | `body.roughness` | roughness by region, not one material for the whole body: each face of the body's own materials by rule from its colour (skin by head.join's skin test 0.55; hair, the take-in's hair colour, 0.60; leather, dark and little saturated, 0.50 (0.40 until build Q: its sheen clipped a close still to white); cloth, the rest, 0.85) or by a region given; each region its own copy of the material. The hands take skin's; the head's meshes are left as they are. `body.atlas` puts materials together again, so it comes before |
 | B5b | `body.correctives` | twist bones in forearms and thighs (half the hand's or the leg's turn about the limb's line), then two helper bones at each elbow, knee and shoulder fitted from examples: the joint swept (the elbow also twisted), the shapes wanted made by dual-quaternion skinning (Blender's Preserve Volume is the same skinning), helpers' rigid transformations (Procrustes) and weights (convex least squares) fitted in turn, each helper's motion a ridge regression on the joint's rotation vector in a frame at the joint, through the rest; a joint's helpers are dropped when, driven by their rule, they do not beat plain skinning by 10%. Baked into every clip; `correctives.json` and `polysmith_correctives.gd` for the engine side |
 | B6 | `body.bones` | cloth chains down a region where an entry asks, weights along each chain, `sway.json` for the engine's spring bones (stiffness, drag, gravity; capsule colliders on the legs). Eye bones come from the head join; hair chains from the hair lab |
 | B6 | `body.wear` | a garment made apart (a cape, cloak or long coat on its stand) hung on the person as a skinned mesh of its own: scaled to the shoulders, hung behind the back, its top band pinned to the collar and shoulder bones (RPG_Forge's `cloth_pin.py` with its fixes, copied as `blender\body_wear.py`) |
@@ -192,3 +192,17 @@ The mends:
 - **The hands' tone.** `skin.body` scales melanin and blood by the ratio of the medians instead of shifting them by
   their difference: a light texel shifted by the whole difference went past the knee toward white (13% and 9% of the
   hands' picture near white; now none).
+
+## Build Q (2026-12-14)
+
+`body.mend` reads the hair piece by piece (`mend.hair_pieces`): an emblem in the hair's colours on light clothing on the front is left as made, a piece joined to nothing is dropped. `shade` names places (metres) shaded as one smooth surface, kept on the person. `surface.facets` judges the shape's facets by the step an outline makes (0.5 mm) and says the share by angle (`geometry_turn_share`), which still sends a body to be refined.
+
+## Build Q2 (2026-12-14)
+
+`body.mend`, worn step: what sticks out of a worn piece as a blade (thinner than 12 mm, on faces three times the
+body's usual edge or more) is folded onto its root (`mend.fold_blade`: the blade and two rings of points round it
+relaxed as a membrane, rigid on the piece's bone; the mark says `blade_folded`). A round piece is left as made.
+`body.mend`, collar step: a face of the clothing the collar is dressed from must lie within 8 of the dress in hue
+(CIELAB a, b) as well as within 20 of it whole: a dark violet passed for black.
+`body.yoke` makes one pass. Flattening again while the measure still fails was tried and taken out: the number did
+not move and the chin's skin came back over the gums.

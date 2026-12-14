@@ -172,6 +172,11 @@ func _person(p: Dictionary) -> void:
 		if eyes.size() == 2:
 			face = (eyes[0] + eyes[1]) / 2.0 - Vector3(0, 0.45, 0) * (eyes[0] as Vector3).distance_to(eyes[1])
 			span = 2.3 * (eyes[0] as Vector3).distance_to(eyes[1]) * 1.45
+	# build Q2: where the head bone is now, so a later still can follow the face once a clip or a performance has moved
+	# the figure (the sung line's stills were framed where the face had been and showed a forehead, never the mouth)
+	var sk_face: Skeleton3D = _skeleton(m)
+	var hb_face: int = look.bone_named(sk_face, "head", ["end", "top", "nub"]) if (look != null and sk_face != null) else -1
+	var head_was: Vector3 = (sk_face.global_transform * sk_face.get_bone_global_pose(hb_face).origin) if hb_face >= 0 else Vector3.ZERO
 	# R0.2: the grey card under the set's light at the face, the figure hidden
 	if look != null and not bool(look.current.get("no_card", false)):
 		result["card"] = await look.card_still(face, span, [m], out_dir)
@@ -239,7 +244,15 @@ func _person(p: Dictionary) -> void:
 		var pl: Node = p["person"].call("play_performance", track, String(p["spec"].get("sound", "")))
 		for at in [0.8, 2.0, 5.0]:
 			pl.call("seek", at)
-			_look(face, span * 1.2, 15.0, 0.0)
+			await _frames(2)
+			var face_now: Vector3 = face
+			if hb_face >= 0:
+				face_now = face + (sk_face.global_transform * sk_face.get_bone_global_pose(hb_face).origin) - head_was
+			_look(face_now, span * 1.2, 15.0, 0.0)
 			await _still("sing_%s" % str(at).replace(".", "_"), "the sung line on the joined figure")
+			if is_equal_approx(float(at), 2.0):
+				# the same moment from a gameplay distance: what a player sees of a sung line
+				_look(face_now - Vector3(0, h * 0.2, 0), h * 0.55, 20.0, 0.0)
+				await _still("sing_waist_up", "the sung line from a gameplay distance (waist up)")
 	else:
 		result["notes"].append("no performance beside the file: the sung line was not drawn")
